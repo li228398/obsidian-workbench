@@ -5,6 +5,7 @@ import {
   summarizeLibrary,
   summarizeReverseCreation,
   summarizePluginUsage,
+  summarizeVaultWords,
   normalizeReadingStatus,
   type SnapshotLibraryDoc,
 } from "../modules/knowledge/ports/02/cache/librarySummary.ts";
@@ -198,4 +199,17 @@ test("v0.9.4 插件使用概况投影：字段裁剪、排序、无墙钟时间�
   assert.deepEqual(s1, s2, "同一输入两次投影必须完全一致（不含 Date.now 抖动）");
   const big = { ...ov, rows: Array.from({ length: 80 }, (_, i) => row(`v${i}`, i + 1)) };
   assert.equal(summarizePluginUsage(big)!.topViews.length, 16);
+});
+
+test("v1.3 全库字数汇总：只认当前库内路径，缺失不假装 0 字，坏输入降级 undefined", () => {
+  assert.equal(summarizeVaultWords(null, ["a.md"]), undefined);
+  assert.equal(summarizeVaultWords(new Map(), ["a.md"]), undefined);
+  assert.equal(summarizeVaultWords({ "a.md": 100 } as any, []), undefined);
+  const map = new Map<string, number>([["a.md", 1200], ["b.md", 800], ["deleted.md", 9999]]);
+  assert.deepEqual(summarizeVaultWords(map, ["a.md", "b.md", "not-scanned.md"]), { totalWords: 2000, wordDocs: 2 });
+  assert.deepEqual(summarizeVaultWords({ "a.md": 10.4, "b.md": 0 }, ["a.md", "b.md"]), { totalWords: 10, wordDocs: 2 });
+  // 一条都对不上：不返回 0 字假数据
+  assert.equal(summarizeVaultWords({ "x.md": 5 }, ["a.md"]), undefined);
+  // 负值 / 非法值不计入
+  assert.deepEqual(summarizeVaultWords(new Map<string, number>([["a.md", -3], ["b.md", 50]]), ["a.md", "b.md"]), { totalWords: 50, wordDocs: 1 });
 });

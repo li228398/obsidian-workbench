@@ -140,6 +140,16 @@ export interface SnapshotLibraryOverview {
   unreadNoHighlights: number
 }
 
+/**
+ * v1.3：全库字数概况（总字数取自插件 01 的字数扫描缓存 ExplorerWordScanner，与插件内字数同口径）。
+ * 只给 App「仓库概况」用，旧版 App 忽略未知字段。
+ */
+export interface SnapshotVaultStats {
+  totalWords: number
+  /** 纳入字数统计的 Markdown 文档数 */
+  wordDocs: number
+}
+
 export interface SnapshotLibrary extends SnapshotLibraryOverview {
   docs: SnapshotLibraryDoc[]
   favoriteDocs: SnapshotFavoriteDoc[]
@@ -149,8 +159,43 @@ export interface SnapshotLibrary extends SnapshotLibraryOverview {
   reverseCreation?: SnapshotReverseCreation
   /** v0.9.4：插件「使用概况」只读摘要（只读 data/view-dwell 与 data/memory-logs 汇总，旧 App 忽略） */
   pluginUsage?: SnapshotPluginUsage
+  /** v1.3：全库字数概况（插件字数扫描缓存随镜像发布；旧 App 忽略） */
+  vaultStats?: SnapshotVaultStats
   /** 文档数超过上限时为 true（只保留最近修改的文档） */
   truncated?: boolean
+}
+
+/**
+ * v1.3：全库总字数汇总（纯函数）。
+ * wordMap 为 ExplorerWordScanner.getMap() 的 path → 字数表；paths 为当前库内全部 Markdown 路径。
+ * 只统计表里确实存在的路径（没扫到的文档不假装 0 字），一条都对不上时返回 undefined。
+ */
+export function summarizeVaultWords(
+  wordMap: Map<string, number> | Record<string, number> | null | undefined,
+  paths: string[],
+): SnapshotVaultStats | undefined {
+  if (!wordMap || !Array.isArray(paths) || !paths.length) return undefined
+  const isMap = typeof (wordMap as Map<string, number>).get === 'function'
+  let totalWords = 0
+  let wordDocs = 0
+  for (const p of paths) {
+    if (!p) continue
+    let w: number
+    if (isMap) {
+      const m = wordMap as Map<string, number>
+      if (!m.has(p)) continue
+      w = Number(m.get(p))
+    } else {
+      const rec = wordMap as Record<string, number>
+      if (!Object.prototype.hasOwnProperty.call(rec, p)) continue
+      w = Number(rec[p])
+    }
+    if (!Number.isFinite(w) || w < 0) continue
+    wordDocs++
+    totalWords += w
+  }
+  if (!wordDocs) return undefined
+  return { totalWords: Math.round(totalWords), wordDocs }
 }
 
 /** 归一 frontmatter 的阅读状态；未知值按未读处理（与 01 仓库统计口径一致） */

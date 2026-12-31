@@ -201,7 +201,7 @@ function inlineHtml() {
     const iApp = htmlRaw.indexOf('src="src/app.js"')
     ok('cloud-sync.js 在 app.js 前加载且加入 SW SHELL 预缓存（缓存随当前版本号同步）',
       htmlRaw.indexOf('src="src/cloud-sync.js"') > 0 && htmlRaw.indexOf('src="src/cloud-sync.js"') < iApp &&
-      swSrc.includes('./src/cloud-sync.js') && /const CACHE = 'hlb-shell-v\d+\.\d+'/.test(swSrc) && swSrc.includes("hlb-shell-v1.2"))
+      swSrc.includes('./src/cloud-sync.js') && /const CACHE = 'hlb-shell-v\d+\.\d+'/.test(swSrc) && swSrc.includes("hlb-shell-v1.3"))
     ok('app.js 渲染云同步卡并复用 packPreview 差异预览流程', appSrc.includes('${ghSyncSectionHtml()}') && appSrc.includes('bindGhSyncCard()') && appSrc.includes('fromCloud: true') && css.includes('.gh-btn.ghost'))
   }
 

@@ -20,6 +20,7 @@ export {
   summarizeLibrary,
   summarizeReverseCreation,
   summarizePluginUsage,
+  summarizeVaultWords,
 } from './librarySummary.ts'
 export type {
   ReadingStatus,
@@ -34,6 +35,7 @@ export type {
   SnapshotReverseCreation,
   SnapshotPluginUsage,
   SnapshotPluginUsageView,
+  SnapshotVaultStats,
 } from './librarySummary.ts'
 
 /* ============================ 常量 ============================ */

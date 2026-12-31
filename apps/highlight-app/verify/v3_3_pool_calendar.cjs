@@ -67,11 +67,11 @@ function buildDom(mobile) {
   const cssSrc = fs.readFileSync(path.join(HERE, 'usage-pages.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const gradle = fs.readFileSync(path.join(HERE, 'android-shell/app/build.gradle'), 'utf8')
   const ps1 = fs.readFileSync(path.join(HERE, 'android-shell/build-apk.ps1'), 'utf8')
-  ok('SW_VER 与 service-worker CACHE 均为工作台 v1.2', /SW_VER\s*=\s*'v1\.2'/.test(appSrc) && swSrc.includes("hlb-shell-v1.2"))
+  ok('SW_VER 与 service-worker CACHE 均为工作台 v1.3', /SW_VER\s*=\s*'v1\.3'/.test(appSrc) && swSrc.includes("hlb-shell-v1.3"))
   ok('usage-pages.css 不含 !important', !cssSrc.includes('!important'))
   ok('蓄水池 CSS 变量驱动三层水位且无内联碎值样式', cssSrc.includes('.pool-upper-water') && cssSrc.includes('var(--pool-upper-y') && cssSrc.includes('.pool-refill-flow'))
-  ok('APK versionCode 16 / versionName 1.2', /versionCode\s+16/.test(gradle) && /versionName\s+'1\.2'/.test(gradle))
-  ok('build-apk.ps1 默认输出到 交付/apk/工作台-android-1.2.apk', ps1.includes('工作台-android-1.2.apk'))
+  ok('APK versionCode 17 / versionName 1.3', /versionCode\s+17/.test(gradle) && /versionName\s+'1\.3'/.test(gradle))
+  ok('build-apk.ps1 默认输出到 交付/apk/工作台-android-1.3.apk', ps1.includes('工作台-android-1.3.apk'))
 
   head('二、rhythm-store 今日放水快照存储')
   {
@@ -333,9 +333,9 @@ function buildDom(mobile) {
   ok('健康页不再内嵌 APK 下载卡（已移至「我的」页）', !$('.rt-page .rt-apk-card'))
   w.location.hash = '#/me'; await tick(120)
   const dl = $('.rt-apk-card a.rt-dl-link')
-  ok('「我的」页 APK 下载卡链接指向 ./工作台App-1.2-android.apk 且带 download 属性',
-    !!dl && dl.getAttribute('href') === './工作台App-1.2-android.apk' && !!dl.getAttribute('download'))
-  ok('「我的」页 APK 卡标明归档路径 交付/apk/工作台-android-1.2.apk', !!$('.rt-apk-card') && $('.rt-apk-card').textContent.includes('交付/apk/工作台-android-1.2.apk'))
+  ok('「我的」页 APK 下载卡链接指向 ./工作台App-1.3-android.apk 且带 download 属性',
+    !!dl && dl.getAttribute('href') === './工作台App-1.3-android.apk' && !!dl.getAttribute('download'))
+  ok('「我的」页 APK 卡标明归档路径 交付/apk/工作台-android-1.3.apk', !!$('.rt-apk-card') && $('.rt-apk-card').textContent.includes('交付/apk/工作台-android-1.3.apk'))
   ok('全程无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
 
   console.log(out.join('\n'))

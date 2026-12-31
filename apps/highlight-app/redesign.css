@@ -3299,14 +3299,15 @@ html.mob-shell .tagdrawer .tagfoot button{min-height:44px}
 html.mob-shell .dt{gap:12px}
 html.mob-shell .dt > .dt-head{order:1;padding-top:0}
 html.mob-shell .dt > .dt-freshbar{display:none}
-html.mob-shell .dt > .dt-range{order:2}
-html.mob-shell .dt > .dt-kpis{order:3}
-html.mob-shell .dt > .dt-bento{order:4}
-html.mob-shell .dt > .dt-insights{order:5}
-html.mob-shell .dt > .dt-overview{order:6}
-html.mob-shell .dt > .dt-two{order:7}
-html.mob-shell .dt > .dt-quick{order:8}
-html.mob-shell .dt > .dt-foot{order:9}
+html.mob-shell .dt > .dt-vault{order:2}
+html.mob-shell .dt > .dt-range{order:3}
+html.mob-shell .dt > .dt-kpis{order:4}
+html.mob-shell .dt > .dt-bento{order:5}
+html.mob-shell .dt > .dt-insights{order:6}
+html.mob-shell .dt > .dt-overview{order:7}
+html.mob-shell .dt > .dt-two{order:8}
+html.mob-shell .dt > .dt-quick{order:9}
+html.mob-shell .dt > .dt-foot{order:10}
 html.mob-shell .dt-head h2{font-size:22px;margin-bottom:2px}
 html.mob-shell .dt-head p{font-size:12px}
 html.mob-shell .dt-range{
@@ -3445,4 +3446,57 @@ html.fx #phone .searchrow{position:absolute}
 .lib-page .dt-fav-time{font-size:11px}
 @media (max-width:380px){
   .lib-page .dt-prefs .lb-prefs-foot-tight{flex-wrap:wrap}
+}
+
+/* ── 2026-12-31 App 1.3：数据页顶部「仓库概况」（全库 + 本月变动）──────────────── */
+.dt-range-lab{flex:0 0 auto;font-size:12px;color:var(--dim-2);letter-spacing:.2px;margin-right:2px;align-self:center}
+.dt-vault{display:flex;flex-direction:column;gap:12px}
+.dt-vault-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dt-vault-tile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;
+  padding:11px 13px;border-radius:10px;background:var(--card-bg);border:1px solid var(--line-2);
+  text-align:left;color:inherit;font:inherit;
+}
+.dt-vault-tile > span{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim-2);letter-spacing:.2px}
+.dt-vault-tile > span svg{width:13px;height:13px}
+.dt-vault-tile > b{
+  font-family:var(--title-font);font-size:24px;line-height:1.25;font-weight:700;
+  color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.dt-vault-tile > small{
+  display:block;width:100%;font-size:11px;line-height:1.45;color:var(--dim-2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.dt-vault-usage{position:relative;transition:border-color .12s,background .12s;cursor:pointer}
+.dt-vault-tile.dt-vault-usage{padding-right:28px}
+.dt-vault-usage:hover,.dt-vault-usage:focus-visible{border-color:var(--accent-2);background:var(--panel)}
+.dt-vault-go{position:absolute;top:11px;right:11px;display:inline-flex;color:var(--accent);pointer-events:none}
+.dt-vault-go svg{width:13px;height:13px}
+.dt-vm{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px dashed var(--line-2)}
+.dt-vm-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dt-vm-h b{font-size:13px;font-weight:600;color:var(--text)}
+.dt-vm-h b em{font-style:normal;font-size:11.5px;font-weight:500;color:var(--accent);margin-left:4px}
+.dt-vm-h > span{font-size:11.5px;color:var(--dim-2);text-align:right}
+.dt-vm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dt-vm-stat{display:flex;flex-direction:column;gap:1px;min-width:0;padding:8px 10px;border-radius:9px;background:var(--panel-2)}
+.dt-vm-stat span{font-size:11px;color:var(--dim-2)}
+.dt-vm-stat b{font-family:var(--title-font);font-size:20px;line-height:1.25;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.dt-vm-stat b i{font-style:normal;font-size:11.5px;font-weight:500;color:var(--dim-2);margin-left:1px}
+.dt-vm-stat small{font-size:10.5px;line-height:1.4;color:var(--dim-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-vm-bars{display:flex;align-items:flex-end;gap:2px;height:56px;padding-top:2px}
+.dt-vm-bar{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.dt-vm-bar i{display:block;width:100%;max-width:9px;border-radius:2px 2px 1px 1px;background:var(--accent);opacity:.8}
+.dt-vm-bar:not(.has) i{height:2px;background:var(--line);opacity:.65;border-radius:1px}
+.dt-vm-bar.is-future i{opacity:.3}
+.dt-vm-bar.has:hover i{opacity:1}
+.dt-vm-x{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dim-2);margin-top:-4px}
+@media (max-width:760px){
+  .dt-vault-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dt-vm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .dt-vault-tile{padding:10px 11px}
+  .dt-vault-tile > b{font-size:21px}
+}
+@media (max-width:420px){
+  .dt-range-lab{display:none}
+  .dt-vm-bars{gap:1px;height:48px}
 }

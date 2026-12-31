@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v1.2'
+  const SW_VER = 'v1.3'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -6446,7 +6446,7 @@
     return renderTimeline()
   }
 
-  /** 星系星图（App 1.2）：深空画布由 HL.galaxyView 接管；跳回原块 / 文档全文 / Obsidian 全部复用 App 既有跳转 */
+  /** 星系星图（App 1.2 起）：深空画布由 HL.galaxyView 接管；跳回原块 / 文档全文 / Obsidian 全部复用 App 既有跳转 */
   function renderGalaxyPage() {
     const M = window.HL && HL.galaxyModel
     const V = window.HL && HL.galaxyView
@@ -9307,6 +9307,20 @@
           renderPath: it.renderPath ? String(it.renderPath) : '',
         })),
     } : null
+    // v1.3：全库仓库概况（总字数由插件字数扫描缓存随镜像发布）与插件使用概况摘要
+    const vsRaw = raw && raw.vaultStats && typeof raw.vaultStats === 'object' ? raw.vaultStats : null
+    const vaultStats = vsRaw ? {
+      totalWords: Math.max(0, Number(vsRaw.totalWords) || 0),
+      wordDocs: Math.max(0, Number(vsRaw.wordDocs) || 0),
+    } : null
+    const puRaw = raw && raw.pluginUsage && typeof raw.pluginUsage === 'object' ? raw.pluginUsage : null
+    const pluginUsage = puRaw ? {
+      todaySec: Math.max(0, Number(puRaw.todaySec) || 0),
+      totalSec: Math.max(0, Number(puRaw.totalSec) || 0),
+      windowDays: Math.max(0, Number(puRaw.windowDays) || 0),
+      activeDays: Math.max(0, Number(puRaw.activeDays) || 0),
+      topViews: Array.isArray(puRaw.topViews) ? puRaw.topViews.length : 0,
+    } : null
     return {
       has, raw, docs, files,
       totalDocs, withHighlights, withoutHighlights,
@@ -9315,8 +9329,71 @@
       favoriteDocs, outlineBookmarks,
       outlineBackup: raw && raw.outlineBackup ? raw.outlineBackup : null,
       reverseCreation,
+      vaultStats, pluginUsage,
       truncated: !!(raw && raw.truncated),
     }
+  }
+
+  let vaultOverviewCache = null
+  /**
+   * v1.3 仓库概况（全库 + 本月变动）：供数据页顶部「仓库概况」卡。
+   * 只读当前快照：文档数/总字数来自 library（总字数由插件字数扫描缓存随镜像发布），
+   * 本月变动 = 本月新建/改动文档 + 本月新增高亮块 + 有变动的天数。
+   * 结果按「快照对象 + 当月 + 库规模」缓存，切换统计范围重渲染时不再重扫全库。
+   */
+  function vaultOverview(libData, today0) {
+    const snap = S.snap || {}
+    const todayKey = views.dayKey(today0.getTime())
+    const monthKey = todayKey.slice(0, 7)
+    const y = today0.getFullYear(), m = today0.getMonth()
+    const daysInMonth = new Date(y, m + 1, 0).getDate()
+    const prevKey = (() => { const d = new Date(y, m - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })()
+    const docs = libData.docs.length ? libData.docs : libData.files
+    const blocks = Array.isArray(snap.blocks) ? snap.blocks : []
+    const vs = libData.vaultStats
+    const key = `${todayKey}|${docs.length}|${blocks.length}|${libData.totalDocs}|${libData.withHighlights}|${vs ? vs.totalWords + '/' + vs.wordDocs : '-'}`
+    if (vaultOverviewCache && vaultOverviewCache.snap === snap && vaultOverviewCache.key === key) return vaultOverviewCache.val
+
+    const daily = Array.from({ length: daysInMonth }, (_, i) => ({ d: i + 1, docs: 0, blocks: 0 }))
+    const daySet = new Set()
+    let newDocs = 0, modDocs = 0, newBlocks = 0, prevModDocs = 0, prevNewDocs = 0, prevNewBlocks = 0
+    for (const d of docs) {
+      if (!d) continue
+      const mt = Number(d.mtime) || 0, ct = Number(d.ctime) || 0
+      const mk = mt ? views.dayKey(mt).slice(0, 7) : ''
+      const ck = ct ? views.dayKey(ct).slice(0, 7) : ''
+      if (ck === monthKey) newDocs++
+      else if (ck === prevKey) prevNewDocs++
+      if (mk === monthKey) {
+        modDocs++
+        const k = views.dayKey(mt), day = Number(k.slice(8, 10))
+        if (day >= 1 && day <= daysInMonth) { daily[day - 1].docs++; daySet.add(k) }
+      } else if (mk === prevKey) prevModDocs++
+    }
+    for (const b of blocks) {
+      if (!b) continue
+      const t = Number(views.blockCreatedAt(b)) || 0
+      if (!t) continue
+      const k = views.dayKey(t), mk = k.slice(0, 7)
+      if (mk === monthKey) {
+        newBlocks++
+        const day = Number(k.slice(8, 10))
+        if (day >= 1 && day <= daysInMonth) { daily[day - 1].blocks++; daySet.add(k) }
+      } else if (mk === prevKey) prevNewBlocks++
+    }
+    const maxTotal = Math.max(1, ...daily.map((x) => x.docs + x.blocks))
+    const val = {
+      monthKey, monthLabel: `${m + 1} 月`, daysInMonth, todayDate: today0.getDate(),
+      daily, maxTotal, newDocs, modDocs, newBlocks, activeDays: daySet.size,
+      prevModDocs, prevNewDocs, prevNewBlocks, hasMonthData: newDocs + modDocs + newBlocks > 0,
+      docTotal: libData.has ? libData.totalDocs : docs.length,
+      withHl: libData.has ? libData.withHighlights : libData.files.length,
+      blockTotal: blocks.length || Number(snap.blockCount) || 0,
+      vaultStats: vs,
+      pluginUsage: libData.pluginUsage,
+    }
+    vaultOverviewCache = { snap, key, val }
+    return val
   }
 
   /** v2.6：反向创作中心深链（插件注册 obsidian://workbench 协议） */
@@ -10063,6 +10140,66 @@
     const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0)
     const readPct = libData.has ? pct(libData.readTotal, libData.totalDocs) : 0
 
+    // v1.3：数据页顶部「仓库概况」（全库总字数 / 文档数 / 高亮块 / 插件使用 + 本月变动）
+    const vo = vaultOverview(libData, today0)
+    const voDelta = (cur, prev) => {
+      const d = cur - prev
+      return d === 0 ? '与上月持平' : d > 0 ? `较上月 +${d}` : `较上月 ${d}`
+    }
+    const fmtMin = (sec) => {
+      const m = Math.round((Number(sec) || 0) / 60)
+      if (m < 60) return `${m} 分`
+      const h = Math.floor(m / 60), r = m % 60
+      return r ? `${h} 小时 ${r} 分` : `${h} 小时`
+    }
+    const vs = vo.vaultStats
+    const pu = vo.pluginUsage
+    const vaultBars = vo.daily.map((x) => {
+      const tot = x.docs + x.blocks
+      const h = tot ? Math.max(8, Math.round((tot / vo.maxTotal) * 100)) : 0
+      return `<span class="dt-vm-bar${tot ? ' has' : ''}${x.d > vo.todayDate ? ' is-future' : ''}" title="${vo.monthLabel}${x.d} 日 · 改动文档 ${x.docs} 篇 · 新增高亮块 ${x.blocks} 块">${tot ? `<i style="height:${h}%"></i>` : '<i></i>'}</span>`
+    }).join('')
+    const vaultHtml = `<section class="dt-sec dt-vault" aria-label="仓库概况">
+      <div class="dt-sec-h"><h3>仓库概况</h3><span>全库 · 截至快照 ${gen ? esc(genAbs) : '未知'}</span></div>
+      <div class="dt-vault-tiles">
+        <div class="dt-vault-tile">
+          <span>总字数</span>
+          <b>${vs ? fmtN(vs.totalWords) : '—'}</b>
+          <small>${vs ? `${vs.wordDocs} 篇计入 · 插件口径` : '重新导出镜像后补齐'}</small>
+        </div>
+        <div class="dt-vault-tile">
+          <span>文档数量</span>
+          <b>${fmtN(vo.docTotal)}</b>
+          <small>${libData.has ? `${vo.withHl} 篇有高亮 · ${Math.max(0, vo.docTotal - vo.withHl)} 篇无` : `快照含 ${vo.withHl} 篇有高亮文档`}</small>
+        </div>
+        <div class="dt-vault-tile">
+          <span>高亮块</span>
+          <b>${fmtN(vo.blockTotal)}</b>
+          <small>${vo.withHl ? `篇均 ${(vo.blockTotal / Math.max(1, vo.withHl)).toFixed(1)} 块 · 覆盖 ${vo.withHl} 篇` : '全库快照块数'}</small>
+        </div>
+        <button type="button" class="dt-vault-tile dt-vault-usage" data-dt-go="#/plugin-usage" title="打开插件使用概况">
+          <span>${ic('clock')} 插件使用</span>
+          <i class="dt-vault-go">${ic('arrow-right')}</i>
+          <b>${pu ? fmtMin(pu.todaySec) : '未同步'}</b>
+          <small>${pu ? `今日停留 · 累计 ${fmtMin(pu.totalSec)}` : '点开查看停留与互动概况'}</small>
+        </button>
+      </div>
+      <div class="dt-vm">
+        <div class="dt-vm-h">
+          <b>本月变动 <em>${vo.monthLabel}</em></b>
+          <span>${vo.hasMonthData ? `对比上月：${voDelta(vo.modDocs, vo.prevModDocs)} 改动 · ${voDelta(vo.newBlocks, vo.prevNewBlocks)} 新增块` : (gen ? `快照生成于 ${esc(genAbs)}，本月暂无改动记录` : '本月暂无改动记录')}</span>
+        </div>
+        <div class="dt-vm-grid">
+          <div class="dt-vm-stat"><span>新建文档</span><b>${vo.newDocs}</b><small>${voDelta(vo.newDocs, vo.prevNewDocs)}</small></div>
+          <div class="dt-vm-stat"><span>改动文档</span><b>${vo.modDocs}</b><small>${voDelta(vo.modDocs, vo.prevModDocs)}</small></div>
+          <div class="dt-vm-stat"><span>新增高亮块</span><b>${vo.newBlocks}</b><small>${voDelta(vo.newBlocks, vo.prevNewBlocks)}</small></div>
+          <div class="dt-vm-stat"><span>活跃天数</span><b>${vo.activeDays}<i>/${vo.daysInMonth}</i></b><small>有改动的自然日</small></div>
+        </div>
+        ${vo.hasMonthData ? `<div class="dt-vm-bars" role="img" aria-label="${vo.monthLabel}每日变动：改动文档 ${vo.modDocs} 篇、新增高亮块 ${vo.newBlocks} 块、活跃 ${vo.activeDays} 天">${vaultBars}</div>
+        <div class="dt-vm-x"><span>1 日</span><span>每日柱 = 改动文档 + 新增高亮块</span><span>${vo.daysInMonth} 日</span></div>` : ''}
+      </div>
+    </section>`
+
     // v2.8 增长图：双向蝶形图，只统计新增（高亮块按 createdAt、文档按 ctime 新建时间）
     const growthN = range === '7' ? 7 : 14
     const gBlockByDay = new Map()
@@ -10437,7 +10574,10 @@
         </div>
       </section>
 
+      ${vaultHtml}
+
       <div class="dt-range" role="group" aria-label="统计范围">
+        <span class="dt-range-lab">区间统计</span>
         ${[['all', '全部'], ['month', '本月'], ['30', '近 30 天'], ['7', '近 7 天']].map(([k, l]) => `<button class="dt-chip${range === k ? ' on' : ''}" data-dt-range="${k}" aria-pressed="${range === k}">${l}</button>`).join('')}
         <span class="dt-range-note">${rangeLabel} · ${list.length} 块 · ${recentArts.length} 篇文章${hasTagSel() || S.themeFilter || S.dateRange ? '（已套用当前筛选）' : ''}</span>
       </div>
@@ -10554,6 +10694,7 @@
         <div class="dt-quick-btns">
           <button class="dt-btn" data-dt-go="#/timeline">去时间流</button>
           <button class="dt-btn" data-dt-go="#/galaxy">星系星图</button>
+          <button class="dt-btn ghost" data-dt-go="#/plugin-usage">插件使用</button>
           <button class="dt-btn ghost" data-dt-go="#/flip">翻几张</button>
           <button class="dt-btn ghost" data-dt-go="#/calendar">看日历</button>
           <button class="dt-btn ghost" data-dt-go="#/stats">详细统计</button>

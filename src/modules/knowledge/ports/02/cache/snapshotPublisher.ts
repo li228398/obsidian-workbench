@@ -19,12 +19,14 @@ import {
   CONTEXT_LINES, CONTEXT_MAX_CHARS, MERGE_GAP_LINES,
   buildSnapshot, buildDocExcerpt, sha256Sync, validateSnapshot, sizeTierOf, computePublishFingerprint,
   draftsDigest, cardSetFingerprint, summarizeLibrary, normalizeReadingStatus, summarizeReverseCreation,
-  summarizePluginUsage,
+  summarizePluginUsage, summarizeVaultWords,
   type Snapshot, type SnapshotContext, type SnapshotDoc, type SnapshotTombstone, type BlockRange, type SnapshotStat,
   type SnapshotDraft, type SnapshotLibrary, type SnapshotLibraryDoc, type SnapshotFavoriteDoc,
   type SnapshotOutlineBookmark, type SnapshotLibraryBackup, type SnapshotReverseCreation, type SnapshotPluginUsage,
+  type SnapshotVaultStats,
 } from './snapshotContract'
 import { readUsageOverview } from '../../../../../core/usage/usage-overview'
+import { countTextWords, stripFrontmatter } from '../../../../../core/util/word-count'
 import { loadUsageLedger, computeUsageStats } from '../services/replyUsageService'
 import { listReplyDrafts } from '../services/replyDraftService'
 import { swallow } from '../utils/swallow'
@@ -547,6 +549,36 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
         swallow('cache/snapshotPublisher:pluginUsage', e)
       }
       const overview = summarizeLibrary(allDocs)
+      // v1.3：全库字数概况（总字数）——优先读插件 01 的字数扫描缓存（ExplorerWordScanner，与插件内字数同口径，零额外读盘）；
+      // 缓存还没扫过时对 ≤2000 篇的库现场并发数一遍，超大库缺缓存则跳过（不编数字，App 如实显示待补齐）。
+      let vaultStats: SnapshotVaultStats | undefined
+      try {
+        const scanner = (plugin as any).wordScanner
+        const wordMap = scanner && typeof scanner.getMap === 'function' ? scanner.getMap() : null
+        const paths = mdFiles.map((f) => normalizePath(f.path))
+        vaultStats = summarizeVaultWords(wordMap, paths)
+        if (!vaultStats && mdFiles.length > 0 && mdFiles.length <= 2000 && typeof app.vault.cachedRead === 'function') {
+          const live = new Map<string, number>()
+          let cursor = 0
+          const worker = async (): Promise<void> => {
+            for (;;) {
+              const idx = cursor++
+              if (idx >= mdFiles.length) return
+              const f = mdFiles[idx]
+              try {
+                const raw = await app.vault.cachedRead(f)
+                live.set(normalizePath(f.path), countTextWords(stripFrontmatter(normalizeEol(raw || ''))))
+              } catch {
+                /* 单篇读失败跳过，不写假 0 */
+              }
+            }
+          }
+          await Promise.all(Array.from({ length: 8 }, () => worker()))
+          vaultStats = summarizeVaultWords(live, paths)
+        }
+      } catch (e) {
+        swallow('cache/snapshotPublisher:vaultStats', e)
+      }
       return {
         ...overview,
         docs,
@@ -555,6 +587,7 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
         ...(outlineBackup ? { outlineBackup } : {}),
         ...(reverseCreation ? { reverseCreation } : {}),
         ...(pluginUsage ? { pluginUsage } : {}),
+        ...(vaultStats ? { vaultStats } : {}),
         ...(truncated ? { truncated: true } : {}),
       }
     }

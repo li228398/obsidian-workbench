@@ -97,7 +97,7 @@ const S = () => w.__HLB.S
   ok('抽屉隐藏概览 / 活跃节律卡，导航优先', /html\.mob-shell \.tagdrawer \.rail-card,\s*html\.mob-shell \.tagdrawer \.rail-heat\{display:none\}/.test(mcss))
   ok('抽屉分页在移动端才显示并支持导航 / 标签切换', mcss.includes('data-seg="tags"') && /html\.mob-shell \.tagdrawer \.mseg\{/.test(mcss))
   ok('抽屉快捷操作三按钮等宽网格', mcss.includes('repeat(3,minmax(0,1fr))') && mcss.includes('.rail-macts{display:none}'))
-  ok('数据页移动端把 Bento 提到洞察 / 概况 / 列表之前', /\.dt > \.dt-bento\{order:4\}[\s\S]*?\.dt > \.dt-insights\{order:5\}/.test(mcss) && /\.dt > \.dt-freshbar\{display:none\}/.test(mcss))
+  ok('数据页移动端顺序：仓库概况 → 区间 → KPI → Bento → 洞察 / 概况 / 列表', /\.dt > \.dt-vault\{order:2\}[\s\S]*?\.dt > \.dt-range\{order:3\}[\s\S]*?\.dt > \.dt-bento\{order:5\}[\s\S]*?\.dt > \.dt-insights\{order:6\}/.test(mcss) && /\.dt > \.dt-freshbar\{display:none\}/.test(mcss))
   ok('输入框 16px 防 iOS 聚焦放大', mcss.includes('html.mob-shell #q{font-size:16px') && mcss.includes('html.mob-shell .lib-search input{font-size:16px') && mcss.includes('html.mob-shell textarea{font-size:16px'))
   ok('超窄屏（≤360px）留边距不顶边', mcss.includes('@media (max-width:360px)') && mcss.includes('html.mob-shell .main{padding-left:10px;padding-right:10px}'))
   ok('手机框 ?frame=1 内 fixed 壳层约束在 #phone', mcss.includes('html.fx #mobnav{position:absolute}') && mcss.includes('html.fx #phone .searchrow{position:absolute}'))
