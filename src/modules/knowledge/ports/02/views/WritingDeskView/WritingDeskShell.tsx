@@ -169,7 +169,7 @@ export function WritingDeskShell({
         <div className="wb-wd-shell-guide" data-mode="longform">
           <UiIcon name="pen-line" size={14} />
           <span>
-            写作台：长篇合集与研究型专题写作 —— 先选或新建专题文件夹 → 建篇目写正文、记下「下一步」→ 右侧看字数进度与引用。
+            写作台：长篇合集与研究型专题写作 —— 起个标题直接开写（自动建专题和第一篇），或选已有专题 → 记「下一步」→ 右侧看字数进度与引用。
           </span>
         </div>
       )}

@@ -6272,35 +6272,43 @@
   .wb-wd-timeline-crossdiff { grid-template-columns: 1fr; }
   .wb-wd-timeline-row { flex-wrap: wrap; }
 }
-/* 2026-12-25：长篇合集工作台·三步起步卡（空态）。 */
-.wb-wd-lf-startsteps {
+/* 2026-12-31：长篇写作台·空态一步开写条（输入标题 → 开始写：自动建作品 + 第一篇并打开正文）。
+   原三步起步卡（.wb-wd-lf-startsteps / .wb-wd-lf-stepno）随之移除。 */
+.wb-wd-lf-qs {
   display: flex;
-  flex-direction: column;
-  gap: var(--wb-sp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-.wb-wd-lf-startsteps li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--wb-sp-2);
-  color: var(--wb-c-ink-2);
-  line-height: var(--wb-lh-reading);
-}
-.wb-wd-lf-stepno {
-  flex: 0 0 auto;
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--wb-c-accent) 14%, transparent);
-  color: var(--wb-c-accent);
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--wb-sp-2);
+  width: 100%;
+  max-width: 420px;
+}
+.wb-wd-lf-qs-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--wb-btn-h-md);
+  padding: 0 var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+  font-family: inherit;
+  font-size: var(--wb-fs-13);
+  box-shadow: none;
+  outline: none;
+}
+.wb-wd-lf-qs-input:focus {
+  border-color: var(--wb-c-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wb-c-accent) 20%, transparent);
+}
+.wb-wd-lf-qs-go {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.wb-wd-lf-qs--rail {
+  flex-wrap: wrap;
+  max-width: none;
+}
+.wb-wd-lf-qs--rail .wb-wd-lf-qs-input {
+  flex: 1 1 120px;
 }
 
 /* 2026-12-25：批次 C · 专题看板（篇目 / 线索 / 任务与目标）。 */

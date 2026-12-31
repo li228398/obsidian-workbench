@@ -174,6 +174,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const [ncTitle, setNcTitle] = useState('')
   const [ncPurpose, setNcPurpose] = useState('')
   const [ncGoal, setNcGoal] = useState('')
+  // 2026-12-31：空态「一步开写」——只填一个标题就建作品 + 第一篇并打开正文
+  const [qsTitle, setQsTitle] = useState('')
   const [pendingIdea, setPendingIdea] = useState<IdeaItem | null>(null)
   const [commitIndex, setCommitIndex] = useState(0)
 
@@ -754,6 +756,27 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     })
   }, [ncTitle, ncPurpose, ncGoal, activeFolder, app, run, applyProject, onOpenFile])
 
+  /**
+   * 2026-12-31 首屏 P1：空态一步开写。输入一个标题 → 建作品（同名专题）+ 建第一篇 →
+   * 立刻打开正文；核心问题 / 目标字数等配置仍可在「新建专题」弹窗或写起来后再补。
+   */
+  const submitQuickStart = useCallback(async () => {
+    const title = qsTitle.trim()
+    if (!title) { setError('先写个标题就能开写，比如「联邦制怎么分权」'); return }
+    await run(async () => {
+      const proj = await createProject(app, { name: title, coreQuestion: '', targetWords: null })
+      const res = await createChapter(app, proj.folderPath, { title, purpose: '', targetWords: null })
+      setQsTitle('')
+      await refreshProjects(proj.folderPath)
+      setActiveFolder(proj.folderPath)
+      const p = await loadProjectWorkspace(app, proj.folderPath)
+      draftKeyRef.current = ''
+      applyProject(p, 0)
+      setMessage(`已建好《${proj.name}》和第一篇《${res.title}》`)
+      onOpenFile(res.filePath, 1)
+    })
+  }, [qsTitle, app, run, refreshProjects, applyProject, onOpenFile])
+
   const initFolder = useCallback(async (folderPath: string) => {
     await run(async () => {
       await initializeFolderAsProject(app, folderPath)
@@ -1140,24 +1163,35 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const selectedTarget = selectedChapter?.targetWords ?? null
   const progressGoalValue = project?.parsed.frontmatter.targetWords != null ? String(project.parsed.frontmatter.targetWords) : ''
 
-  // ── 无作品：空态 ──────────────────────────────────────────
+  // ── 无作品：空态（2026-12-31 首屏 P1 三件套：总数 + 为什么是 0 + 一键直接开写） ──
   const renderEmptyWorkspace = () => (
     <div className="wb-wd-lf-empty">
       <div className="wb-wd-lf-empty-card">
         <div className="wb-wd-lf-empty-icon"><UiIcon name="pen-line" size={22} /></div>
-        <div className="wb-wd-lf-empty-title">还没有长文专题</div>
+        <div className="wb-wd-lf-empty-title">还没有长文作品 · 0 部</div>
         <div className="wb-wd-lf-empty-desc">
-          一个专题就是「{LONGFORM_ROOT}」里的一个文件夹：篇目正文、资料与引用都在里面，像《联邦制研究》这样的长篇合集从这里开始。
+          这里列的是「{LONGFORM_ROOT}」下的专题文件夹：篇目正文、资料与引用都放在同一个文件夹里。目前还没有这样的文件夹，所以列表是空的——起个标题就能直接开写，专题和第一篇会自动建好。
         </div>
-        <ol className="wb-wd-lf-startsteps">
-          <li><span className="wb-wd-lf-stepno">1</span><span>新建专题，或初始化下方已有的同主题文件夹</span></li>
-          <li><span className="wb-wd-lf-stepno">2</span><span>在专题里建第一个篇目，先把要回答的问题写清楚</span></li>
-          <li><span className="wb-wd-lf-stepno">3</span><span>给篇目写一条「下一步」，之后回到这里就能接着推进</span></li>
-        </ol>
-        <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+        <div className="wb-wd-lf-qs">
+          <input
+            className="wb-wd-lf-qs-input"
+            value={qsTitle}
+            onChange={(e) => setQsTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitQuickStart() } }}
+            placeholder="想写什么？先起个标题"
+            aria-label="作品标题，回车直接开写"
+            disabled={busy}
+          />
+          <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-qs-go" onClick={() => void submitQuickStart()} disabled={busy || !qsTitle.trim()}>
+            <UiIcon name="pen-line" size={14} />
+            <span>开始写</span>
+          </button>
+        </div>
+        <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
           <UiIcon name="plus" size={14} />
-          <span>新建专题</span>
+          <span>新建专题（可填核心问题与目标字数）</span>
         </button>
+        {error && <div className="wb-wd-lf-error"><UiIcon name="alert-triangle" size={14} /><span>{error}</span></div>}
         {unrecognized.length > 0 && (
           <div className="wb-wd-lf-unrecognized">
             <span>已有文件夹还没识别为作品</span>
@@ -1198,11 +1232,26 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
           <div className="wb-wd-lf-rail-emptystate">
             <div className="wb-wd-lf-rail-emptycard">
               <span className="wb-wd-lf-rail-emptyico" aria-hidden="true"><UiIcon name="pen-line" size={22} /></span>
-              <strong className="wb-wd-lf-rail-emptytitle">还没有长文专题</strong>
-              <p className="wb-wd-lf-rail-emptydesc">一个专题就是一个文件夹：篇目、资料与引用都在里面，这里帮你盯篇目进度与下一步。</p>
-              <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-rail-emptybtn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+              <strong className="wb-wd-lf-rail-emptytitle">还没有长文作品 · 0 部</strong>
+              <p className="wb-wd-lf-rail-emptydesc">「{LONGFORM_ROOT}」下还没有专题文件夹，所以是空的。起个标题直接开写，专题和第一篇会自动建好。</p>
+              <div className="wb-wd-lf-qs wb-wd-lf-qs--rail">
+                <input
+                  className="wb-wd-lf-qs-input"
+                  value={qsTitle}
+                  onChange={(e) => setQsTitle(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitQuickStart() } }}
+                  placeholder="起个标题，直接开写"
+                  aria-label="作品标题，回车直接开写"
+                  disabled={busy}
+                />
+                <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-qs-go" onClick={() => void submitQuickStart()} disabled={busy || !qsTitle.trim()}>
+                  <UiIcon name="pen-line" size={14} /><span>开始写</span>
+                </button>
+              </div>
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-rail-emptybtn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
                 <UiIcon name="plus" size={14} /><span>新建专题</span>
               </button>
+              {error && <div className="wb-wd-lf-rail-msg"><UiIcon name="alert-triangle" size={13} /><span>{error}</span></div>}
             </div>
           </div>
         ) : (
