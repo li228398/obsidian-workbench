@@ -618,6 +618,53 @@ body.wb-sim-mobile .wb-sim-mobile-bar {
     min-width: 0;
 }
 
+/* 2026-12-31 死区收口：触屏下把散落各视图的 16–26px 行内图标钮/筛选胶囊抬到 32px 命中区，
+   桌面鼠标环境不命中，保持原紧凑密度。只动可点按钮，不改图标尺寸与卡片排版。 */
+@media (hover: none), (pointer: coarse) {
+    :is(
+            .vc-cw-nav-restore,
+            .vc-cw-nav-headbtn,
+            .vc-cw-nav-jump,
+            .vc-cw-card-tools,
+            .vc-crnav-btn,
+            .vc-tree-peek-btn,
+            .vc-tree-meta-btn,
+            .vc-ch-nav-new,
+            .vc-ch-nav-edit,
+            .vc-ch-sort-toggle,
+            .vc-ch-kw-chip,
+            .vc-ch-ov-kw,
+            .vc-ch-ov-more,
+            .vc-home-actrow button.vc-home-actgo,
+            .vc-home-actrow button.vc-home-actlater,
+            .vc-km-rh-segbtn,
+            .vc-km-rh-cmpbtn,
+            .vc-km-rh-open,
+            .vc-obd-scope-btn,
+            .vc-obd-seg-btn,
+            .vc-pt-fpr-btn,
+            .vc-pt-clear,
+            .vc-panel-action,
+            .vc-stg-seg-btn,
+            .vc-stg-chip,
+            .vc-stg-filter-toggle,
+            .vc-sref-more,
+            .vc-vh-btn,
+            .vc-side-switcher,
+            .vc-tag-toggle,
+            .vc-tag-summary-toggle,
+            .vc-tag-chip,
+            .vc-tag-more-btn,
+            .vc-ul-row .vc-ul-act,
+            button.vc-icon-btn,
+            .vc-daychg-open,
+            .vc-bguide-close
+        ) {
+        min-width: var(--wb-btn-h-md);
+        min-height: var(--wb-btn-h-md);
+    }
+}
+
 @container (max-width: 360px) {
     /* 1) 大纲结构：左右页边距收到 8px 主步长，列表区继续由内部滚动承担 */
     .os-root {
