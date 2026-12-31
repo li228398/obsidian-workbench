@@ -171,7 +171,8 @@ export const ActivityStream: React.FC<Props> = ({ blocks, onViewResident, onView
         })
       })
 
-      return result.slice(0, 20)
+      // 2026-12-31 首屏 P1：首屏动态流 20 → 12 条，压首屏 DOM（流仍可滚动，旧事件按需翻）
+      return result.slice(0, 12)
     }
 
     const initialEvents = generateEventsFromData();

@@ -1031,11 +1031,15 @@ const [menuOpen, setMenuOpen] = useState(false)
         )}
         {blocks.length === 0 && !isLoading && (
           <div className="hb-rococo-panel" role="status" style={{ padding: '18px 16px', marginBottom: '16px', textAlign: 'center' }}>
-            <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '6px' }}>小镇还没有居民入住</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
-              {TOWN_PAGES.find(p => p.id === page)?.desc || '新建第一条高亮后，小镇才会开始生成社区、健康与档案。'}
+            <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '6px' }}>还没有居民 · 0 位</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px', lineHeight: 1.6 }}>
+              小镇的居民、社区、天气与档案都由高亮块派生；目前库里一条高亮块都没有，所以这一页是空的。
+              {TOWN_PAGES.find(p => p.id === page)?.desc ? `（${TOWN_PAGES.find(p => p.id === page)?.desc}）` : ''}
             </div>
-            <button type="button" className="hb-rococo-btn" onClick={createFirstBlock}>新建第一条高亮</button>
+            <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+              <button type="button" className="hb-rococo-btn" onClick={createFirstBlock}>新建第一条高亮</button>
+              <button type="button" className="hb-rococo-btn-ghost" onClick={retryHealthLoad}>重新读取</button>
+            </div>
           </div>
         )}
 
