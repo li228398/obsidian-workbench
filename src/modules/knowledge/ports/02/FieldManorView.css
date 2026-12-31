@@ -216,4 +216,10 @@
 	.field-manor-view-container .fm-head {
 		margin-top: 2px;
 	}
+
+	/* 豆包工作 2026-12-31：卡片 ⓘ 从 22px 抬到 32px 触控目标（触屏行内图标钮 ≥28px） */
+	.field-manor-view-container [data-fm-more] > summary {
+		width: 32px;
+		height: 32px;
+	}
 }

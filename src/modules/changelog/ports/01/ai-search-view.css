@@ -934,6 +934,21 @@
 	.vc-search-rows-head { display: none; }
 .vc-search-hist-pin,
 	.vc-search-hist-del { min-height: 32px; }
+/* 豆包工作 2026-12-31：筛选胶囊尾部 × / 收藏删除 / 词条 × 原为 14–20px 级小目标，触屏抬到 28–32px */
+	.vc-search-chip-btn,
+	.vc-search-chipclear,
+	.vc-search-saved-del { min-height: 32px; min-width: 32px; }
+.vc-search-chipclear,
+	.vc-search-saved-del { padding-left: 8px; padding-right: 8px; }
+.vc-search-kwchip-x {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 28px;
+		min-height: 28px;
+		padding: 0;
+		margin: -4px 0;
+	}
 .vc-search-hit-more { display: inline-flex; }
 /* 命中卡头部按钮：改成「幽灵按钮」——透明底 / 无边框 / 取消系统撑开的宽度。
 	   原先被系统 button 样式渲染成大方块，移动端视觉重量压过正文（用户 2026-09-28 反馈）。 */

@@ -410,6 +410,11 @@
 		min-width: 24px;
 		min-height: 24px;
 	}
+/* 豆包工作 2026-12-31：头部折叠钮 24px 在触屏难点中，抬到 32px */
+.vc-capture-bar-toggle {
+		width: 32px;
+		height: 32px;
+	}
 .vc-capture-acts {
 		flex-wrap: wrap;
 	}
