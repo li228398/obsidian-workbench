@@ -2,6 +2,7 @@
 
 > 标记：豆包工作 · 定位：**Obsidian「工作台 · 三插件合一」的外部配套 App 1.3**（品牌「工作台」，包名 `com.highlightblock.reader` 不变；`versionCode 17 / versionName '1.3'`）。
 > 1.0 / 1.1 / 1.2 的交付目录、zip、APK 全部原样保留作回滚备份，未覆盖；1.2 的完整更新历史见 `../工作台App-1.2/README.md`。
+> 2026-12-31 死区修补（版本号仍 1.3 / 17，仅重打源码与安装包）：修复手机端星图底部缩放/全屏按钮和小地图被底部导航压住点不到的问题——390×844、360×640、320×568 三档实测舞台底边均在底栏上方（详见第四节）。
 
 ## 一、快速入口（链接相对可用）
 
@@ -11,7 +12,7 @@
   - 电脑一键安装：双击 [安装APK到手机.bat](./安装APK到手机.bat)（手机开 USB 调试并连线，脚本自动找到本目录 APK 并执行 `adb install -r`）。
   - 规范命名归档副本：上级目录 `交付/apk/工作台-android-1.3.apk`（与本目录 APK 字节完全一致）。
   - App 内「我的 → 安卓 App 安装包下载」卡链接与文件名已同步为 1.3（`href="./工作台App-1.3-android.apk"`、`download="工作台-android-1.3.apk"`），「我的」页关于卡版本角标同步改为 `1.3`。
-  - SHA-256：`F70251C386C891C1C8E9614670728906C2ECA490FAD3CA938D36B3CE9A9281DA`（大小 **2,014,168** 字节）。
+  - SHA-256：`3562FDCB85498FF288B70E4764C107F8A068F14E97EF3D6225A4686D5B39BB3B`（大小 **2,019,392** 字节）。
 - 桌面复制包：已另存一份 `工作台-android-1.3.apk` 到桌面 `移动工作台插件复制包/`；1.2 已归档进同目录 `APK历史版本/`。
 - 演示快照目录：`./sample/`（`snapshot.json` 与 `snapshot.demo.js` 已补 `library.vaultStats` 与 `library.pluginUsage`）；模拟测试数据集：`./模拟文档与大纲/`；实拍预览图目录：`./预览/`（共 20 张，见第六节）。
 
@@ -60,7 +61,8 @@
 ### 已通过验证（均为本次实测）
 - **插件根 `npm run verify` 全绿 EXIT=0**：`typecheck`、`sync:legacy` 逐字节一致、单测（含新增 `summarizeVaultWords` 用例 8/8）、CSS 闸门、`build`、`bench:perf`、`bench:search`、`smoke` 全部通过。
 - **App `verify/` 全部 59 套脚本：59 / 59 通过（失败 0 套）**；新增 `v1_3_overview.cjs` **25 通过 / 0 失败**（覆盖仓库概况渲染、四项统计、柱数=当月天数、tooltip、空月收起柱图、旧快照如实占位、分区顺序、Bento 成对跨度与双栏、点击直达 `#/plugin-usage`、版本常量与性能钩子）。
-- **APK 核验**：`build-apk.ps1` 用 `pwsh 7` 离线构建 `BUILD SUCCESSFUL`；`aapt dump badging` 实测 `package='com.highlightblock.reader' versionCode='17' versionName='1.3'`；包内 `assets/public/` 的 41 个网页文件与交付目录逐字节（SHA-256）100% 一致；交付目录 APK、`交付/apk/工作台-android-1.3.apk`、桌面复制包三处 SHA-256 完全一致（`F70251C3…9281DA`，2,014,168 字节）。
+- **APK 核验**：`build-apk.ps1` 用 `pwsh 7` 离线构建 `BUILD SUCCESSFUL`；`aapt dump badging` 实测 `package='com.highlightblock.reader' versionCode='17' versionName='1.3'`；包内 `assets/public/` 的 41 个网页文件与交付目录逐字节（SHA-256）100% 一致；交付目录 APK、`交付/apk/工作台-android-1.3.apk`、桌面复制包三处 SHA-256 完全一致（`3562FDCB…9BB3B`，2,019,392 字节）。
+- **移动端死区修补（2026-12-31）**：Edge headless 在 390×844 实测星图 `.gx-bottom-right`（缩放/全屏）原本 y≈793–829、被 top=786 的 `#mobnav` 整排盖住；调整窄屏舞台高度后 390×844 / 360×640 / 320×568 三档底部控件与小地图底边均在底栏上方且默认滚动位即可点击，`verify/galaxy.cjs` 75 通过 / 0 失败、`v1_3_overview.cjs` 25 通过 / 0 失败。插件侧同步收口：田野卡片 ⓘ 22→32px、收件箱头部折叠钮 24→32px、检索台筛选胶囊/清除全部/收藏删除/词条 × 抬到 28–32px，插件 `npm run verify` EXIT=0。
 - **浏览器端实拍目检**：Edge headless 在 390×844 移动端与 1280 桌面宽实拍数据页「仓库概况」，抓出并修复了「四格副标被截断」「插件使用箭头挤占文字」「空月 31 根空柱撑高卡片」三处问题后定稿（新增预览 19 / 20）。
 
 ### 已知边界与待真机验收项（AI 本机未连接手机，不冒充已装机验证）
@@ -103,4 +105,4 @@
 | 19-移动端-数据页仓库概况与插件使用入口.png | **1.3 新增**：移动端数据页顶部「仓库概况」四格（含插件使用入口箭头）与本月变动（快照非当月时自动收起空柱图） |
 | 20-桌面端-数据页仓库概况.png | **1.3 新增**：1280 桌面宽「仓库概况」四格等宽一行 + 本月变动四格一行，无半幅空位 |
 
-APK SHA-256（`工作台App-1.3-android.apk`）：`F70251C386C891C1C8E9614670728906C2ECA490FAD3CA938D36B3CE9A9281DA`（2,014,168 字节）
+APK SHA-256（`工作台App-1.3-android.apk`）：`3562FDCB85498FF288B70E4764C107F8A068F14E97EF3D6225A4686D5B39BB3B`（2,019,392 字节）

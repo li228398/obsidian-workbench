@@ -654,8 +654,10 @@ body.gx-fs-lock { overflow: hidden; overscroll-behavior: none; }
 /* 窄屏（≤480px 与 ≤360px）适配 */
 @media (max-width: 480px) {
   .gx-stage {
-    height: calc(100dvh - 164px);
-    min-height: 500px;
+    /* 豆包工作 2026-12-31：顶栏(含提示条)+页面头+主区留白+底部导航约 226px，
+       舞台必须缩进底栏上方，否则缩放/全屏/小地图整排压在 #mobnav 下点不到。 */
+    height: calc(100dvh - 226px);
+    min-height: 360px;
     border-radius: 14px;
   }
   .gx-hud-top { gap: 4px; padding: 5px 6px; }
@@ -672,6 +674,11 @@ body.gx-fs-lock { overflow: hidden; overscroll-behavior: none; }
 
 @media (max-width: 360px) {
   .gx-page { gap: 6px; }
+  /* 320px 级窄屏：标题/HUD 会多折一行，再让出 40px 保证底部缩放条仍在导航上方 */
+  .gx-stage {
+    height: calc(100dvh - 266px);
+    min-height: 300px;
+  }
   .gx-title h2 { font-size: 16px; }
   .gx-hud-top { left: 6px; right: 6px; top: 6px; padding: 4px 6px; }
   .gx-detail, .gx-panel-float { width: calc(100% - 12px); left: 6px; transform: none; }
