@@ -58,13 +58,20 @@ try {
   const warm = m.buildStarGraph(makeBlocks(120));
   m.forceLayout(warm);
 
-  // 344 块
+  // 344 块：同 1385 块口径先预热一次（不计时）+ 新建图连测 3 次取中位数；只改测量方法，65ms 阈值不动。
   {
-    const blocks = makeBlocks(344);
-    let g = m.buildStarGraph(blocks);
-    const t0 = performance.now();
-    m.forceLayout(g);
-    const ms = performance.now() - t0;
+    const warm344 = m.buildStarGraph(makeBlocks(344));
+    m.forceLayout(warm344);
+    const samples = [];
+    for (let r = 0; r < 3; r++) {
+      const g = m.buildStarGraph(makeBlocks(344));
+      const t0 = performance.now();
+      m.forceLayout(g);
+      samples.push({ ms: performance.now() - t0, g });
+    }
+    samples.sort((a, b) => a.ms - b.ms);
+    const g = samples[1].g;
+    const ms = samples[1].ms;
     check("星图布局 344 块（热）", ms, 65);
     // 重开 = 克隆一份已布局图（布局缓存命中后的代价）
     const t1 = performance.now();

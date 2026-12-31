@@ -380,6 +380,73 @@
     </div>`
   }
 
+  /**
+   * 在大纲离线文档中定位收藏标题对应的绝对行号（0 起）。
+   * 优先按「标题精确相等 + 层级一致」匹配，再用祖先标题链、同名出现序号（occurrence）消歧；
+   * 文档后来被微调过标题时退到前缀/包含模糊匹配。返回 { absLine, line, text, matched } 或 null。
+   */
+  function findOutlineTargetLine(doc, bookmark, dv) {
+    if (!doc || !bookmark || !dv || typeof dv.buildView !== 'function') return null
+    const b = bookmark
+    const view = dv.buildView(doc)
+    if (!view || !Array.isArray(view.lines) || !view.lines.length) return null
+    const rawToc = dv.buildToc(view.lines) || []
+    const toc = []
+    for (const t of rawToc) {
+      const absLine = dv.absAt(view, t.line)
+      if (absLine != null) toc.push({ level: Number(t.level) || 1, text: String(t.text || ''), line: t.line, absLine })
+    }
+    if (!toc.length) return null
+    const norm = (s) => String(s || '').replace(/==/g, '').replace(/[*_`~]/g, '').replace(/\s+#+\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase()
+    const title = String(b.title || b.displayName || '').trim()
+    if (!title) return null
+    const nt = norm(title)
+    const exact = toc.filter((t) => norm(t.text) === nt)
+    const bLv = Number(b.level) || 0
+    const exactLv = bLv ? exact.filter((t) => t.level === bLv) : []
+    let pool = exactLv.length ? exactLv : exact
+    let matched = 'exact'
+    if (!pool.length) {
+      const near = toc.filter((t) => { const a = norm(t.text); return a && (a === nt || a.startsWith(nt + ' ') || a.startsWith(nt + '：') || a.startsWith(nt + ':') || a.startsWith(nt)) })
+      pool = bLv && near.some((t) => t.level === bLv) ? near.filter((t) => t.level === bLv) : near
+      matched = 'fuzzy'
+    }
+    if (!pool.length) return null
+    const chainScore = (idx) => {
+      const want = Array.isArray(b.ancestorTitles) ? b.ancestorTitles.map(norm).filter(Boolean) : []
+      if (!want.length) return 0
+      const curT = toc[idx]
+      const got = []
+      let maxLv = curT.level - 1
+      for (let i = idx - 1; i >= 0 && maxLv >= 1; i--) {
+        if (toc[i].level <= maxLv) { got.push(norm(toc[i].text)); maxLv = toc[i].level - 1 }
+      }
+      got.reverse()
+      let s = 0
+      const lim = Math.min(want.length, got.length)
+      for (let k = 1; k <= lim; k++) {
+        if (want[want.length - k] === got[got.length - k]) s = k
+        else break // 后缀链必须连续吻合，直接父标题不匹配时不能跨过它去蹭共同祖根
+      }
+      return s
+    }
+    let pick = null
+    if (pool.length > 1) {
+      let bestSc = 0
+      let bestItem = null
+      for (const p of pool) {
+        const sc = chainScore(toc.indexOf(p))
+        if (sc > bestSc) { bestSc = sc; bestItem = p }
+      }
+      if (bestItem && bestSc >= 1) pick = bestItem
+    }
+    if (!pick) {
+      const occ = Math.max(0, Number(b.occurrence) || 0)
+      pick = pool[Math.min(occ, pool.length - 1)]
+    }
+    return { absLine: pick.absLine, line: pick.line, text: pick.text, matched: pool === exact || pool === exactLv ? 'exact' : matched, total: toc.length }
+  }
+
   return {
     DOW_LABELS,
     startOfWeekMs,
@@ -391,5 +458,6 @@
     trendGuideHtml,
     fmtRel,
     mePageHtml,
+    findOutlineTargetLine,
   }
 })

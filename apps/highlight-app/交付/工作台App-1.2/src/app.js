@@ -1002,7 +1002,7 @@
       const m = new URLSearchParams(qs).get(k)
       return m == null ? null : decodeURIComponent(m)
     }
-    if (seg[0] === 'doc') return { kind: 'doc', path: decodeURIComponent(seg.slice(1).join('/')), at: param('at'), line: param('line'), from: param('from') }
+    if (seg[0] === 'doc') return { kind: 'doc', path: decodeURIComponent(seg.slice(1).join('/')), at: param('at'), line: param('line'), habs: param('habs'), from: param('from') }
     if (seg[0] === 'block') return { kind: 'block', id: decodeURIComponent(seg[1] || ''), from: param('from') }
     // v1.1 频道是两级：#/channel = 订阅列表，#/channel/<id> = 频道内帖子流。
     // 仍归到 kind:'tab'，让侧栏高亮 / viewKey / 路由栈沿用既有 tab 机制。
@@ -3921,7 +3921,7 @@
         <div class="fi-n">${f.blockCount}<small>块</small></div>
         <div class="fi-main">
           <div class="fi-name">${esc(f.name)}</div>
-          <div class="fi-sub">${f.wordCount} 字 · 改 ${esc(views.fmtDate(f.mtime))} · 建 ${esc(views.fmtDate(f.ctime))}</div>
+          <div class="fi-sub">${f.wordCount} 字 · 改 ${esc(String(views.fmtDate(f.mtime)).slice(5))}${f.ctime && f.ctime !== f.mtime ? ` · 建 ${esc(String(views.fmtDate(f.ctime)).slice(5))}` : ''}</div>
         </div>
         ${docForFile ? `<button type="button" class="fi-exp" data-exp="${esc(f.path)}">导出</button>` : ''}
         ${docForFile ? `<button type="button" class="fi-doc" data-doc="${esc(f.path)}">看全文</button>` : ''}
@@ -3951,15 +3951,17 @@
     const items = list.map((d) => {
       const blocks = byPath.get(d.path) || []
       const first = blocks[0]
-      const preview = first ? first.content || '' : ''
-      const tags = first ? Array.from(new Set(blocks.flatMap((b) => b.tags || []))).slice(0, 5) : []
-      const hay = `${d.name || ''} ${d.path || ''} ${tags.map((t) => '#' + t).join(' ')} ${blocks.map((b) => String(b.content || '')).join(' ').slice(0, 360)}`.toLowerCase()
+      const textPreview = first ? '' : String(d.text || '').split('\n').map((s) => s.replace(/^#+\s*/, '').replace(/\^hl-[\w-]+\s*$/, '').trim()).filter((s) => s && !s.startsWith('---'))[0] || ''
+      const preview = first ? (first.content || '') : textPreview
+      const tags = first ? Array.from(new Set(blocks.flatMap((b) => b.tags || []))).slice(0, 5) : (Array.isArray(d.tags) ? d.tags.slice(0, 3) : [])
+      const hay = `${d.name || ''} ${d.path || ''} ${tags.map((t) => '#' + t).join(' ')} ${(blocks.length ? blocks.map((b) => String(b.content || '')).join(' ') : String(d.text || '')).slice(0, 360)}`.toLowerCase()
       const hide = ql && hay.indexOf(ql) < 0
       if (!hide) shownN++
+      const wc = Number(d.textLength) || Number(d.excerptChars) || (d.text ? String(d.text).replace(/\s+/g, '').length : 0)
       return `<div class="doccard${hide ? ' lib-hide' : ''}" data-path="${esc(d.path)}" data-search="${esc(hay)}">
         <div class="dc-head">
-          <div class="dc-name">${esc(d.name)}</div>
-          <div class="dc-meta">${blocks.length} 块 · ${d.wordCount || 0} 字 · 改 ${esc(views.fmtDate(d.mtime))}</div>
+          <div class="dc-name">${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</div>
+          <div class="dc-meta">${blocks.length} 块 · ${wc} 字 · 改 ${esc(views.fmtDate(d.mtime))}</div>
         </div>
         ${preview ? `<div class="dc-prev">${esc(preview.length > 120 ? preview.slice(0, 120) + '…' : preview)}</div>` : '<div class="dc-prev muted">（该文档无高亮块正文）</div>'}
         <div class="dc-tags">${tags.map((t) => tagPill(t)).join('')}</div>
@@ -5739,6 +5741,9 @@
     } else if (r.line != null) {
       const n = docview.relToAbs(doc, parseInt(r.line, 10))
       focusAbs = n != null ? n : null
+    } else if (r.habs != null) {
+      const ha = parseInt(r.habs, 10)
+      focusAbs = Number.isFinite(ha) ? ha : null
     }
     setupDocNav(r, rb, view, blocks, missed, focusAbs)
 
@@ -5768,6 +5773,23 @@
             target.classList.add('dl-cur')
           }, 30)
         }
+      }
+    } else if (r.habs != null) {
+      // 大纲收藏定位：按绝对源行号滚到标题（若该行在精简节选中省略，退到其后最近可见行）
+      const ha = parseInt(r.habs, 10)
+      let el = Number.isFinite(ha) ? main().querySelector(`.doc [data-line="${ha}"]`) : null
+      if (!el && Number.isFinite(ha) && view && Array.isArray(view.abs) && view.abs.length) {
+        const nextAbs = view.abs.find((x) => x >= ha)
+        const useAbs = nextAbs != null ? nextAbs : view.abs[view.abs.length - 1]
+        el = main().querySelector(`.doc [data-line="${useAbs}"]`)
+      }
+      if (el) {
+        setTimeout(() => {
+          el.scrollIntoView({ block: 'center' })
+          el.classList.add('dl-found')
+        }, 30)
+      } else {
+        window.scrollTo(0, 0)
       }
     }
   }
@@ -8985,16 +9007,40 @@
     jump.open(jump.openUrl(vault, target), (msg) => toast(msg))
   }
 
+  function hasOfflineDoc(path) {
+    const target = String(path || '')
+    const d = (Array.isArray(S.snap.docs) ? S.snap.docs : []).find((x) => x && x.path === target)
+    return !!(d && (d.text || (Array.isArray(d.segments) && d.segments.length)))
+  }
+  // 点大纲收藏：有离线全文时直接在 App 内打开并跳到该标题行（标题+层级+祖先链+同名序号消歧）；
+  // 无离线全文时保持原有 Obsidian 深链/演示提示逻辑。
+  function openOutlineBookmark(b) {
+    if (!b || !b.filePath) return
+    if (hasOfflineDoc(b.filePath)) {
+      const d = S.snap.docs.find((x) => x && x.path === b.filePath)
+      const hit = window.HL.libraryHub.findOutlineTargetLine(d, b, docview)
+      go('#/doc/' + encodeURIComponent(b.filePath) + (hit && hit.absLine != null ? '?habs=' + hit.absLine : ''))
+      window.scrollTo(0, 0)
+      return
+    }
+    openDocOrObsidian(b.filePath)
+  }
+
   function downloadPrefsBackup() {
     const lib = (S.snap && S.snap.library) || {}
+    const local = loadLibLocal()
+    const rawFav = Array.isArray(lib.favoriteDocs) ? lib.favoriteDocs : []
+    const rawOl = Array.isArray(lib.outlineBookmarks) ? lib.outlineBookmarks : []
+    // 把本机阅读状态合并进导出条目的 readState 字段（Obsidian「从 JSON 备份回导」直接读这个字段；
+    // 此前只放在 localMarks 里，回导后阅读状态会丢。localMarks 继续保留供 App 自身还原）。
     const payload = {
       kind: 'hlb-prefs-backup',
       version: 1,
       exportedAt: new Date().toISOString(),
       vaultName: (S.snap && S.snap.vaultName) || '',
-      favoriteDocs: Array.isArray(lib.favoriteDocs) ? lib.favoriteDocs : [],
-      outlineBookmarks: Array.isArray(lib.outlineBookmarks) ? lib.outlineBookmarks : [],
-      localMarks: loadLibLocal(),
+      favoriteDocs: rawFav.map((d) => (local.favRead[d.path] ? Object.assign({}, d, { readState: local.favRead[d.path] }) : d)),
+      outlineBookmarks: rawOl.map((b) => { const k = String(b.id || b.filePath || ''); return local.olRead[k] ? Object.assign({}, b, { readState: local.olRead[k] }) : b }),
+      localMarks: local,
     }
     const stamp = new Date()
     const pad = (n) => String(n).padStart(2, '0')
@@ -9103,12 +9149,19 @@
     const favSorted = sortFav(favList)
     // 排序只调整顺序，DOM 列表顺序与过滤后集合一致
 
+    // 兼容插件真实根节点：bookmarkStore.getRoot() 根标题为「收藏夹」，导出的 groupPath 首元素常为「收藏夹」，
+    // 不剥离会让「分组」下拉只剩一个「收藏夹」假分组、行内副标题也每行重复「收藏夹 / 」前缀。
+    const cleanGp = (b) => {
+      const g = Array.isArray(b && b.groupPath) ? b.groupPath.map(String).filter(Boolean) : []
+      return g[0] === '收藏夹' ? g.slice(1) : g
+    }
     const olGroups = []
-    olAll.forEach((b) => { const g = Array.isArray(b.groupPath) && b.groupPath.length ? String(b.groupPath[0]) : '' ; if (g && olGroups.indexOf(g) < 0) olGroups.push(g) })
+    olAll.forEach((b) => { const g = cleanGp(b)[0] || ''; if (g && olGroups.indexOf(g) < 0) olGroups.push(g) })
+    olGroups.sort((a, b) => a.localeCompare(b, 'zh'))
     const olList = olAll.filter((b) => {
       if (filter === 'unread' && olStateCode(b) === 'done') return false
       if (S.lbOlState !== 'all' && olStateCode(b) !== S.lbOlState) return false
-      if (S.lbOlGroup && !(Array.isArray(b.groupPath) && String(b.groupPath[0]) === S.lbOlGroup)) return false
+      if (S.lbOlGroup && cleanGp(b)[0] !== S.lbOlGroup) return false
       return true
     })
     if (S.lbOlSort !== 'default') {
@@ -9134,7 +9187,7 @@
     const favNameOf = (d) => String(d.name || d.path || '').replace(/\.md$/i, '')
     const olNameOf = (b) => String(b.displayName || b.title || '未命名标题')
     const favHay = (d) => `${favNameOf(d)} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${favStateOf(d)} ${pyInitials(favNameOf(d))}`.toLowerCase()
-    const olHay = (b) => `${olNameOf(b)} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${olStateLabel(olStateCode(b))} ${b.note || ''} ${pyInitials(olNameOf(b))}`.toLowerCase()
+    const olHay = (b) => `${olNameOf(b)} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${cleanGp(b).join(' / ')} ${(b.groupPath || []).join(' ')} ${olStateLabel(olStateCode(b))} ${b.note || ''} ${pyInitials(olNameOf(b))}`.toLowerCase()
 
     const favItemHtml = (d) => {
       const st = favStateOf(d)
@@ -9151,7 +9204,7 @@
           </span>
         </div>
         <div class="dt-ol-top2">
-          <span class="dt-ol-lv">${d.blockCount ? `${d.blockCount} 块` : (d.readState ? '镜像：' + d.readState : '收藏文档')}</span>
+          <span class="dt-ol-lv">${d.blockCount ? `${d.blockCount} 块` : (hasOfflineDoc(d.path) ? '全文可读' : '收藏文档')}</span>
           <button type="button" class="lb-read-pill st-${stCode}" data-lb-fav-cycle="${esc(d.path)}" title="点击切换本机阅读状态（不写回仓库）" aria-label="阅读状态 ${st}，点击切换">${st}</button>
         </div>
         <span class="dt-fav-path">${esc(d.path)}</span>
@@ -9164,7 +9217,8 @@
       : `<div class="dt-quiet">${filter === 'unread' && favAll.length ? '喜欢的文档都读完了。' : (favAll.length ? '当前筛选条件下没有喜欢的文档，可清空筛选试试。' : '还没有喜欢的文档。给文件加 Obsidian 原生书签，或收藏 / 星标高亮块，重新导出后会出现在这里。')}</div>`
 
     const olItemHtml = (b) => {
-      const group = Array.isArray(b.groupPath) && b.groupPath.length ? ` · ${b.groupPath.join(' / ')}` : ''
+      const cgp = cleanGp(b)
+      const group = cgp.length ? ` · ${cgp.join(' / ')}` : ''
       const rawProg = Number(b.progress)
       const hasProg = b.progress !== null && b.progress !== undefined && b.progress !== '' && Number.isFinite(rawProg)
       const progVal = hasProg ? Math.max(0, Math.min(100, Math.round(rawProg))) : null
@@ -9173,13 +9227,16 @@
       const st = olStateLabel(stCode)
       const hay = olHay(b)
       const hide = qOlL && hay.indexOf(qOlL) < 0
-      return `<article class="dt-ol${hide ? ' lib-hide' : ''}" data-dt-outline="${esc(b.filePath)}" data-search="${esc(hay)}" role="button" tabindex="0" title="在 Obsidian 打开 ${esc(b.filePath)}">
+      const renamed = b.displayName && b.title && b.displayName !== b.title
+      const inApp = hasOfflineDoc(b.filePath)
+      return `<article class="dt-ol${hide ? ' lib-hide' : ''}" data-dt-outline="${esc(b.filePath)}" data-dt-outline-key="${esc(olKeyOf(b))}" data-search="${esc(hay)}" role="button" tabindex="0" title="${inApp ? '在 App 内打开并跳到该标题' : '在 Obsidian 打开 ' + esc(b.filePath)}">
         <div class="dt-ol-main">
           <b>${esc(b.displayName || b.title || '未命名标题')}</b>
+          ${renamed ? `<span class="dt-ol-orig">原标题：${esc(b.title)}</span>` : ''}
           <small>${esc(b.fileName || b.filePath || '')}${esc(group)}</small>
         </div>
         <div class="dt-ol-top2">
-          <span class="dt-ol-lv">${b.level ? '层级 H' + b.level : '标题'}${b.wordCount ? ` · ${b.wordCount} 字` : ''}</span>
+          <span class="dt-ol-lv"><i class="dt-hbadge">H${b.level || 1}</i>${b.wordCount ? ` ${b.wordCount} 字` : ''}</span>
           <span class="lb-fav-acts">
             <button type="button" class="lb-read-pill st-${stCode}" data-lb-ol-cycle="${esc(olKeyOf(b))}" title="点击切换本机阅读状态" aria-label="阅读状态 ${st}，点击切换">${st}</button>
             ${prog}
@@ -9365,20 +9422,28 @@
     </div>`
 
     const rootEl = main()
-    const bindCardOpen = (sel, attr) => {
+    const bindCardOpen = (sel, attr, openFn) => {
       rootEl.querySelectorAll(sel).forEach((el) => {
+        const runOpen = () => {
+          const p = el.getAttribute(attr)
+          if (!p) return
+          if (openFn) openFn(el); else openDocOrObsidian(p)
+        }
         el.onclick = (e) => {
           if (e.target.closest && e.target.closest('button')) return
-          const p = el.getAttribute(attr)
-          if (p) openDocOrObsidian(p)
+          runOpen()
         }
         el.onkeydown = (e) => {
-          if (e.key === 'Enter' && e.target === el) { e.preventDefault(); const p = el.getAttribute(attr); if (p) openDocOrObsidian(p) }
+          if (e.key === 'Enter' && e.target === el) { e.preventDefault(); runOpen() }
         }
       })
     }
     bindCardOpen('.dt-fav[data-dt-doc]', 'data-dt-doc')
-    bindCardOpen('.dt-ol[data-dt-outline]', 'data-dt-outline')
+    bindCardOpen('.dt-ol[data-dt-outline]', 'data-dt-outline', (el) => {
+      const k = el.getAttribute('data-dt-outline-key') || ''
+      const b = olAll.find((x) => olKeyOf(x) === k) || { filePath: el.getAttribute('data-dt-outline') }
+      openOutlineBookmark(b)
+    })
     rootEl.querySelectorAll('[data-lb-chg-doc]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-lb-chg-doc')) })
     rootEl.querySelectorAll('[data-lb-docjump]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-lb-docjump')) })
     const bk = main().querySelector('[data-dt-backup]'); if (bk) bk.onclick = () => downloadPrefsBackup()
@@ -9871,7 +9936,7 @@
         })()
       : ''
     const themeLegendHtml = topThemes.length
-      ? topThemes.map(([name, n], i) => `<button class="dt-theme-leg" data-dt-theme="${esc(name)}"><i style="background:${themeMix(i)}"></i><span>${esc(name)}</span><b>${n}</b><small>${pct(n, list.length)}%</small></button>`).join('')
+      ? topThemes.map(([name, n], i) => `<button class="dt-theme-leg" data-dt-theme="${esc(name)}" title="去时间流看「${esc(name)}」主题高亮块"><i style="background:${themeMix(i)}"></i><span>${esc(name)}</span><b>${n}</b><small>${pct(n, list.length)}%</small></button>`).join('')
       : '<div class="dt-quiet">还没有主题数据</div>'
 
     // 7) 高频标签：字号权重词云（保留点标签去时间流）
@@ -10125,7 +10190,7 @@
         </section>
 
         <section class="dt-sec dt-panel dt-viz dt-span-6 dt-donut-card" aria-label="主题分布">
-          <div class="dt-sec-h"><h3>主题版图</h3><span>${rangeLabel} · TOP ${topThemes.length} · 点图例去时间流</span></div>
+          <div class="dt-sec-h"><h3>主题版图</h3><span title="点击图例中的主题去时间流查看">${rangeLabel} · TOP ${topThemes.length}</span></div>
           ${topThemes.length
             ? `<div class="dt-donut-wrap">${themeDonutHtml}<div class="dt-theme-legend">${themeLegendHtml}</div></div>`
             : '<div class="dt-quiet">还没有主题数据</div>'}
