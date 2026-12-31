@@ -346,17 +346,25 @@ test('双层蓄水池：超支先用结余储蓄池补水，储蓄不够再由�
   assert.equal(r.poolConservationOk, true)
 })
 
-test('双层蓄水池：过去无记录日不放水、不结算，不白扣月库也不白送结余；跨月互不串账', () => {
+test('双层蓄水池：过去无记录日不放水、不结算，不白扣月库也不白送结余；跨月互不串账；每日放水按「月预算日均」封顶', () => {
   const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
   const v = mkView({ '2026-10-05': 60 }) // 10/1~10/4 全无记录
   const r = st.monthSettlement(v, '2026-10', s, '2026-10-06', {})
-  // 10/1~10/4 不放水不动水账（grant=0）；仅 10/5 有记录：放出 floor(9000/27)=333 分，用 60 分，结余 273 分入储蓄池 C
-  assert.equal(r.poolBeforeTodayGrantMs, (9000 - 333) * MIN) // 8667 分（10/6 放水前月库剩水）
-  assert.equal(r.carryMs, 273 * MIN)
+  // 10/1~10/4 不放水不动水账（grant=0）；10/5 有记录：原剩余日均 floor(9000/27)=333 分，
+  // 2026-12-31 起按月预算日均封顶 floor(9000/31)=290 分（多出来的 43 分留在月库），用 60 分，结余 230 分入储蓄池 C
+  assert.equal(r.dailyCapMs, 290 * MIN)
+  assert.equal(r.poolBeforeTodayGrantMs, (9000 - 290) * MIN) // 8710 分（10/6 放水前月库剩水）
+  assert.equal(r.carryMs, 230 * MIN)
+  assert.equal(r.days[4].grantMs, 290 * MIN)
   assert.equal(r.days[0].settled, false)
   assert.equal(r.days[0].grantMs, 0)
   assert.equal(r.days[4].settled, true)
   assert.equal(r.poolConservationOk, true)
+  // 月末最后一天也不会把整月余水一次全放完：10/31 放水 ≤ 月预算日均
+  const vEnd = mkView({ '2026-10-01': 30 })
+  const rEnd = st.monthSettlement(vEnd, '2026-10', s, '2026-10-31', {})
+  assert.ok(rEnd.today.grantMs <= rEnd.dailyCapMs, '月末放水封顶在月预算日均之内，实际=' + rEnd.today.grantMs / MIN + ' 分')
+  assert.ok(rEnd.today.tomorrowGrantMs === 0 || rEnd.today.tomorrowGrantMs <= rEnd.dailyCapMs)
   // 浏览上个月（10 月）时 `today` 降级快照为月末口径、不产生 pendingSnapshot
   const rPrev = st.monthSettlement(v, '2026-10', s, '2026-11-15', {})
   assert.equal(rPrev.isCurrentMonth, false)

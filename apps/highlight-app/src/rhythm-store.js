@@ -27,6 +27,8 @@
     events: NS + 'events',
     meta: NS + 'meta',
     pool: NS + 'pool',
+    // 2026-12-31：系统（小米屏幕使用时间同源）按日总时长，独立存一份「以它为准」的底账
+    sys: NS + 'sys',
   }
   const MAX_EVENTS = 30000
   const KEEP_EVENT_DAYS = 10
@@ -51,7 +53,7 @@
   function createStore(storageLike) {
     const ls = safeStorage(storageLike)
     const mem = {
-      settings: null, anchors: null, checkins: null, days: null, events: null, meta: null, pool: null,
+      settings: null, anchors: null, checkins: null, days: null, events: null, meta: null, pool: null, sys: null,
     }
 
     function stEngine() {
@@ -135,7 +137,26 @@
           })
         }
       }
+      if (mem.sys === null) {
+        const sy = readJson(K.sys, {})
+        mem.sys = {}
+        if (sy && typeof sy === 'object') {
+          const keys = Object.keys(sy).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(Number(sy[k])) && Number(sy[k]) > 0).sort()
+          keys.slice(-KEEP_SUMMARY_DAYS).forEach((k) => { mem.sys[k] = Math.round(Number(sy[k])) })
+        }
+      }
+      applySys()
       return mem
+    }
+
+    /** 把「系统日总时长」贴到对应日汇总上（sysMs），供 screentime.calibratedView 以它为准 */
+    function applySys() {
+      if (!mem.days || !mem.sys) return
+      Object.keys(mem.days).forEach((k) => {
+        const v = mem.sys[k]
+        if (Number.isFinite(v) && v > 0) mem.days[k].sysMs = v
+        else if (mem.days[k] && mem.days[k].sysMs != null) delete mem.days[k].sysMs
+      })
     }
 
     function saveDays() {
@@ -175,6 +196,7 @@
         if (!rec.hasData && mem.days[k] && mem.days[k].hasData) continue
         if (mem.days[k] && mem.days[k].source === 'daily-summary' && rec.screenOnMs < mem.days[k].screenOnMs * 0.85) continue
         if (rec.eventCount > 0 || rec.hasData) rec.source = sourceTag || mem.meta.lastSource || 'events'
+        if (mem.sys && mem.sys[k] > 0) rec.sysMs = mem.sys[k]
         mem.days[k] = rec
       }
       // 顺带裁掉超期日汇总
@@ -289,9 +311,11 @@
       },
 
       /**
-       * 系统按日聚合（UsageStatsManager.queryUsageStats INTERVAL_DAILY）补数：
-       * 只填补「无精细事件汇总」的日期（例如 HyperOS 仅留存 24 小时明细，第 2–30 天用日聚合补齐总时长），
-       * 绝不覆盖已有时间线/解锁/应用排行的精细事件日汇总。记录带 source:'daily-summary' 标记。
+       * 系统按日聚合（UsageStatsManager.queryUsageStats INTERVAL_DAILY，与小米「屏幕使用时间」同源）：
+       * 2026-12-31 起：**所有日期都记进 sys 账本，以它为准**（用户反馈事件推算不准）。
+       *  - 无精细事件的日期：仍按旧口径补一条 daily-summary 日汇总兜底；
+       *  - 有精细事件的日期：事件汇总保留（时间线/解锁/应用排行还用），但贴上 sysMs，
+       *    screentime.calibratedView 会优先拿 sysMs 当「当日总时长」，再按比例缩放应用排行。
        */
       ingestDailySummary(dayTotals, nowMs) {
         ensure()
@@ -300,11 +324,13 @@
         const todayKey = st.dayKeyOf(now)
         const minKey = st.addDaysKey(todayKey, -31)
         const filled = []
+        let sysChanged = false
         if (dayTotals && typeof dayTotals === 'object') {
           Object.keys(dayTotals).sort().forEach((k) => {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < minKey || k > todayKey) return
             const ms = Number(dayTotals[k])
             if (!Number.isFinite(ms) || ms <= 0) return
+            if (mem.sys[k] !== Math.round(ms)) { mem.sys[k] = Math.round(ms); sysChanged = true }
             const cur = mem.days[k]
             if (cur && cur.hasData && cur.source !== 'daily-summary') return
             mem.days[k] = {
@@ -315,11 +341,20 @@
             filled.push(k)
           })
         }
+        if (sysChanged) {
+          const sysKeys = Object.keys(mem.sys).sort()
+          if (sysKeys.length > KEEP_SUMMARY_DAYS) sysKeys.slice(0, sysKeys.length - KEEP_SUMMARY_DAYS).forEach((k) => { delete mem.sys[k] })
+          writeJson(K.sys, mem.sys, false)
+        }
         const allK = Object.keys(mem.days).sort()
         if (allK.length > KEEP_SUMMARY_DAYS) allK.slice(0, allK.length - KEEP_SUMMARY_DAYS).forEach((k) => { delete mem.days[k] })
-        if (filled.length) saveDays()
-        return { filledDays: filled }
+        applySys()
+        saveDays()
+        return { filledDays: filled, sysDays: Object.keys(mem.sys).length }
       },
+
+      /** 系统日总时长账本（{ 'YYYY-MM-DD': ms }），只读副本 */
+      sysTotals() { ensure(); return Object.assign({}, mem.sys) },
 
       /** 让进行中的「今天」把最后一段开着的状态延伸到 nowMs（不引入新事件，仅重算今天） */
       refreshToday(nowMs) {
@@ -336,6 +371,7 @@
         if (hasTodayEv || (mem.events.length && !(mem.days[tk] && mem.days[tk].source === 'daily-summary'))) {
           const rec = st.computeDay(mem.events, tk, opts)
           rec.source = 'native'
+          if (mem.sys && mem.sys[tk] > 0) rec.sysMs = mem.sys[tk]
           mem.days[tk] = rec
           saveDays()
         }
@@ -352,6 +388,7 @@
           anchors: mem.anchors,
           checkins: mem.checkins,
           pool: mem.pool,
+          sys: mem.sys,
           days: mem.days,
           events: mem.events.map((e) => [e.t, e.type, e.pkg]),
           meta: mem.meta,
@@ -404,6 +441,16 @@
           })
           writeJson(K.pool, mem.pool, false)
         }
+        if (data.sys && typeof data.sys === 'object') {
+          if (replace) mem.sys = {}
+          Object.keys(data.sys).forEach((k) => {
+            const v = Number(data.sys[k])
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v) && v > 0) mem.sys[k] = Math.round(v)
+          })
+          writeJson(K.sys, mem.sys, false)
+          applySys()
+          saveDays()
+        }
         if (Array.isArray(data.events) && data.events.length) {
           const merged = replace ? st.normalizeEvents(data.events) : st.mergeEvents(mem.events, data.events)
           mem.events = merged.length > MAX_EVENTS ? merged.slice(merged.length - MAX_EVENTS) : merged
@@ -427,7 +474,7 @@
           try { ls.removeItem(K[kk]) } catch (e) { /* 忽略 */ }
         })
         mem.settings = null; mem.anchors = null; mem.checkins = null
-        mem.days = null; mem.events = null; mem.meta = null; mem.pool = null
+        mem.days = null; mem.events = null; mem.meta = null; mem.pool = null; mem.sys = null
         ensure()
       },
 

@@ -843,13 +843,17 @@ mark.q{background:var(--hl-b);color:var(--on-accent);border-radius:3px;padding:0
 
 /* --------------------------------------------------------- 文档详情 */
 
+/* 2026-12-31：文档头不再吸顶（吸顶占屏且和顶栏打架），改成普通头部卡片；目录与文档信息收进右侧抽屉 */
 .dochead{
-  position:sticky;top:0;z-index:5;background:var(--panel);
-  border:1px solid var(--line-2);border-radius:var(--radius);padding:11px 13px;margin-bottom:11px;box-shadow:var(--sh-1);
+  position:relative;background:var(--panel);
+  border:1px solid var(--line-2);border-radius:var(--radius);padding:12px 14px;margin-bottom:11px;box-shadow:var(--sh-1);
+  display:flex;flex-direction:column;gap:8px;
 }
 .dochead .dn{font-size:15px;font-weight:600;word-break:break-all}
 .dochead .ds{font-size:12px;color:var(--dim-2);margin-top:3px}
-.dochead .db{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.dochead .db{display:flex;gap:6px;margin-top:0;flex-wrap:wrap;align-items:center}
+.dochead .db #d-info{margin-right:auto;border-color:var(--accent-2);color:var(--accent);display:inline-flex;align-items:center;gap:6px}
+.dochead .db #d-info svg.i{width:14px;height:14px}
 
 .doc{
   background:var(--panel);border:1px solid var(--line-2);border-radius:var(--radius);
@@ -1616,7 +1620,7 @@ html[data-mode="dark"] .tl-lab{filter:brightness(1.18)}
 .dw-primary{background:var(--accent);color:#fff;border-color:transparent;font-weight:600}
 .dw-primary:active{filter:brightness(.94)}
 .dw-text{
-  width:100%;box-sizing:border-box;min-height:200px;max-height:640px;resize:vertical;overflow:auto;
+  width:100%;box-sizing:border-box;min-height:clamp(280px,44dvh,560px);max-height:72dvh;resize:vertical;overflow:auto;
   background:var(--panel);border:1px solid var(--line-2);border-radius:var(--radius);
   padding:14px 15px;font-family:inherit;font-size:14.5px;line-height:1.78;color:var(--text);
   outline:none;box-shadow:var(--sh-1);
@@ -4033,16 +4037,27 @@ html[data-a11y~="motion"] .rhy-tip.pop{animation:none}
 .ch-muted{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:9px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--accent-soft);font-size:11.5px;color:var(--text)}
 .ch-muted button{min-height:34px;border:0;background:transparent;font-family:inherit;font-size:11.5px;color:var(--text);text-decoration:underline;cursor:pointer}
 .ch-posts{display:grid;gap:10px}
-.ch-post{padding:13px;border:1px solid var(--line-2);border-left:3px solid hsl(var(--chh,152) var(--chh-s,42%) var(--chh-l,55%));border-radius:14px;background:var(--panel)}
+.ch-post{padding:14px;border:1px solid var(--line-2);border-left:3px solid hsl(var(--chh,152) var(--chh-s,42%) var(--chh-l,55%));border-radius:14px;background:var(--panel);box-shadow:var(--sh-1)}
 .ch-post-h{display:flex;align-items:center;gap:10px}
-.ch-post-h b{display:block;font-size:13.5px;font-weight:500;line-height:1.5;color:var(--text)}
-.ch-post-h small{display:block;margin-top:3px;font-size:11px;color:var(--dim-2)}
-.ch-excerpt{margin:10px 0 8px;font-size:12.5px;line-height:1.7;color:var(--text);word-break:break-word}
+.ch-post-id{flex:1;min-width:0}
+.ch-post-h b{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;line-height:1.5;color:var(--dim)}
+.ch-post-h small{display:block;margin-top:2px;font-size:11px;color:var(--dim-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-unread-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.ch-post[data-read="1"]{background:var(--panel-2)}
+.ch-post[data-read="1"] .ch-post-t{color:var(--dim);font-weight:500}
+.ch-post-t{margin:10px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:var(--text);word-break:break-word}
+.ch-excerpt{margin:6px 0 0;font-size:13px;line-height:1.7;color:var(--text);word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ch-post-t + .ch-tags,.ch-excerpt + .ch-tags{margin-top:10px}
 .ch-tags{display:flex;flex-wrap:wrap;gap:6px}
 .ch-tag{padding:2px 7px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel-2);font-size:10.5px;color:var(--dim)}
 .ch-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
-.ch-act{min-height:44px;padding:7px 4px;border:1px solid var(--line-2);border-radius:11px;background:var(--panel-2);font-family:inherit;font-size:11.5px;color:var(--text);cursor:pointer;white-space:nowrap}
+.ch-act{min-height:44px;padding:7px 4px;border:1px solid var(--line-2);border-radius:11px;background:var(--panel-2);font-family:inherit;font-size:12px;color:var(--text);cursor:pointer;white-space:nowrap}
 .ch-act.primary,.ch-act.on{border-color:var(--accent);background:var(--accent-soft)}
+.ch-act.primary{font-weight:600}
+.ch-act.ch-act-quiet{border-color:transparent;background:transparent;color:var(--dim-2)}
+.ch-act.ch-act-quiet:hover{color:var(--text);background:var(--panel-2)}
+.ch-tab-n{margin-left:5px;font-size:11px;color:var(--dim-2);font-variant-numeric:tabular-nums}
+.ch-tab.on .ch-tab-n{color:var(--accent)}
 .ch-more{width:100%;min-height:44px;margin-top:12px;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);font-family:inherit;font-size:12.5px;color:var(--text);cursor:pointer}
 .ch-inner>.set-note{margin-top:16px}
 @media(max-width:420px){
@@ -4368,8 +4383,8 @@ mark.q{background:color-mix(in srgb, var(--accent) 26%, transparent);color:inher
 /* 周对比折线：上周那条原来是 #7c8cf0（亮靛），是整套低饱和里最跳的颜色 */
 .ln-last{stroke:#7E8AA6}
 .ln-dot-last{fill:#7E8AA6}
-/* 文档头让开顶栏：--tb 由 syncTopbarVar() 写入（顶栏高度会随安全区/换行变） */
-.dochead{top:calc(var(--tb, 0px) + 8px);z-index:6}
+/* 文档头（2026-12-31 去吸顶）：不再让开顶栏，随正文正常滚动 */
+.dochead{top:auto;z-index:auto}
 /* ══════════════════════════════════════════════════════════════════════
    v1.8 · 逐视图打磨 ⑤：抽屉 / 命令面板（覆盖层统一）
    ──────────────────────────────────────────────────────────────────────
@@ -4700,3 +4715,57 @@ html[data-mode="dark"] mark.q{
 .draft-peek .dp-acts .dt-btn svg,.draft-peek .dp-acts .dt-btn .i-slot{width:15px;height:15px}
 
 
+
+/* ══════════════════════════════════════════════════════════════════════
+   v1.9 · 2026-12-31 块详情 / 频道细读页重做
+   ──────────────────────────────────────────────────────────────────────
+   主卡（时间·标题·正文·备注·标签·使用次数）→ 出处卡（文档·行号·章节 + 原文连续片段）
+   → 操作网格 → 相关内容。原文片段把上/下文做成「连续预览」，本块用强调竖条标出。
+   ══════════════════════════════════════════════════════════════════════ */
+.bk-card{background:var(--panel);border:1px solid var(--line-2);border-radius:var(--card-radius);padding:14px 15px 12px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:10px}
+.bk-card-meta{font-size:11.5px;color:var(--dim-2);letter-spacing:.01em}
+.bk-card .bk-title{font-size:17px;font-weight:600;color:var(--text);letter-spacing:-.005em;margin:0;line-height:1.45}
+.bk-card .bk-body{padding:0;border:0;background:transparent;box-shadow:none;font-size:15px;line-height:1.85;border-radius:0}
+.bk-note{display:flex;gap:8px;padding:9px 11px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)}
+.bk-note-l{flex:none;font-size:11px;color:var(--dim-2);padding-top:3px;letter-spacing:.06em}
+.bk-note-t{flex:1;min-width:0;font-size:13.5px;line-height:1.7;color:var(--text);word-break:break-word}
+.bk-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bk-usage{display:flex;flex-wrap:wrap;gap:4px 16px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+.bk-usage i{font-style:normal;font-size:11px;color:var(--dim-2);margin-right:4px}
+.bk-usage b{font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
+.bk-src{margin-top:12px}
+.bk-src .ctx{background:transparent;border:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.bk-src .ctx .seg{display:flex;align-items:center;gap:6px;font-size:12.5px;line-height:1.5;color:var(--dim)}
+.bk-src .ctx .seg.hi{color:var(--text);font-weight:600;font-size:13px}
+.bk-src .ctx .seg svg.i{width:14px;height:14px;flex:none;color:var(--accent)}
+.bk-src .ctx .seg + .seg{margin-top:2px}
+.bk-src-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-src-line{flex:none;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600}
+.bk-src-path{color:var(--dim-2);font-weight:400;font-size:12px}
+.bk-ctx{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.bk-ctx-l{font-size:13px;line-height:1.75;color:var(--dim);padding-left:12px;word-break:break-word}
+.bk-ctx-hl{display:flex;align-items:flex-start;gap:8px;margin:4px 0;padding:8px 10px;border-radius:9px;background:color-mix(in srgb, var(--accent) 9%, transparent);border-left:3px solid var(--accent);font-size:13.5px;line-height:1.7;color:var(--text)}
+.bk-ctx-tag{flex:none;margin-top:2px;font-size:11px;font-weight:600;color:var(--accent);letter-spacing:.04em}
+.bk-ctx-txt{flex:1;min-width:0;word-break:break-word}
+
+/* ── 2026-12-31 文档侧边抽屉（目录 + 文档信息）：复用 #drawer，右侧滑出 ── */
+.drawer.drawer-side .drawer-sheet{
+  left:auto;right:0;top:0;bottom:0;width:min(360px,90vw);max-height:none;
+  border-radius:18px 0 0 18px;box-shadow:-10px 0 30px rgba(0,0,0,.16);
+  padding-top:env(safe-area-inset-top);animation:drawerSideIn .2s ease-out;
+}
+.drawer.drawer-side .drawer-sheet::before{display:none}
+@keyframes drawerSideIn{from{transform:translateX(28px);opacity:.55}to{transform:none;opacity:1}}
+.drawer.drawer-side .drawer-head{flex:none}
+.drawer.drawer-side .drawer-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.docside{display:flex;flex-direction:column;gap:12px}
+.docside-info{display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
+.docside-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;line-height:1.5}
+.docside-row span{flex:none;color:var(--dim-2)}
+.docside-row b{flex:1;min-width:0;text-align:right;font-weight:600;color:var(--text);word-break:break-all}
+.docside-warn{font-size:12px;line-height:1.55;color:var(--dim);padding-top:6px;border-top:1px dashed var(--line)}
+.docside-toc{display:flex;flex-direction:column;gap:2px}
+.docside-toc h4{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--dim-2);letter-spacing:.06em}
+.docside-acts{display:flex;gap:8px;flex-wrap:wrap}
+
+.bk-usage-note{font-size:11.5px;line-height:1.5;color:var(--dim-2);margin-top:-2px}

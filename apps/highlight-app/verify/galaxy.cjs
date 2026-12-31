@@ -319,7 +319,7 @@ function keyEv(type, key, opts) {
   const viewSrc = fs.readFileSync(path.join(HERE, 'src', 'galaxy-view.js'), 'utf8')
   ok('标签圆角路径每次先 beginPath（杜绝旧矩形叠填盖住文字）', /function roundRectPath\(ctx[^)]*\)\s*\{[\s\S]{0,160}?ctx\.beginPath\(\)/.test(viewSrc))
   ok('标签避让全部节点与浮层（nodeRects + 多方向 placeAround）', /const nodeRects = \[\]/.test(viewSrc) && /for \(const nr of nodeRects\) if \(rectsOverlap\(rect, nr\)\) return false/.test(viewSrc) && /const placeAround = /.test(viewSrc))
-  ok('文档/高亮块/星区标签只显示名称（不拼接块数、主题或短摘）', !/st\.name \+ ' · '/.test(viewSrc) && !/\(sec\.shortName \|\| sec\.name\) \+ ' · '/.test(viewSrc) && /placeAround\(st\.name,/.test(viewSrc) && /placeAround\(it\.p\.label,/.test(viewSrc))
+  ok('文档/高亮块/星区标签只显示名称（不拼接块数、主题或短摘；2026-12-31 起文档名加《》与暖金色与高亮块区分）', !/st\.name \+ ' · '/.test(viewSrc) && !/\(sec\.shortName \|\| sec\.name\) \+ ' · '/.test(viewSrc) && /placeAround\(starLabel\(st\.name\),/.test(viewSrc) && /const starLabel = \(name\) => '《' \+/.test(viewSrc) && /placeAround\(it\.p\.label,/.test(viewSrc))
   ok('小地图绝对定位在右下角缩放条上方（position:absolute，不落文档流左上角）', /\.gx-minimap\s*\{[^}]*position:\s*absolute[^}]*bottom:\s*46px/.test(cssGalaxy))
   ok('缩放按钮组 .gx-zoom 覆盖回 position:static 撑开父容器（不被裁切）', /\.gx-bottom-right \.gx-zoom\s*\{[^}]*position:\s*static/.test(cssGalaxy))
   if (!w.HL.galaxyView.getState().selectedId) {

@@ -30,6 +30,7 @@
 
   function corrSourceLabel(code) {
     if (code === 'direct-anchor') return '小米锚点直接对照'
+    if (code === 'sys-total') return '系统日汇总（小米屏幕使用时间同源）'
     if (code === 'auto-offset') return '近期锚点智能偏移'
     if (code === 'manual-offset') return '固定偏移'
     return '未校准'
@@ -600,7 +601,9 @@
       <ul class="rt-pg-notes">
         <li><b>静态健康标准（用于打卡）</b>：就是上方设置里的固定每日健康预算（平日 ${s.budgetWeekdayMin || '—'} 分 / 周末 ${s.budgetWeekendMin || '—'} 分，加上你开启的睡眠、解锁规则）。每天用量不超这个固定标准就算达标，<strong>不算昨日结余抵扣、也不算历史超支欠账</strong>，月历上的绿对号、红叉只认这个标准，一个月下来不会自我污染。</li>
         <li><b>动态日均可用（生态参考用）</b>：只用于这张生态沙盘，告诉你「按本月剩下的总量平均到剩下的日子，每天还能用多久（下多少雨）」。它和上方静态标准互不相通，试算滑块、模式切换与大地枯荣都不会写回打卡。</li>
-        <li><b>边界规则</b>：无记录的日子不降雨也不结算；已存快照的过去日按当天原降雨量结算，中途改月度参数不会追溯改写过去；点「重新计算今日放水」才会把今日动态额度按当前剩余日均重算并固定。</li>
+        <li><b>每日降雨封顶（月预算日均）</b>：每天最多放出「月云库总量 ÷ 当月天数」，不会因为省着用或月末剩余天数变少，就把整月余水在最后一天一次放成 20 小时；封顶后没放出的水留在云端，不丢也不算进今天。</li>
+        <li><b>边界规则</b>：无记录的日子不降雨也不结算；已存快照的过去日按当天原降雨量结算，中途改月度参数不会追溯改写过去；点「重新计算今日放水」才会把今日动态额度按当前剩余日均（仍受日均封顶）重算并固定。</li>
+        <li><b>时长口径</b>：能拿到系统（小米「屏幕使用时间」同源）的按日总时长时，以它为准；拿不到的日子才按事件推算 / 小米锚点校准。</li>
       </ul>
       ${s.poolMonthTotalMin ? `<p class="rt-pg-foot">当前参考参数：月度云库 ${fmtPoolDur(Number(s.poolMonthTotalMin) * MIN)} · 低洼池塘封顶 ${capLabel}（内部账本字段：poolMonthTotalMin / poolCarryCapMin）</p>` : ''}
     </div>`
@@ -796,7 +799,9 @@
 
     // 校准信息收敛为首屏一枚内联小胶囊，点击打开口径抽屉；不再铺绿色方框长段小字
     let calibHtml = ''
-    if (!tv.hasEvents && tv.hasAnchor) {
+    if (tv.corrApplied === 'sys-total' && tv.sysMs) {
+      calibHtml = `<button type="button" class="rt-corr-chip" data-rt-src-help="1" title="按系统日汇总 ${esc(st.fmtShort(tv.sysMs))}（与小米屏幕使用时间同源）· 点按查看口径">${ic('info')}<span>系统时长</span></button>`
+    } else if (!tv.hasEvents && tv.hasAnchor) {
       calibHtml = `<button type="button" class="rt-corr-chip" data-rt-src-help="1" title="小米锚点直接计时 · 点按查看口径说明">${ic('info')}<span>小米锚点 ${esc(st.fmtShort(tv.anchorMin * MIN))}</span></button>`
     } else if (Math.abs(tv.corrMs) > 1000) {
       calibHtml = `<button type="button" class="rt-corr-chip" data-rt-src-help="1" title="校准 ${esc(st.fmtSignedMin(tv.corrMs))} · 原始 ${esc(st.fmtShort(tv.rawMetricMs))} · 点按查看口径">${ic('info')}<span>校准 ${esc(st.fmtSignedMin(tv.corrMs))}</span></button>`
@@ -1426,7 +1431,7 @@
               <label class="rt-field"><span>固定偏移（分钟，正加负减）</span><input type="number" min="-480" max="480" step="5" value="${s.manualOffsetMin}" data-rt-set="manualOffsetMin" inputmode="numeric"></label>
               <div class="rt-field"><span>当前自动偏移估算</span><div class="rt-readonly">${m.autoOffset && m.autoOffset.pairs ? `${esc(st.fmtSignedMin(m.autoOffset.offsetMs))}（${m.autoOffset.pairs} 天对照中位数）` : '还没有对照样本（录入 1 天以上小米时长即可）'}</div></div>
             </div>
-            <p class="rt-note">智能锚点偏移：在你同时有系统事件又填了小米时长的日期，计算「小米 − 原始」差值并取近 10 天中位数（量化到 5 分钟）。有锚点的当天精确对齐到小米值，没锚点的日期按中位数扣减——正好抵消固定多算一两个小时的情况。</p>
+            <p class="rt-note">智能锚点偏移：在你同时有系统事件又填了小米时长的日期，计算「小米 − 原始」差值并取近 10 天中位数（量化到 5 分钟）。有锚点或有系统日汇总的当天直接按小米值，其余日期才按中位数扣减——正好抵消固定多算一两个小时的情况。</p>
           </div>
 
           <div class="rt-form-grp">
@@ -1519,7 +1524,7 @@
       </div>
       <div class="rt-form-grp">
         <h4>关于「小米健康时长」与 1～2 小时偏差</h4>
-        <p class="rt-note">小米「屏幕使用时间」不开放内部数据库接口，本页用同源系统 UsageStats 读取：近 7 天用原始事件算有效/亮屏/瞥屏，第 8～30 天及事件缺失日用系统按日汇总（INTERVAL_DAILY）补齐。</p>
+        <p class="rt-note">小米「屏幕使用时间」不开放内部数据库接口，本页用同源系统 UsageStats 读取：能拿到系统按日汇总（INTERVAL_DAILY）的日子一律以它为准，事件时间线只用来画分布和排行；只有系统日汇总缺失的日子才退回事件推算 / 锚点校准。</p>
         <p class="rt-note">物理亮屏常比有效使用多 1～2 小时，主要来自锁屏通知亮屏、解锁前停留、分屏多 Activity 重复计时，以及电池页「充满电以来」口径差异。想与小米页面数字对齐可点上方「填小米时长对照」。</p>
       </div>
       <details class="rt-details">
@@ -1579,6 +1584,7 @@
       `锁屏瞥屏 <b>${esc(st.fmtDuration(v.glanceMs))}</b>`,
       `睡眠时段 <b>${esc(st.fmtDuration(v.nightMs))}</b>`,
     ]
+    if (v.sysMs) rows.push(`系统日汇总（小米同源，以此为准） <b>${esc(st.fmtDuration(v.sysMs))}</b>`)
     const apps = (v.apps || []).slice(0, 6).map((a) => `<li class="rt-mini-app"><span>${esc(st.appLabel(a.pkg))}</span><b>${esc(st.fmtShort(a.ms))}</b></li>`).join('')
     const onlyAnchorNote = anchorMin != null && v.screenOnMs <= 0 ? '<p class="rt-note">本日录入的是小米时长锚点（未同步系统事件明细），已按锚点时长参与打卡与蓄水池结算。</p>' : ''
     return `<div class="rt-day-detail" data-date="${esc(dateKey)}">
