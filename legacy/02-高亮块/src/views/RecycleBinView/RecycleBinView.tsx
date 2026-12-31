@@ -841,7 +841,57 @@ export function RecycleBinView({ app, plugin }: { app: any; plugin: IHighlightBl
               </div>
             </div>
             {filteredDeleted.length === 0 ? (
-              <div className="hb-recycle-empty">还没有删除记录。删掉一个高亮块后，它会先到这里，而不是立刻消失。</div>
+              // 空态三件套（2026-12-31 审查 P1）：结论 + 为什么是 0 + 一键下一步。
+              // 原来这里只有一句「还没有删除记录」，首屏其余全是占用条与筛选卡，没有可点的出口。
+              <div className="hb-recycle-empty">
+                {deleted.length === 0 ? (
+                  <>
+                    <div className="hb-recycle-empty-title">最近删除 · 0 条</div>
+                    <div className="hb-recycle-empty-desc">
+                      删掉一个高亮块后，它会先停在这里（可恢复），不会立刻消失；只有点「彻底删除」才会真正抹掉。
+                    </div>
+                    <div className="hb-recycle-empty-actions">
+                      {candidates.length > 0 && (
+                        <button
+                          className="hb-recycle-btn is-primary"
+                          onClick={() => {
+                            setTab('candidates')
+                            clearSel()
+                          }}
+                        >
+                          看清理候选（{candidates.length}）
+                        </button>
+                      )}
+                      {dupes !== null && dupes.length > 0 && (
+                        <button
+                          className="hb-recycle-btn"
+                          onClick={() => {
+                            setTab('duplicates')
+                            clearSel()
+                          }}
+                        >
+                          看近重复（{dupes.length} 组）
+                        </button>
+                      )}
+                      <button className="hb-recycle-btn" onClick={() => void loadBasics()}>
+                        刷新
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="hb-recycle-empty-title">
+                      {deleted.length} 条删除记录里，没有包含「{query.trim()}」的
+                    </div>
+                    <div className="hb-recycle-empty-desc">搜索只匹配标题与正文；换个词，或清空搜索看全部。</div>
+                    <div className="hb-recycle-empty-actions">
+                      <button className="hb-recycle-btn" onClick={() => setQuery('')}>
+                        清空搜索
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             ) : (
               filteredDeleted.map((it) => {
                 // 正文本来就没被截断的，不给「展开」——否则每张卡都像还有下文

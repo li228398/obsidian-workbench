@@ -168,11 +168,15 @@ export function OrganizeDeskShell({
         </div>
       </div>
       {!guideCollapsed && (
-        <div className="wb-wd-shell-guide" data-mode="organize">
+        // 2026-12-31 审查 P1（去操作说明墙）：原来整条横幅写满 ①②③ 三步，用户还没干活先要背流程。
+        // 首屏只留一句「拍快照 → 逐条整理 → 刷新看结果」的极短路标，完整三步法收进原生的 title 提示。
+        <div
+          className="wb-wd-shell-guide"
+          data-mode="organize"
+          title="① 选一批笔记拍 A/B/C/D 快照 → ② 在「整理笔记」里逐条处理 → ③ 点「立即刷新」看变动结果；「大纲收集」会把 C 区大纲归到 D 区。"
+        >
           <UiIcon name="layers" size={14} />
-          <span>
-            整理台：① 选一批笔记拍 A/B/C/D 快照 → ② 在「整理笔记」里逐条处理 → ③ 点「立即刷新」看变动结果；「大纲收集」会把 C 区大纲归到 D 区。
-          </span>
+          <span>整理台：拍快照 → 逐条整理 → 立即刷新看结果</span>
         </div>
       )}
       <div className="wb-wd-shell-body">
