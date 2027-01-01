@@ -1096,7 +1096,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     }
     await run(async () => {
       ed.replaceSelection(`!${parsed.raw}`)
-      setMessage(`已插入嵌入引用 ${parsed.raw}（只存链接、不复制原文）`)
+      setMessage(`已插入原文嵌入 ${parsed.raw}（实时预览/阅读直接显示原文，源稿只存链接）`)
     })
   }, [selectedChapter, app, blockById, run, addPlanned])
 
@@ -1961,6 +1961,10 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                 warnings={deliverReport.issues}
                 onClose={() => setExportOpen(false)}
                 onOpenFile={(path) => onOpenFile(path, 1)}
+                resolveCitation={(id) => {
+                  const b = blockById.get(id)
+                  return b ? { content: b.content, title: b.title, fileName: b.fileName, filePath: b.filePath } : null
+                }}
               />
             )}
             </>

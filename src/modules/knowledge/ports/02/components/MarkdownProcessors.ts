@@ -13,6 +13,7 @@ import { showRelatedBlocksModal } from './showRelatedBlocksModal'
 import { addBlockToField } from './field-manor/io'
 import { guardAsync } from '../utils/asyncGuard'
 import { countCalloutWords } from '../utils/calloutWordCount'
+import { enhanceCitationInlineDom } from '../services/citationService'
 
 /** 内联字段 token：`[title:: 测试]` / `[note:: …]` 等（只删这些，不删 ^hl- 锚点） */
 const META_FIELD_TOKEN = /\[(?:id|title|theme|note|created|modified|copied|favorite|references|tags|lastCopied)::[^\]]*\]/gi
@@ -358,22 +359,11 @@ export function registerMarkdownProcessors(plugin: any) {
           }
         })
       }
-      // 自然引用（块链接）预览兜底：给 a.internal-link[data-href*="#^"] 挂上完整块内容标题，
-      // 桌面悬浮/不支持 page-preview 的环境也能看到引用全文；不复制原文、不占正文布局。
+      // 引用即内容（2027-01-01）：自然引用与脚注来源中的块链接，在阅读视图直接展示源块原文摘录，
+      // 源稿里仍然只是一条链接（不复制原文、不增加重复检测风险）；普通块链接只挂完整内容 title。
       try {
-        const links = element.querySelectorAll('a.internal-link[data-href*="#^"]')
-        if (links.length) {
-          const pool = [...(plugin.blocks || []), ...(plugin.paragraphMarks || [])]
-          links.forEach((a: any) => {
-            const href = String(a.getAttribute('data-href') || a.getAttribute('href') || '')
-            const m = /#\^([A-Za-z0-9_-]+)/.exec(href)
-            if (!m) return
-            const hit = pool.find((b: any) => String(b.id).replace(/^\^/, '') === m[1])
-            if (!hit) return
-            const text = String(hit.content || hit.paragraphText || '').replace(/\s+/g, ' ').trim()
-            if (text) a.setAttribute('title', text.length > 600 ? text.slice(0, 600) + '…' : text)
-          })
-        }
+        const pool = [...(plugin.blocks || []), ...(plugin.paragraphMarks || [])]
+        enhanceCitationInlineDom(element, pool)
       } catch (_) { /* 预览增强失败不影响渲染 */ }
 
       } catch (e) {

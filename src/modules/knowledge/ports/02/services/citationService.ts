@@ -191,7 +191,7 @@ export function upsertCitationMarkup(text: string, opts: CitationMarkupInput): s
   return out;
 }
 
-/** 生成自然内联引用（Obsidian 原生块链接）：不复制原文、不打断行文、悬浮可预览完整块内容。 */
+/** 生成自然内联引用（Obsidian 原生块链接）：源稿只存链接不复制原文；阅读视图与导出成稿会直接展开源块原文摘录。 */
 export function buildNaturalCitation(block: {
   id?: string;
   title?: string;
@@ -211,6 +211,118 @@ export function buildNaturalCitation(block: {
     .slice(0, 28);
   const link = `[[${src}#^${token}|${label}]]`;
   return opts?.withSee === false ? link : `（参见 ${link}）`;
+}
+
+/** 解析块引用链接 / href：返回源文件名、块 id 与原始别名。 */
+export function parseBlockCitationRef(raw: string): { file: string; blockId: string; label: string } | null {
+  let s = String(raw || "").trim();
+  if (!s) return null;
+  s = s.replace(/^!/, "").replace(/^\[\[/, "").replace(/\]\]$/, "");
+  const pipe = s.indexOf("|");
+  const targetPart = (pipe >= 0 ? s.slice(0, pipe) : s).trim();
+  const label = pipe >= 0 ? s.slice(pipe + 1).trim() : "";
+  const m = /#\^([A-Za-z0-9_-]+)/.exec(targetPart);
+  if (!m) return null;
+  const file = (targetPart.split("#")[0] || "").trim();
+  return { file, blockId: m[1], label };
+}
+
+/** 把高亮块 / 段落标记清洗成可直接嵌进句子的单行引文（只做展示，不写回源稿）。 */
+export function citationPlainText(block: any, maxLen = 160): string {
+  if (!block) return "";
+  let text = String(block.content || block.paragraphText || block.text || block.raw || "");
+  if (!text) return "";
+  text = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/^\s*>\s*(\[![^\]]*\][+-]?\s*)?/, "").trim())
+    .filter((line) => line && !/^#[^\s]+(?:\s+#[^\s]+)*$/.test(line))
+    .join(" ")
+    .replace(/\s*\^hl-[A-Za-z0-9_-]+\s*$/, "")
+    .replace(/\[\s*标记(?:日期|备注|引用目标)::[^\]]*\]/g, "")
+    .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
+    .replace(/!?\[\[([^\]]+)\]\]/g, "$1")
+    .replace(/==([^=\n]+)==/g, "$1")
+    .replace(/[*_`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return "";
+  const chars = Array.from(text);
+  if (chars.length > maxLen) text = chars.slice(0, maxLen).join("").replace(/[，、；：\s]+$/, "") + "…";
+  return text;
+}
+
+export function citationSourceTitle(block: any): string {
+  const rawFile = String(block?.fileName || block?.filePath || "").split("/").pop() || "";
+  const src = rawFile.replace(/\.md$/i, "");
+  const title = String(block?.title || "").replace(/\s+/g, " ").trim();
+  return [src, title].filter(Boolean).join(" › ");
+}
+
+function textBeforeAnchor(a: any): string {
+  const parent = a?.parentElement;
+  if (!parent) return "";
+  let out = "";
+  let cur: any = a;
+  while (cur && cur !== parent && out.length < 24) {
+    let prev = cur.previousSibling;
+    while (prev && out.length < 24) {
+      out = String(prev.textContent || "") + out;
+      prev = prev.previousSibling;
+    }
+    cur = cur.parentNode;
+  }
+  return out.slice(-24);
+}
+
+/**
+ * 阅读视图「引用即内容」增强（2027-01-01，豆包工作）：
+ *   · 自然引用包裹（参见 [[源#^块|标题]]）→ 链接外观改成正文里的原文摘录（不写回源稿、不复制原文）；
+ *   · 脚注来源条目里的块链接 → 在链接后补一段原文摘录（悬停 / 文末都有实际内容）；
+ *   · 普通块链接仍只补完整内容 title，不改正文。
+ * 返回被增强的链接数量，方便单测 / 诊断。
+ */
+export function enhanceCitationInlineDom(root: any, pool: any[], opts?: { maxLen?: number }): number {
+  if (!root || typeof root.querySelectorAll !== "function") return 0
+  const maxLen = opts?.maxLen ?? 160
+  const doc = root.ownerDocument || (typeof document !== "undefined" ? document : null)
+  if (!doc) return 0
+  const list = [...pool || []]
+  const findById = (id: string) => list.find((b: any) => String(b?.id || "").replace(/^\^/, "") === id) || null
+  const anchors = Array.from(root.querySelectorAll('a.internal-link[data-href*="#^"], a.internal-link[href*="#^"]')) as any[]
+  let count = 0
+  for (const a of anchors) {
+    try {
+      if (a.dataset && a.dataset.wbCiteDone === "1") continue
+      const href = String(a.getAttribute("data-href") || a.getAttribute("href") || "")
+      const parsed = parseBlockCitationRef(href)
+      if (!parsed) continue
+      const hit = findById(parsed.blockId)
+      if (!hit) continue
+      const full = citationPlainText(hit, 600)
+      if (full) a.setAttribute("title", full)
+      const excerpt = citationPlainText(hit, maxLen)
+      if (!excerpt) continue
+      const before = textBeforeAnchor(a)
+      const inSee = /[（(]\s*参见\s*$/.test(before)
+      const inFootnote = !!(a.closest && a.closest(".footnotes, .footnote-item, section[data-footnotes], [data-footnote-id], .mod-footnote"))
+      if (inFootnote) {
+        const quote = doc.createElement("span")
+        quote.className = "wb-cite-footnote-quote"
+        quote.textContent = `“${excerpt}”`
+        if (a.insertAdjacentElement) a.insertAdjacentElement("afterend", quote)
+        else if (a.parentElement) a.parentElement.appendChild(quote)
+        if (a.classList) a.classList.add("wb-cite-source-link")
+        count += 1
+      } else if (inSee) {
+        a.textContent = `“${excerpt}”`
+        if (a.classList) a.classList.add("wb-cite-inline")
+        count += 1
+      }
+      if (a.dataset) a.dataset.wbCiteDone = "1"
+    } catch (_) { /* 单个链接增强失败不影响整段渲染 */ }
+  }
+  return count
 }
 
 // ---- 引用后分流档位（纯函数，视图只做呈现）----

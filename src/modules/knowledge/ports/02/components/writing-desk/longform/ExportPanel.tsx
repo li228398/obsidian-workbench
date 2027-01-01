@@ -22,9 +22,11 @@ export interface ExportPanelProps {
   warnings: DeliverIssue[]
   onClose: () => void
   onOpenFile: (path: string) => void
+  /** 解析块 id → 源块（用于导出时把引用链接展开成真实原文）；缺省时退回只显示标题 */
+  resolveCitation?: (blockId: string) => { content?: string; title?: string; fileName?: string; filePath?: string; paragraphText?: string } | null
 }
 
-export function ExportPanel({ app, projectFolder, projectName, chapters, currentIndex, warnings, onClose, onOpenFile }: ExportPanelProps) {
+export function ExportPanel({ app, projectFolder, projectName, chapters, currentIndex, warnings, onClose, onOpenFile, resolveCitation }: ExportPanelProps) {
   const exportable = useMemo(() => chapters.filter((c) => c.exists && c.path), [chapters])
   const [scope, setScope] = useState<'all' | 'custom' | 'current'>('all')
   const [picked, setPicked] = useState<Record<number, boolean>>(() => Object.fromEntries(exportable.map((c) => [c.index, true])))
@@ -82,7 +84,7 @@ export function ExportPanel({ app, projectFolder, projectName, chapters, current
         loaded.push({ title: ch.title, body: text })
       }
       if (loaded.length === 0) { setErr('所选章节文件都读不到'); return }
-      const content = compileManuscript(loaded, opts, projectName)
+      const content = compileManuscript(loaded, opts, projectName, resolveCitation)
       const dir = `${projectFolder.replace(/\/+$/, '')}/_成稿`
       const exists = await app.vault.adapter.exists(dir)
       if (!exists) await app.vault.createFolder(dir)

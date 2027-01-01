@@ -123,7 +123,9 @@ test("接线：高亮块更多菜单/编辑器右键/文档弹窗/大河田野/�
   const mdProc = read("src", "modules", "knowledge", "ports", "02", "components", "MarkdownProcessors.ts");
   assert.ok(mdProc.includes("计划引用管理…"));
   assert.ok(mdProc.includes("openCitationManagerModal"));
-  assert.ok(mdProc.includes("a.internal-link[data-href*=\"#^\"]"), "自然引用挂全文预览 title");
+  assert.ok(mdProc.includes("enhanceCitationInlineDom"), "阅读视图引用直接显示原文摘录");
+  const citeSvc = read("src", "modules", "knowledge", "ports", "02", "services", "citationService.ts");
+  assert.ok(citeSvc.includes("a.internal-link[data-href*=\"#^\"]"), "块链接定位选择器");
 
   const index = read("src", "modules", "knowledge", "index.ts");
   assert.ok(index.includes("workbench-citation-manager"));
