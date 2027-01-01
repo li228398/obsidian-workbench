@@ -5,10 +5,69 @@
 //   2. 只接受注册表里声明过的键（写错 key 立刻报错，不静默存垃圾）；
 //   3. 旧插件 data.json 原样存进 `_legacy`，只读、永不参与读写。
 
-import type { SettingsSection } from "./types.ts";
+import type { SettingItem, SettingsSection } from "./types.ts";
 import { getByPath, setByPath } from "./registry.ts";
 
 export const SETTINGS_SCHEMA_VERSION = 1;
+
+function cloneDefault(value: unknown): unknown {
+  return Array.isArray(value) ? [...value] : value;
+}
+
+function sameSettingValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+  return false;
+}
+
+function finiteNumber(raw: unknown): number | null {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+/**
+ * 按声明 schema 做基础类型清洗：读写旧数据 / 手改 data.json / 迁移共用同一口径。
+ * 坏类型回退默认值；数字字符串归一为 number；不在这里做范围钳制（由设置页输入框与各模块投影各自兜底）。
+ */
+export function sanitizeSettingValue(item: SettingItem, raw: unknown): unknown {
+  switch (item.kind) {
+    case "toggle":
+      return typeof raw === "boolean" ? raw : item.default;
+    case "text":
+    case "textarea":
+      return typeof raw === "string" ? raw : item.default;
+    case "number":
+    case "slider": {
+      const n = finiteNumber(raw);
+      // 只收类型与数值字符串归一，不在这里改范围：各模块投影有自己的范围兜底语义（夹紧 / 回默认），
+      // 用户在设置页输入越界值时由 render.ts 失焦按 min/max/step 钳制后再调用 set。
+      return n === null ? item.default : n;
+    }
+    case "dropdown":
+      return typeof raw === "string" && item.options.some((o) => o.value === raw) ? raw : item.default;
+    case "multiselect": {
+      if (!Array.isArray(raw)) return [...item.default];
+      const allowed = new Set(item.options.map((o) => o.value));
+      const out: string[] = [];
+      for (const value of raw) {
+        if (typeof value === "string" && allowed.has(value) && !out.includes(value)) out.push(value);
+      }
+      return out;
+    }
+    case "color":
+      return typeof raw === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(raw)
+        ? raw
+        : item.default;
+    case "button":
+      return raw;
+  }
+}
 
 export interface SettingsData {
   schemaVersion: number;
@@ -37,8 +96,11 @@ export function emptySettings(): SettingsData {
 export class SettingsStore {
   private data: SettingsData;
   private readonly defaultsByPath: Map<string, unknown>;
+  private readonly itemsByPath: Map<string, SettingItem>;
   private readonly knownKeys: Set<string>;
   private readonly persist: (data: SettingsData) => Promise<void>;
+  /** 串行落盘队列：避免连续输入 / 快速切换时多个异步写交叉，旧快照后落盘覆盖新值。 */
+  private persistTail: Promise<void> = Promise.resolve();
 
   constructor(
     initial: SettingsData | undefined,
@@ -48,23 +110,37 @@ export class SettingsStore {
     this.data = normalize(initial);
     this.persist = persist;
     this.defaultsByPath = new Map();
+    this.itemsByPath = new Map();
     this.knownKeys = new Set();
     for (const section of sections) {
       for (const item of section.items) {
         if (item.kind === "button") continue;
         const path = `modules.${section.id}.${item.key}`;
         this.defaultsByPath.set(path, item.default);
+        this.itemsByPath.set(path, item);
         this.knownKeys.add(path);
       }
     }
   }
 
-  /** 读：未落盘时回落到 schema 默认值，因此新增设置项不需要写迁移。 */
+  private schedulePersist(): Promise<void> {
+    const snapshot = structuredClone(this.data);
+    const run = this.persistTail.then(() => this.persist(snapshot));
+    this.persistTail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  /** 读：未落盘时回落到 schema 默认值；已落盘但坏类型 / 越界时按 schema 清洗回退。 */
   get<T>(moduleId: string, key: string): T {
     const path = this.path(moduleId, key, true);
+    const item = this.itemsByPath.get(path);
+    if (!item || item.kind === "button") return this.defaultsByPath.get(path) as T;
     const value = getByPath(this.data as unknown as Record<string, unknown>, path);
-    if (value !== undefined) return value as T;
-    return this.defaultsByPath.get(path) as T;
+    if (value === undefined) return cloneDefault(item.default) as T;
+    return sanitizeSettingValue(item, value) as T;
   }
 
   /** 是否显式落盘过（不是 schema 默认值）：旧 state 桶里的迁移值 fallback 时用。 */
@@ -75,23 +151,47 @@ export class SettingsStore {
 
   async set(moduleId: string, key: string, value: unknown): Promise<void> {
     const path = this.path(moduleId, key, false);
-    setByPath(this.data as unknown as Record<string, unknown>, path, value);
-    await this.persist(this.data);
+    const item = this.itemsByPath.get(path);
+    const clean = item ? sanitizeSettingValue(item, value) : value;
+    setByPath(this.data as unknown as Record<string, unknown>, path, clean);
+    await this.schedulePersist();
   }
 
-  /** 把某模块已声明的设置项全部恢复为 schema 默认值并落盘（2026-12-18，设置页「重置本区默认值」）。
-   *  只动该模块声明过的键（button 类纯动作项跳过）；返回实际重置的键与默认值，供调用方通知模块刷新。 */
+  /** 把某模块已声明的设置项恢复为 schema 默认值并落盘（2026-12-18，设置页「重置本区默认值」）。
+   *  只动该模块声明过的键（button 类纯动作项跳过）；只返回**实际发生变化的**键与默认值，供调用方通知模块刷新。
+   *  已经是默认值的项不重复写盘、不触发模块回调（避免一次重置把几十项副作用全跑一遍）。 */
   async resetModule(moduleId: string): Promise<Array<{ key: string; value: unknown }>> {
     const prefix = `modules.${moduleId}.`;
     const changed: Array<{ key: string; value: unknown }> = [];
     for (const [path, value] of this.defaultsByPath) {
       if (!path.startsWith(prefix)) continue;
       const key = path.slice(prefix.length);
-      setByPath(this.data as unknown as Record<string, unknown>, path, value);
-      changed.push({ key, value });
+      const before = getByPath(this.data as unknown as Record<string, unknown>, path);
+      if (before === undefined) continue;
+      const item = this.itemsByPath.get(path);
+      const effective = item ? sanitizeSettingValue(item, before) : before;
+      if (sameSettingValue(effective, value)) continue;
+      const next = cloneDefault(value);
+      setByPath(this.data as unknown as Record<string, unknown>, path, next);
+      changed.push({ key, value: next });
     }
-    if (changed.length > 0) await this.persist(this.data);
+    if (changed.length > 0) await this.schedulePersist();
     return changed;
+  }
+
+  /** 某模块当前偏离默认值的键（与重置同口径：未落盘按默认、按 schema 清洗后比较）。 */
+  modifiedKeys(moduleId: string): string[] {
+    const prefix = `modules.${moduleId}.`;
+    const out: string[] = [];
+    for (const [path, value] of this.defaultsByPath) {
+      if (!path.startsWith(prefix)) continue;
+      const raw = getByPath(this.data as unknown as Record<string, unknown>, path);
+      if (raw === undefined) continue;
+      const item = this.itemsByPath.get(path);
+      const effective = item ? sanitizeSettingValue(item, raw) : raw;
+      if (!sameSettingValue(effective, value)) out.push(path.slice(prefix.length));
+    }
+    return out;
   }
 
   /** 整模块取一份快照（渲染一屏时用，避免逐项 get）。 */
@@ -121,7 +221,7 @@ export class SettingsStore {
   async setState(moduleId: string, key: string, value: unknown): Promise<void> {
     const state = (this.data.state ??= {});
     (state[moduleId] ??= {})[key] = value;
-    await this.persist(this.data);
+    await this.schedulePersist();
   }
 
   /**
@@ -196,7 +296,7 @@ export class SettingsStore {
     }
 
     if (imported._legacy) this.data._legacy = structuredClone(imported._legacy);
-    await this.persist(this.data);
+    await this.schedulePersist();
     return { imported: importedKeys, skipped };
   }
 

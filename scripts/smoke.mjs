@@ -1030,6 +1030,9 @@ async function main() {
       for (const g of ["变更总览条", "块操作", "排版整理", "文档整理卡", "频道视图", "标签与领域", "扫描与排除", "未完成笔记", "属性治理", "自动补全与词典", "补全权重 · 评分公式", "补全权重 · 各范围"]) {
         if (!groups.includes(g)) errors.push(`设置页没有「${g}」分组（实有：${groups.join(" / ")}）`);
       }
+      if (!tab?.containerEl?.querySelector?.('[data-wb-action="reset-defaults"]')) {
+        errors.push("设置页缺少「恢复默认」确认入口（data-wb-action=reset-defaults）");
+      }
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
@@ -1179,6 +1182,11 @@ async function main() {
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);
+  console.log(`[smoke] 已注册命令：${cmdIds.length} 条（去重 ${new Set(cmdIds).size}）`);
+  if (new Set(cmdIds).size !== cmdIds.length) {
+    const dup = [...new Set(cmdIds.filter((id, i) => id && cmdIds.indexOf(id) !== i))];
+    errors.push(`存在重复注册的命令 id：${dup.join(", ")}`);
+  }
   for (const need of [
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",

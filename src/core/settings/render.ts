@@ -3,11 +3,12 @@
 // 新版改为：顶部模块页签 + 搜索，正文单栏铺满；分区内按组折叠为卡片（首组展开，其余按需展开）。
 // 控件仍走 Obsidian Setting；多选（自动补全范围）用新的 multiselect 自绘药丸组，不依赖下拉多选。
 
-import { FuzzySuggestModal, Setting, TFolder, setIcon } from "obsidian";
+import { FuzzySuggestModal, Notice, Setting, TFolder, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import type { SettingItem, SettingsSection as FullSettingsSection } from "./types.ts";
 import type { SettingsRegistry } from "./registry.ts";
 import type { SettingsStore } from "./store.ts";
+import { confirmModal } from "../ui/confirm.ts";
 
 export interface RenderDeps {
   readonly app: App;
@@ -136,7 +137,7 @@ function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, d
   if (groups.length > 1) {
     const toggleAll = actions.createEl("button", {
       cls: "wb-settings-reset",
-      attr: { type: "button", "aria-label": "展开或收起全部分组" },
+      attr: { type: "button", "aria-label": "展开或收起全部分组", "data-wb-action": "toggle-groups" },
     });
     const ti = toggleAll.createSpan({ cls: "wb-settings-reset-ico" });
     setIcon(ti, "chevrons-up-down");
@@ -153,18 +154,36 @@ function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, d
   if (section.items.some((it) => it.kind !== "button")) {
     const reset = actions.createEl("button", {
       cls: "wb-settings-reset",
-      attr: { type: "button", "aria-label": `把「${section.title}」的全部设置恢复为默认值` },
+      attr: { type: "button", "aria-label": `把「${section.title}」的全部设置恢复为默认值`, "data-wb-action": "reset-defaults" },
     });
     setIcon(reset, "rotate-ccw");
     reset.createSpan({ text: "恢复默认" });
     reset.addEventListener("click", () => {
       void (async () => {
+        const modified = deps.store.modifiedKeys(section.id).length;
+        if (!modified) {
+          new Notice(`「${section.title}」已经是默认值`);
+          return;
+        }
+        // 先确认再重置：本区少则 3 项、多则 100 多项，误触一次全部抹掉太伤。
+        const ok = await confirmModal(deps.app, {
+          title: "恢复默认设置？",
+          message: `会把「${section.title}」的设置全部恢复为默认值（当前有 ${modified} 项偏离默认）；只影响本区设置，不改笔记、缓存和其他模块。`,
+          confirmText: "恢复默认",
+          danger: true,
+        });
+        if (!ok) return;
         const changed = await deps.store.resetModule(section.id);
+        if (!changed.length) {
+          new Notice(`「${section.title}」已经是默认值`);
+          return;
+        }
         for (const it of changed) deps.onChanged?.(section.id, it.key, it.value);
         const scroll = containerEl.scrollTop;
         renderSection(containerEl, section, deps);
         containerEl.scrollTop = scroll;
-        containerEl.querySelector<HTMLButtonElement>(".wb-settings-reset")?.focus();
+        containerEl.querySelector<HTMLButtonElement>('[data-wb-action="reset-defaults"]')?.focus();
+        new Notice(`已恢复「${section.title}」默认设置（${changed.length} 项）`);
       })();
     });
   }
@@ -272,18 +291,63 @@ function renderItem(row: HTMLElement, moduleId: string, item: SettingItem, deps:
           .onChange((v) => void commit(v)),
       );
       break;
-    case "number":
+    case "number": {
       setting.addText((t) => {
         t.inputEl.type = "number";
         if (item.min !== undefined) t.inputEl.min = String(item.min);
         if (item.max !== undefined) t.inputEl.max = String(item.max);
         if (item.step !== undefined) t.inputEl.step = String(item.step);
-        return t.setValue(String(deps.store.get<number>(moduleId, item.key))).onChange((v) => {
-          const num = Number(v);
-          if (Number.isFinite(num)) void commit(num);
+        const saved = deps.store.get<number>(moduleId, item.key);
+        t.setValue(String(saved));
+        const parse = (raw: string): number | null => {
+          const s = raw.trim();
+          if (!s) return null;
+          const n = Number(s);
+          return Number.isFinite(n) ? n : null;
+        };
+        const clampOnly = (n: number): number => {
+          let v = n;
+          if (item.min !== undefined) v = Math.max(item.min, v);
+          if (item.max !== undefined) v = Math.min(item.max, v);
+          return v;
+        };
+        const normalize = (n: number): number => {
+          let v = clampOnly(n);
+          if (item.step !== undefined && item.step > 0) {
+            const base = item.min ?? 0;
+            v = base + Math.round((v - base) / item.step) * item.step;
+            v = Math.round(v * 1e6) / 1e6;
+            v = clampOnly(v);
+          }
+          return v;
+        };
+        t.onChange((v) => {
+          const num = parse(v);
+          // 越界 / 空值先不落盘（否则会写入一个自己都不认的中间值）；失焦时钳制并回填
+          if (num === null || normalize(num) !== num) {
+            t.inputEl.setAttribute("aria-invalid", "true");
+            return;
+          }
+          t.inputEl.removeAttribute("aria-invalid");
+          void commit(num);
         });
+        t.inputEl.addEventListener("blur", () => {
+          const num = parse(t.getValue());
+          t.inputEl.removeAttribute("aria-invalid");
+          if (num === null) {
+            t.setValue(String(deps.store.get<number>(moduleId, item.key)));
+            return;
+          }
+          const next = normalize(num);
+          if (next !== num) {
+            t.setValue(String(next));
+            void commit(next);
+          }
+        });
+        return t;
       });
       break;
+    }
     case "slider":
       setting.addSlider((s) =>
         s

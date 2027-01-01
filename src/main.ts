@@ -1752,12 +1752,14 @@ export default class WorkbenchPlugin extends Plugin {
     const viewStats = this.views.stats();
     const coverage = navCoverage();
     const off = disabledModules(this.switches);
+    const settingItems = this.registry.list().reduce((sum, section) => sum + section.items.length, 0);
     const lines = [
+      `版本：v${this.manifest.version}`,
       `模块：${mods || "无（全部关闭）"}`,
       `模块开关：${off.length ? `关闭 ${off.map((id) => MODULE_LABEL[id]).join(" / ")}` : "三个全开"}`,
       `视图：${viewStats.legacy} 个旧 id + ${viewStats.added} 个新增（共 ${this.views.ids().length}）`,
       `导航：${coverage.inNav}/${coverage.total} 已收录 · 缺 ${coverage.missing.length} · 重复 ${coverage.duplicated.length}`,
-      `设置区：${this.registry.list().length} · 已落盘设置键：${settingKeys}`,
+      `设置区：${this.registry.list().length} · 声明项：${settingItems} · 已落盘设置键：${settingKeys}`,
       `界面状态键：${stateKeys} · 事件订阅：${JSON.stringify(this.host.bus().counts())}`,
       `旧数据留档：${data._legacy ? "有" : "无"}`,
     ];

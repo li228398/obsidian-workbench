@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { validateSection, SettingsRegistry, setByPath, getByPath } from "../core/settings/registry.ts";
-import { SettingsStore, emptySettings, normalize } from "../core/settings/store.ts";
+import { SettingsStore, emptySettings, normalize, sanitizeSettingValue } from "../core/settings/store.ts";
 import type { SettingsSection, SettingItem } from "../core/settings/types.ts";
 
 const toggle = (key: string, def = true): SettingItem => ({
@@ -219,4 +219,80 @@ test("store.resetModule：不改界面状态与 _legacy 留档", async () => {
   assert.equal(store.get<boolean>("changelog", "home"), true);
   assert.equal(store.getState("changelog", "recent", ""), "x");
   assert.deepEqual(store.snapshot()._legacy, legacy);
+});
+
+test("store.resetModule：只有真正偏离默认值的键才列入变更并落盘", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(section("changelog", [toggle("a", true), toggle("b", true), toggle("c", true)]));
+  let writes = 0;
+  const store = new SettingsStore(emptySettings(), reg.list(), async () => {
+    writes += 1;
+  });
+  await store.set("changelog", "b", false);
+  assert.equal(writes, 1);
+  const first = await store.resetModule("changelog");
+  assert.deepEqual(first.map((c) => c.key), ["b"], "未改过的 a / c 不应被当成变更回调");
+  assert.equal(writes, 2);
+  const second = await store.resetModule("changelog");
+  assert.deepEqual(second, []);
+  assert.equal(writes, 2, "已是默认值时不应重复落盘");
+});
+
+test("store：坏类型 / 无法解析的值按声明回退默认，数字字符串归一，set 也按 schema 清洗", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(
+    section("outline", [
+      toggle("flag", true),
+      { kind: "number", key: "limit", label: "上限", default: 20, min: 5, max: 50, step: 5 },
+      { kind: "dropdown", key: "mode", label: "模式", default: "a", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }] },
+      { kind: "multiselect", key: "picks", label: "多选", default: ["a"], options: [{ value: "a", label: "A" }, { value: "b", label: "B" }] },
+    ]),
+  );
+  const dirty = {
+    schemaVersion: 1,
+    modules: { outline: { flag: "false", limit: 999, mode: "gone", picks: ["b", "b", "unknown", 3] } },
+  };
+  const store = new SettingsStore(dirty as never, reg.list(), async () => undefined);
+  assert.equal(store.get<boolean>("outline", "flag"), true, "坏布尔值回退默认");
+  assert.equal(store.get<number>("outline", "limit"), 999, "数值范围交给各模块投影兜底，store 不越权改语义");
+  assert.equal(store.get<string>("outline", "mode"), "a", "不存在的选项回退默认");
+  assert.deepEqual(store.get<string[]>("outline", "picks"), ["b"], "多选过滤未知项并去重");
+  await store.set("outline", "limit", "not-number");
+  assert.equal(store.get<number>("outline", "limit"), 20, "set 写入无法解析的值回退默认");
+  await store.set("outline", "limit", "30");
+  assert.equal(store.get<number>("outline", "limit"), 30, "合法数字字符串归一为 number");
+  assert.equal(sanitizeSettingValue(toggle("x", false), true), true);
+  assert.equal(sanitizeSettingValue(toggle("x", false), "true"), false);
+});
+
+test("store.modifiedKeys：只报偏离默认值的键，坏值清洗后等于默认不算已改", () => {
+  const reg = new SettingsRegistry();
+  reg.register(section("outline", [toggle("a", true), toggle("b", true), toggle("c", true)]));
+  const store = new SettingsStore(
+    { schemaVersion: 1, modules: { outline: { a: false, b: "not-bool", c: true } } },
+    reg.list(),
+    async () => undefined,
+  );
+  assert.deepEqual(store.modifiedKeys("outline"), ["a"], "a 被改成 false；b 坏值回退默认；c 等于默认");
+});
+
+test("store：并发 set 也按调用顺序串行落盘，最后一次写入不会被旧快照覆盖", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(section("changelog", [toggle("a", true)]));
+  const seen: boolean[] = [];
+  let active = 0;
+  let maxActive = 0;
+  const store = new SettingsStore(emptySettings(), reg.list(), async (data) => {
+    active += 1;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((resolve) => setTimeout(resolve, data.modules.changelog?.a === true ? 30 : 5));
+    seen.push(Boolean(data.modules.changelog?.a));
+    active -= 1;
+  });
+  const first = store.set("changelog", "a", false);
+  const second = store.set("changelog", "a", true);
+  const third = store.set("changelog", "a", false);
+  await Promise.all([first, second, third]);
+  assert.equal(maxActive, 1, "落盘不应重叠执行");
+  assert.deepEqual(seen, [false, true, false], "落盘顺序应与调用顺序一致");
 });
