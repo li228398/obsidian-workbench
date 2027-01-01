@@ -11,7 +11,9 @@ import {
   formatCount,
   formatRatio,
   formatWordCount,
+  normalizeIgnoreRule,
   outsideTags,
+  renameTagRules,
   sortTagNodes,
   type TagFileInput,
 } from "../modules/changelog/ports/01/core/tag-tree-model.ts";
@@ -58,7 +60,7 @@ test("countNoteChars：去 frontmatter 与纯空白，含标题与代码块内�
 });
 
 test("buildTagTreeModel：X/Z/W/直属口径与跨分支字数去重", () => {
-  const m = buildTagTreeModel(SAMPLE, { ignoreRoots: ["高亮块"] });
+  const m = buildTagTreeModel(SAMPLE, { ignoreRoots: ["高亮块*"] });
   assert.equal(m.totalFiles, 5);
   assert.equal(m.taggedX, 3);
   assert.equal(m.taggedZ, 5);
@@ -118,20 +120,61 @@ test("buildTagTreeModel：同一文件同时写父标签与子标签时，直属
   assert.equal(m.taggedZ, 2);
 });
 
-test("忽略标签前缀：高亮块/xx 与 高亮块摘录 都命中，其它前缀不误伤", () => {
+test("忽略规则：星号后缀按前缀忽略（高亮块/xx、高亮块摘录都命中），其它前缀不误伤", () => {
+  assert.equal(normalizeIgnoreRule(" #高亮块* "), "高亮块*");
+  assert.equal(normalizeIgnoreRule("高亮块"), "高亮块");
+  assert.equal(normalizeIgnoreRule("高*亮"), "");
+  assert.equal(normalizeIgnoreRule("高亮块**"), "");
+  assert.equal(normalizeIgnoreRule("*"), "");
   const m = buildTagTreeModel(
     [
       f("a.md", ["高亮块/摘录"], 10),
       f("b.md", ["高亮块摘录"], 10),
       f("c.md", ["联邦制"], 10),
     ],
-    { ignoreRoots: ["高亮块"] },
+    { ignoreRoots: ["高亮块*"] },
   );
   assert.equal(m.allNodes.size, 1);
   assert.equal(m.allNodes.has("联邦制"), true);
   assert.equal(m.untaggedX, 2);
   assert.equal(m.taggedX, 1);
   assert.equal(m.totalFiles, 3);
+});
+
+test("忽略规则：不带星号只隐藏该标签与下级，同前缀的另一个根不被误伤", () => {
+  const m = buildTagTreeModel(
+    [
+      f("a.md", ["日常"], 10),
+      f("b.md", ["日常/记录"], 10),
+      f("c.md", ["日常记录"], 10),
+    ],
+    { ignoreRoots: ["日常"] },
+  );
+  assert.equal(m.allNodes.has("日常"), false);
+  assert.equal(m.allNodes.has("日常/记录"), false);
+  assert.equal(m.allNodes.has("日常记录"), true);
+  assert.equal(m.untaggedX, 2);
+  assert.equal(m.taggedX, 1);
+});
+
+test("outsideTags：支持传入忽略列表，忽略标签不会进入第三行标签或跨标签判断", () => {
+  const file = f("z.md", ["联邦制/德国", "历史", "高亮块摘录"], 1);
+  assert.deepEqual(outsideTags(file, "联邦制"), ["历史", "高亮块摘录"]);
+  assert.deepEqual(outsideTags(file, "联邦制", ["高亮块*"]), ["历史"]);
+});
+
+test("renameTagRules：标签改名后同步忽略 / 去一级规则（含子路径与末尾星号）", () => {
+  assert.deepEqual(renameTagRules(["高亮块*", "联邦制", "历史"], "高亮块", "摘录"), [
+    "摘录*",
+    "联邦制",
+    "历史",
+  ]);
+  assert.deepEqual(renameTagRules(["联邦制", "联邦制*", "领域/联邦制/德国"], "联邦制", "政体"), [
+    "政体",
+    "政体*",
+    "领域/联邦制/德国",
+  ]);
+  assert.deepEqual(renameTagRules(["关键词"], "领域", "学科"), ["关键词"]);
 });
 
 test("flattenSkipRoots：无直属的跳根被提升，有直属或无子节点保留", () => {

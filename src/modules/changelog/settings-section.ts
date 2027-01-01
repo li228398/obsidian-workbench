@@ -611,7 +611,7 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       label: "标签树跳过的命名空间根",
       kind: "textarea",
       group: "标签与领域",
-      desc: "这些根只作命名空间，标签树直接展示它们的二级，避免整棵树塌缩成单一根。每行一个，默认「关键词」。",
+      desc: "这些顶层根只作命名空间（无直属文件时），标签树直接展示它们的二级，避免整棵树塌缩成单一根。每行一个顶层标签根，默认「关键词」。",
       placeholder: "关键词",
       default: "关键词",
     },
@@ -620,9 +620,9 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       label: "标签树完全忽略的根",
       kind: "textarea",
       group: "标签与领域",
-      desc: "这些根及其全部子孙不进入标签树（例如把文档标签与插件专属的「高亮块/…」分开）。每行一个，默认「高亮块」；清空则不过滤。",
-      placeholder: "高亮块",
-      default: "高亮块",
+      desc: "这些根及其全部子孙不进入标签树（例如把文档标签与插件专属的「高亮块/…」分开）。每行一个，默认「高亮块*」（末尾星号表示按前缀忽略，同时覆盖「高亮块摘录」等；不带星号只匹配该标签及子标签）；清空则不过滤。",
+      placeholder: "高亮块*",
+      default: "高亮块*",
     },
 
     // ── 扫描与排除（2026-12-27）：快照 / 快照后端与语义补全共用的忽略范围 ──
@@ -1291,7 +1291,7 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
   // 设置页改完只落在 modules.changelog 桶里，运行时读到的还是旧 state 快照。
   const baseKmTagRoots = coerceList(host.settings.kmTagRoots, ["关键词"], { stripHash: true });
   const baseTagTreeSkipRoots = coerceList(host.settings.tagTreeSkipRoots, ["关键词"], { stripHash: true });
-  const baseTagTreeIgnoreTags = coerceList(host.settings.tagTreeIgnoreTags, ["高亮块"], { stripHash: true });
+  const baseTagTreeIgnoreTags = coerceList(host.settings.tagTreeIgnoreTags, ["高亮块*"], { stripHash: true });
   const baseIgnoreFolders = coerceList(host.settings.ignoreFolders, [".obsidian", ".trash", ".repo-dashboard"], { stripSlashes: true });
   const baseExcludedTags = coerceList(host.settings.excludedTags, [], { stripHash: true });
   const baseIncomplete = { ...DEFAULT_SETTINGS.incompleteNotes, ...((host.settings.incompleteNotes as object | undefined) ?? {}) };

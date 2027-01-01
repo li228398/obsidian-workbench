@@ -100,7 +100,7 @@ test("投影：补全旧对象兜底 + 新设置覆盖，字典与前缀读时�
       completion: legacy,
       kmTagRoots: ["文章"],
       tagTreeSkipRoots: ["文章"],
-      tagTreeIgnoreTags: ["高亮块"],
+      tagTreeIgnoreTags: ["高亮块*"],
       ignoreFolders: [".obsidian"],
       excludedTags: [],
       incompleteNotes: { targetWords: 12345, excludeFolders: ["模板"], excludeTags: ["草稿"], ignoredPaths: [], headerCollapsed: false },

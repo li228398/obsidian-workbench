@@ -3,7 +3,7 @@
 // 口径（标签树视图 v3 契约）：
 //   X = 子树内「文件路径」去重后的真实文件数
 //   Z = 子树内「文件—标签」挂接次数总和（按标签直属挂接计，跨标签多次计）
-//   W = 子树内去重文件的字数合计（正文 + 标题字符数，见 countNoteChars）
+//   W = 子树内去重文件的字数合计（正文含标题行，不含 frontmatter / 空白，见 countNoteChars）
 //   直属 = 文件标签列表里明确写了当前标签的文件数（不含仅由 `/` 自动补出的祖先）
 // 恒有 X <= Z；叶子 / 无跨分支共享时 X = Z。父节点 W 必须按路径去重，禁止直接累加 child.words。
 
@@ -12,7 +12,7 @@ export interface TagFileInput {
   basename: string;
   /** 已去掉前导 # 的完整标签（如 联邦制/德国） */
   tags: string[];
-  /** 进入视图时快照的字数（正文 + 标题字符数） */
+  /** 进入视图时快照的字数（正文含标题行，非空白字符数） */
   words: number;
 }
 
@@ -42,7 +42,7 @@ export interface TagTreeModel {
   allNodes: Map<string, TagTreeNode>;
   taggedFiles: TagFileInput[];
   untaggedFiles: TagFileInput[];
-  /** 原始有标签但被 ignoreRoots 过滤掉的文件（不进入树，也不算未分类） */
+  /** 原始有标签但被 ignore 规则过滤掉全部标签的文件（仅留档，仍归入未分类展示） */
   excludedFiles: TagFileInput[];
   /** 全库 md 文件数（含未分类 / 被忽略） */
   totalFiles: number;
@@ -57,7 +57,12 @@ export interface TagTreeModel {
 }
 
 export interface BuildTagTreeOptions {
-  /** 忽略的标签根/前缀（含子孙），如 ["高亮块"]；前缀匹配（高亮块/xx、高亮块摘录都忽略） */
+  /**
+   * 忽略规则：
+   * - `高亮块` / `领域/子类`：匹配该标签本身及其下级（`/` 分段），不会误伤 `高亮块摘录` 这类同前缀根；
+   * - `高亮块*`：末尾星号表示按字符串前缀忽略，同时覆盖 `高亮块摘录` 这类非分层前缀标签；
+   * - 默认值 `高亮块*` 专为文档内高亮块标签设计。
+   */
   ignoreRoots?: string[];
 }
 
@@ -77,14 +82,21 @@ export function tagRootOf(tag: string): string {
   return i >= 0 ? norm.slice(0, i) : norm;
 }
 
-/** 忽略命中：按前缀匹配（等于、下级 /、以及同前缀连写都算）。调用方传完整标签或根均可。 */
+/**
+ * 忽略命中：默认按「标签根 / 路径段」匹配（自身 + 下级 `/`），末尾带 `*` 才启用字符串前缀匹配。
+ * 这样右击忽略 `#日常` 不会误伤 `#日常记录`；默认规则 `高亮块*` 才能同时盖住 `高亮块摘录`。
+ */
 export function isIgnoredTag(tag: string, ignoreList: Iterable<string>): boolean {
   const norm = normalizeTag(tag);
   if (!norm) return false;
   for (const raw of ignoreList) {
-    const p = normalizeTag(raw);
-    if (!p) continue;
-    if (norm === p || norm.startsWith(`${p}/`) || norm.startsWith(p)) return true;
+    const entry = normalizeTag(raw);
+    if (!entry) continue;
+    const isPrefix = entry.endsWith("*");
+    const base = isPrefix ? normalizeTag(entry.slice(0, -1)) : entry;
+    if (!base) continue;
+    if (norm === base || norm.startsWith(`${base}/`)) return true;
+    if (isPrefix && norm.startsWith(base)) return true;
   }
   return false;
 }
@@ -122,8 +134,38 @@ export function formatRatio(x: number, z: number): string {
   return x === z ? formatCount(x) : `${formatCount(x)}/${formatCount(z)}`;
 }
 
+/** 规范化并校验忽略规则：只允许末尾一个 `*`（前缀忽略）；格式不对返回空串。 */
+export function normalizeIgnoreRule(raw: string): string {
+  const v = normalizeTag(raw);
+  if (!v) return "";
+  const stars = (v.match(/\*/g) ?? []).length;
+  if (stars > 0 && (!v.endsWith("*") || stars > 1)) return "";
+  if (stars === 1) {
+    const base = normalizeTag(v.slice(0, -1));
+    return base ? `${base}*` : "";
+  }
+  return v;
+}
+
+/** 标签改名 / 移动后同步单条忽略或去一级规则（支持路径子级与末尾 *）。 */
+export function renameTagRule(ruleRaw: string, fromRaw: string, toRaw: string): string {
+  const rule = String(ruleRaw ?? "").trim();
+  const from = normalizeTag(fromRaw);
+  const to = normalizeTag(toRaw);
+  if (!rule || !from || !to || from === to) return rule;
+  const star = rule.endsWith("*");
+  const base = star ? rule.slice(0, -1) : rule;
+  if (base === from) return `${to}${star ? "*" : ""}`;
+  if (base.startsWith(`${from}/`)) return `${to}${base.slice(from.length)}${star ? "*" : ""}`;
+  return rule;
+}
+
+export function renameTagRules(rulesRaw: Iterable<string>, fromRaw: string, toRaw: string): string[] {
+  return Array.from(rulesRaw, (r) => renameTagRule(r, fromRaw, toRaw));
+}
+
 /**
- * 字数口径：正文 + 标题字符数，含代码块，不含 frontmatter 与纯空白。
+ * 字数口径：正文含标题行字符数，含代码块，不含 frontmatter 与纯空白。
  * 纯函数便于单测；这里按“非空白字符数”计，不混用 frontmatter.words / 字节估算。
  */
 export function countNoteChars(text: string): number {
@@ -292,9 +334,16 @@ export function sortTagNodes(nodes: TagTreeNode[], mode: TagTreeSortMode): TagTr
   return arr;
 }
 
-/** 某文件的所有标签里，是否含有当前分支之外的标签（用于局部关系 / 第三行标签）。 */
-export function outsideTags(file: TagFileInput, branchFull: string): string[] {
+/** 某文件的所有标签里，是否含有当前分支之外、且未被忽略的标签（用于局部关系 / 第三行标签）。 */
+export function outsideTags(
+  file: TagFileInput,
+  branchFull: string,
+  ignoreList?: Iterable<string>,
+): string[] {
   const branch = normalizeTag(branchFull);
   const inBranch = (t: string): boolean => t === branch || t.startsWith(`${branch}/`);
-  return (file.tags ?? []).map((t) => normalizeTag(t)).filter((t) => t && !inBranch(t));
+  const skip = ignoreList ? Array.from(ignoreList) : null;
+  return (file.tags ?? [])
+    .map((t) => normalizeTag(t))
+    .filter((t) => t && !inBranch(t) && !(skip && isIgnoredTag(t, skip)));
 }

@@ -298,6 +298,11 @@
   height: var(--wb-sp-4);
 }
 
+.wtt-toggle-spacer {
+  pointer-events: none;
+  cursor: default;
+}
+
 .wtt-folder-ico {
   flex: 0 0 auto;
   display: inline-flex;
@@ -658,6 +663,11 @@
   color: var(--wb-c-ink-3);
   font-size: var(--wb-fs-12);
   line-height: 1.5;
+}
+
+.wtt-empty-filter {
+  padding: var(--wb-sp-5) var(--wb-sp-2);
+  text-align: center;
 }
 
 .wtt-local-tag-row {

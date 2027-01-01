@@ -50,7 +50,7 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   capture: { key: "changelog.capture", fallback: { ...DEFAULT_CAPTURE_SETTINGS } },
 
   // 标签树 / 属性树 / 未完成笔记（M3-8）。默认值逐条抄 01 的 DEFAULT_SETTINGS（settings.ts:1231-1258），
-  // 不自己发明：`tagTreeIgnoreTags` 旧默认是 `["高亮块"]`（不是空数组），
+  // 不自己发明：`tagTreeIgnoreTags` 默认是 `["高亮块*"]`（末尾星号表示前缀忽略，覆盖 高亮块/xx 与 高亮块摘录），
   // `tagTreeSkipRoots` 是 `["关键词"]`，`tagTreeOtherTags` 是 `"all"` —— 写错会让树"多出一堆根"。
   // 这几个字段都是**视图内可写**的（折叠、忽略、分组），所以必须进这张表：
   // 只写进 settings 对象而不进表，saveSettings 的整表覆盖会跳过它们，用户点完重开就丢。
@@ -59,7 +59,7 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   tagTreeSkipRoots: { key: "changelog.tag-tree-skip-roots", fallback: ["关键词"] },
   tagTreeBranchCap: { key: "changelog.tag-tree-branch-cap", fallback: 50 },
   tagTreeCollapsedKeys: { key: "changelog.tag-tree-collapsed-keys", fallback: [] },
-  tagTreeIgnoreTags: { key: "changelog.tag-tree-ignore-tags", fallback: ["高亮块"] },
+  tagTreeIgnoreTags: { key: "changelog.tag-tree-ignore-tags", fallback: ["高亮块*"] },
   incompleteGroups: { key: "changelog.incomplete-groups", fallback: [] },
   pinnedGroups: { key: "changelog.pinned-groups", fallback: {} },
   propertyTreeIgnored: { key: "changelog.property-tree-ignored", fallback: [] },

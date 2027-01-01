@@ -38,6 +38,7 @@ import { buildHeaderCard } from "../ui/header-card";
 import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
 import { isHeadCollapsed, setHeadCollapsed } from "../ui/head-collapse";
 import { swallow } from '../core/swallow'
+import { isIgnoredTag } from "../core/tag-tree-model";
 
 export const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
 
@@ -770,11 +771,14 @@ export class BookshelfView extends ItemView {
 		} else {
 			const allTags = collectAllTags(layer);
 			const rawTree = buildTagTree(allTags);
-			// 忽略标签：完全剔除这些根（如 高亮块），使文档标签与高亮块标签分开
-			const ignore = new Set(
-				(this.plugin.settings.tagTreeIgnoreTags ?? []).map((s: string) => s.trim()).filter(Boolean),
-			);
-			const filtered = ignore.size ? rawTree.filter((r) => !ignore.has(r.name)) : rawTree;
+			// 忽略标签：按标签树同一套规则（普通根含子标签，末尾 * 为前缀忽略）；默认 高亮块* 盖住文档内高亮块标签
+			const rawIgnore = this.plugin.settings.tagTreeIgnoreTags;
+			const ignoreList = (Array.isArray(rawIgnore) ? rawIgnore : ["高亮块*"])
+				.map((s: string) => String(s).trim())
+				.filter(Boolean);
+			const filtered = ignoreList.length
+				? rawTree.filter((r) => !isIgnoredTag(r.name, ignoreList))
+				: rawTree;
 			// 专属命名空间根跳过、从二级展示（如 关键词 → 顶层直接显示领域/子值）
 			const skip = new Set(
 				(this.plugin.settings.tagTreeSkipRoots ?? []).map((s: string) => s.trim()).filter(Boolean),
