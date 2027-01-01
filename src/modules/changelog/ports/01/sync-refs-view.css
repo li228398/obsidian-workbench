@@ -314,6 +314,13 @@
 .vc-blockref:hover {
 	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.16);
 }
+/* 行内引用后的脚注角标 `[^n]`：编辑模式也显示成上标，与阅读视图的原生脚注上标一致 */
+.cm-editor .vc-cite-sup {
+	vertical-align: super;
+	font-size: 0.72em;
+	color: var(--text-muted);
+	user-select: none;
+}
 .vc-blockref--reading .vc-blockref-body > :first-child {
 	margin-top: 0;
 }

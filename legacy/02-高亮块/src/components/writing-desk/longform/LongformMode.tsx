@@ -1089,8 +1089,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
         const res = insertNaturalCitationAtEditor(app, ed, block ?? null, parsed.raw)
         if (!res) { setError('插入自然引用失败：链接格式无法解析或编辑器不可写'); return }
         setMessage(res.added > 0
-          ? `已插入自然引用并挂角标 ${res.marker}，文末已补来源条目`
-          : `已插入自然引用并复用同源角标 ${res.marker}`)
+          ? `已插入行内原文引用并挂角标 ${res.marker}，文末已补来源条目`
+          : `已插入行内原文引用并复用同源角标 ${res.marker}`)
       })
       return
     }

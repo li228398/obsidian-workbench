@@ -164,13 +164,13 @@ export function MaterialStage({
                       <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy || already} onClick={() => onAddPlanned(raw)} title="加入这一章的计划引用（不写正文）">
                         <UiIcon name="plus" size={12} /><span>{already ? '已在计划' : '加入计划'}</span>
                       </button>
-                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'cite')} title="写成自然内联引用并挂同一套角标；阅读视图与导出成稿会直接展开源块原文，源稿只存链接">
-                        <span>自然引用</span>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'cite')} title="插入行内原文引用：编辑/阅读时由「更好的嵌入」直接显示源块原文（淡底色行内文字，不是卡片），原文后跟可点击角标，源稿只存链接">
+                        <span>原文引用</span>
                       </button>
-                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'footnote')} title="写成可点击上标脚注 [^n] + 文末来源条目（旧文档沿用 [n]）；阅读视图与导出成稿的来源条目会带原文摘录">
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'footnote')} title="写成可点击上标脚注 [^n] + 文末来源条目（旧文档沿用 [n]）；正文保持纯文字">
                         <span>脚注</span>
                       </button>
-                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'embed')} title="写成嵌入引用 ![[笔记#^块]]：实时预览与阅读时直接显示源块原文，源稿只存链接、不复制原文">
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'embed')} title="写成 ![[笔记#^块]]（源稿只存链接；「更好的嵌入」开启时同样按行内原文显示，不是块级卡片；不带角标）">
                         <span>原文嵌入</span>
                       </button>
                     </div>
@@ -268,8 +268,8 @@ function RefRow({
       <div className="wb-wd-lf-ref-actions">
         {refItem.kind === 'block' && refItem.state !== 'invalid' && (
           <>
-            <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'cite')} title="写成自然内联引用并挂同一套角标；阅读视图与导出成稿会直接展开源块原文">
-              <span>自然</span>
+            <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'cite')} title="插入行内原文引用：编辑/阅读时直接显示源块原文，原文后跟角标">
+              <span>原文</span>
             </button>
             <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'footnote')} title="写成可点击上标脚注 [^n] + 文末来源条目（旧文档沿用 [n]）；阅读视图与导出成稿的来源条目会带原文摘录">
               <span>脚注</span>
@@ -277,8 +277,8 @@ function RefRow({
           </>
         )}
         {refItem.state !== 'invalid' && (
-          <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'embed')} title="写成嵌入引用 ![[笔记#^块]]：实时预览与阅读时直接显示源块原文，源稿只存链接、不复制原文">
-            <span>原文嵌入</span>
+          <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'embed')} title="写成 ![[笔记#^块]]：源稿只存链接；「更好的嵌入」开启时按行内原文显示，不是块级卡片；不带角标">
+            <span>嵌入</span>
           </button>
         )}
         <button type="button" className="wb-wd-btn wb-wd-btn--icon" disabled={busy} onClick={() => onRemovePlanned(refItem.raw)} title="从计划引用移除" aria-label="从计划引用移除">

@@ -70,29 +70,34 @@ function embedsToPlain(text: string, resolve?: ExportCitationResolver): string {
       const ref = parseBlockCitationRef(String(inner))
       const hit = ref ? resolve(ref.blockId) : null
       const excerpt = citationPlainText(hit, 160)
-      if (excerpt) return `（“${excerpt}”）`
+      if (excerpt) return excerpt
     }
     return `（引用：${label}）`
   })
 }
 
-function citationSourceLabel(hit: any, fallback: string): string {
-  const file = String(hit?.fileName || hit?.filePath || '').split('/').pop() || ''
-  const src = file.replace(/\.md$/i, '')
-  const title = String(hit?.title || '').replace(/\s+/g, ' ').trim()
-  return title || src || fallback || '来源'
-}
+const BLOCK_LINK_IN_LINE_RE = /!?\[\[([^\]\n]+)\]\]/g
 
 /**
- * 导出时把「引用链接」展开成正文里的真实引文：
- *   · 自然引用 `（参见 [[源#^块|标题]]）[^n]` → `（“原文摘录”，见《标题》）[^n]`
- *   · 脚注定义 `[^n]: … [[源#^块|标题]]` / 旧式 `## 引用来源` 条目 → 行尾补 `· “原文摘录”`
- *   · 找不到源块时保持原样（仍由后续 linksToText 转成标题文字）
- * 只在导出成稿展开，不回写章节正文；代码块内不处理。
+ * 导出时把「引用链接」展开成正文里的真实原文（2027-01-01 第二版口径）：
+ *   · 行内原文引用 `[[源#^块]][^n]` → `原文内容[^n]`（原文直接接角标，不加「参见」/引号外壳）
+ *   · 旧版 `（参见 [[源#^块|标题]]）[^n]` → `原文内容[^n]`
+ *   · 脚注式引用（正文只有 `[^n]`、没有行内块链接紧跟）→ 在 `[^n]: …` / 旧式 `## 引用来源` 条目行尾补 `· “原文摘录”`
+ *   · 行内引用对应的来源条目不重复补摘录（正文已经展示原文）；无解析器 / 源块缺失保持旧行为；代码块不处理。
  */
 export function expandCitationQuotes(text: string, resolve?: ExportCitationResolver, maxLen = 160): string {
   if (!resolve) return text
   const lines = text.split('\n')
+  // 先找出「行内块链接后紧跟 [^n]」的脚注号：这些号的文末来源条目不需要再重复摘录
+  const inlineCitedNums = new Set<string>()
+  {
+    let fenced = false
+    for (const l of lines) {
+      if (/^(```|~~~)/.test(l.trim())) { fenced = !fenced; continue }
+      if (fenced) continue
+      for (const m of l.matchAll(/!?\[\[[^\]\n]*#\^[A-Za-z0-9_-]+\]\]\[\^(\d+)\]/g)) inlineCitedNums.add(m[1])
+    }
+  }
   const out: string[] = []
   let inFence = false
   let inLegacySources = false
@@ -103,24 +108,38 @@ export function expandCitationQuotes(text: string, resolve?: ExportCitationResol
     if (/^##\s+引用来源\s*$/.test(t)) { inLegacySources = true; out.push(line); continue }
     if (inLegacySources && /^#{1,6}\s/.test(t)) inLegacySources = false
 
-    let next = line.replace(/[（(]\s*参见\s*!?\[\[([^\]\n]+)\]\]\s*[）)]/g, (all: string, inner: string) => {
-      const ref = parseBlockCitationRef(inner)
-      const hit = ref ? resolve(ref.blockId) : null
-      const excerpt = citationPlainText(hit, maxLen)
-      if (!excerpt) return all
-      return `（“${excerpt}”，见《${citationSourceLabel(hit, ref?.label || '')}》）`
-    })
-
-    const isFootnoteDef = /^\[\^\d+\]:/.test(t) || (inLegacySources && /^[-*]?\s*\[\d+\]\s+/.test(t))
-    if (isFootnoteDef) {
-      const link = /!?\[\[([^\]\n]+)\]\]/.exec(next)
+    const nativeDef = /^\[\^(\d+)\]:/.exec(t)
+    const legacyDef = inLegacySources ? /^[-*]?\s*\[(\d+)\]\s+/.exec(t) : null
+    if (nativeDef || legacyDef) {
+      const n = (nativeDef || legacyDef)![1]
+      if (inlineCitedNums.has(n)) { out.push(line); continue }
+      let next = line
+      const link = BLOCK_LINK_IN_LINE_RE.exec(next)
+      BLOCK_LINK_IN_LINE_RE.lastIndex = 0
       if (link) {
         const ref = parseBlockCitationRef(link[1])
         const hit = ref ? resolve(ref.blockId) : null
         const excerpt = citationPlainText(hit, maxLen)
         if (excerpt && !next.includes(`“${excerpt}”`)) next = `${next.replace(/\s+$/, '')} · “${excerpt}”`
       }
+      out.push(next)
+      continue
     }
+
+    // 旧版自然引用外壳：直接脱壳成原文，保留后面的角标
+    let next = line.replace(/[（(]\s*参见\s*!?\[\[([^\]\n]+)\]\]\s*[）)]/g, (all: string, inner: string) => {
+      const ref = parseBlockCitationRef(inner)
+      const hit = ref ? resolve(ref.blockId) : null
+      const excerpt = citationPlainText(hit, maxLen)
+      return excerpt || all
+    })
+    // 行内块引用（不带 `!` 的 `[[源#^块]]` 与 `![[源#^块]]`）直接展开成原文，后面的 `[^n]` 原样保留
+    next = next.replace(BLOCK_LINK_IN_LINE_RE, (all: string, inner: string) => {
+      const ref = parseBlockCitationRef(inner)
+      const hit = ref ? resolve(ref.blockId) : null
+      const excerpt = citationPlainText(hit, maxLen)
+      return excerpt || all
+    })
     out.push(next)
   }
   return out.join('\n')

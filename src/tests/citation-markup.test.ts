@@ -64,7 +64,7 @@ test("upsertCitationMarkup：保留段尾块锚点、其它标签与正文，只
   assert.ok(removed.endsWith("^hl-p-123"));
 });
 
-test("自然内联引用：只生成行内块链接，不复制原文、不使用块嵌入", () => {
+test("行内原文引用：只生成不带 ! / 别名的块链接，交给「更好的嵌入」渲染原文，不复制原文", () => {
   const cite = buildNaturalCitation({
     id: "hl-1730000000-abcd",
     title: "目录树与高频工作台的张力",
@@ -72,11 +72,12 @@ test("自然内联引用：只生成行内块链接，不复制原文、不使�
     filePath: "笔记/思考.md",
     fileName: "思考.md",
   });
-  assert.equal(cite, "（参见 [[思考#^hl-1730000000-abcd|目录树与高频工作台的张力]]）");
+  assert.equal(cite, "[[思考#^hl-1730000000-abcd]]");
   assert.ok(!cite.startsWith("![["));
+  assert.ok(!cite.includes("|目录树"), "不带别名，否则「更好的嵌入」编辑器扩展匹配不到");
   assert.ok(!cite.includes("完整原文不应该被复制"));
   const bare = buildNaturalCitation({ id: "hl-1-a", title: "标题", filePath: "a.md" }, { withSee: false });
-  assert.equal(bare, "[[a#^hl-1-a|标题]]");
+  assert.equal(bare, "[[a#^hl-1-a]]");
 });
 
 test("普通段落扫描：识别 #计划引用 与日期/备注，跳过 callout/代码块/标题", () => {
@@ -123,9 +124,10 @@ test("接线：高亮块更多菜单/编辑器右键/文档弹窗/大河田野/�
   const mdProc = read("src", "modules", "knowledge", "ports", "02", "components", "MarkdownProcessors.ts");
   assert.ok(mdProc.includes("计划引用管理…"));
   assert.ok(mdProc.includes("openCitationManagerModal"));
-  assert.ok(mdProc.includes("enhanceCitationInlineDom"), "阅读视图引用直接显示原文摘录");
-  const citeSvc = read("src", "modules", "knowledge", "ports", "02", "services", "citationService.ts");
-  assert.ok(citeSvc.includes("a.internal-link[data-href*=\"#^\"]"), "块链接定位选择器");
+  const blockRef = read("src", "modules", "changelog", "ports", "01", "ui", "block-ref-inline.ts");
+  assert.ok(blockRef.includes("BlockRefWidget"), "更好的嵌入：编辑模式把块链接行内渲染成原文");
+  assert.ok(blockRef.includes('class: "vc-cite-sup"'), "块引用后紧跟的 [^n] 角标压成上标样式");
+  assert.ok(blockRef.includes(":not(.footnotes a"), "文末脚注来源保持可点击出处链接，不重复展开原文");
 
   const index = read("src", "modules", "knowledge", "index.ts");
   assert.ok(index.includes("workbench-citation-manager"));

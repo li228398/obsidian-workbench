@@ -205,9 +205,15 @@ export function citationSourceFromLink(rawLink: string): { source: CitationSourc
   const display = alias || base || '来源'
   const key = keyFromLinkTarget(targetPart)
   if (!key) return null
+  // 块链接：一律写成不带 `!`、不带别名的 `[[文件#^锚点]]`，让「更好的嵌入」把原文行内渲染出来；
+  // 文档级链接没有块锚点可展开，保留 `（参见 [[文档]]）` 的普通链接形态。
+  const blockMatch = /#\^([A-Za-z0-9_-]+)/.exec(targetPart)
+  const linkMarkup = blockMatch
+    ? (file ? `[[${file}#^${blockMatch[1]}]]` : `[[#^${blockMatch[1]}]]`)
+    : `（参见 ${clean}）`
   return {
     source: { key, entryBody: `《${display}》 · ${clean}` },
-    linkMarkup: `（参见 ${clean}）`,
+    linkMarkup,
   }
 }
 
@@ -333,9 +339,10 @@ export interface NaturalCitationResult {
 }
 
 /**
- * 写入自然内联引用并挂上同一套角标编号：
- * `（参见 [[源#^块|标题]]）[^n]`；文末自动维护来源条目，同源复用编号。
- * block 缺省时接受原始 wikilink（文档级 / 块级均可用）。
+ * 写入行内原文引用并挂上同一套角标编号：
+ *   块引用 → `[[源文#^块id]][^n]`（不带 `!` / 别名，交给「更好的嵌入」在编辑与阅读时行内渲染原文，
+ *   角标紧随原文之后）；文档级引用 → `（参见 [[文档]]）[^n]`。
+ * 文末自动维护来源条目；同源复用编号。block 缺省时接受原始 wikilink（文档级 / 块级均可用）。
  */
 export function insertNaturalCitationAtEditor(
   app: App,

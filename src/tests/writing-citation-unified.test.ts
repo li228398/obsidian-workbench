@@ -5,7 +5,6 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
 import {
   appendNaturalCitationsToContent,
   insertNaturalCitationAtEditor,
@@ -16,7 +15,6 @@ import { checkFootnoteContinuity } from '../modules/knowledge/ports/02/component
 import { findDupParagraphs, splitParagraphs, stripCitationMarkupForDup } from '../modules/knowledge/ports/02/components/writing-desk/longform/dup-check.ts'
 import {
   citationPlainText,
-  enhanceCitationInlineDom,
   parseBlockCitationRef,
 } from '../modules/knowledge/ports/02/services/citationService.ts'
 import {
@@ -24,9 +22,6 @@ import {
   DEFAULT_EXPORT_OPTIONS,
   expandCitationQuotes,
 } from '../modules/knowledge/ports/02/components/writing-desk/longform/export-model.ts'
-
-const nodeRequire = createRequire(import.meta.url)
-const { JSDOM } = nodeRequire('jsdom') as { JSDOM: new (html: string) => { window: any } }
 
 function mockApp(): any {
   return {
@@ -80,7 +75,7 @@ test('新文档：脚注插入生成原生上标 [^n] 与文末来源条目，�
   assert.equal((ed.getValue().match(/\[\^1\]:/g) || []).length, 1)
 })
 
-test('新文档：自然引用挂同一编号并自动补来源，同源自然引用与脚注共用编号', () => {
+test('新文档：行内原文引用挂同一编号，原文链接不带 ! / 别名并自动补来源；与脚注共用编号', () => {
   const app = mockApp()
   const ed = mockEditor('先是脚注。')
   insertRefBlocksIntoEditor(app, ed, [BLOCK_A])
@@ -89,7 +84,10 @@ test('新文档：自然引用挂同一编号并自动补来源，同源自然�
   assert.equal(res!.n, 1)
   assert.equal(res!.marker, '[^1]')
   assert.equal(res!.added, 0)
-  assert.equal(res!.text, '（参见 [[源文#^hl-1|标题甲]]）[^1]')
+  assert.equal(res!.text, '[[源文#^hl-1]][^1]')
+  assert.ok(/!?\[\[([^\]|#]*)#\^([A-Za-z0-9_-]+)\]\]/.test('[[源文#^hl-1]]'), '能被「更好的嵌入」BLOCK_REF_RE 命中')
+  assert.ok(!res!.text.includes('![['), '不带 !，不会退化成块级 embed 卡片')
+  assert.ok(!res!.text.includes('|'), '不带别名，否则编辑器扩展匹配不到')
 
   const res2 = insertNaturalCitationAtEditor(app, ed, BLOCK_B)
   assert.ok(res2)
@@ -121,7 +119,7 @@ test('旧文档兼容：已有 ## 引用来源 的 [n] 文档继续用旧格式�
   assert.equal(res!.n, 2)
   assert.equal(res!.marker, '[2]')
   const text = ed.getValue()
-  assert.ok(text.includes('（参见 [[源文#^hl-1|标题甲]]）[2]'))
+  assert.ok(text.includes('[[源文#^hl-1]][2]'))
   assert.ok(text.includes('[2] 《源文》 › 第一章 › 小节 · [[源文#^hl-1|标题甲]]'))
   assert.ok(!text.includes('[^2]'), '旧文档不混入原生写法')
   assert.equal(parseCitationState(text).style, 'legacy')
@@ -137,7 +135,7 @@ test('计划引用批量落位：自然引用共享编号、补来源，正文�
   assert.equal(res.lines.length, 3)
   assert.equal(res.added, 2)
   assert.ok(res.content.includes('## 计划引用落位'))
-  assert.ok(res.content.includes('（参见 [[源文#^hl-1|标题甲]]）[^1]'))
+  assert.ok(res.content.includes('[[源文#^hl-1]][^1]'))
   assert.ok(res.content.includes('（参见 [[资料/某文|某文]]）[^2]'))
   assert.ok(res.content.includes('[^1]: 《源文》 › 第一章 › 小节 · [[源文#^hl-1|标题甲]]'))
   assert.ok(res.content.includes('[^2]: 《某文》 · [[资料/某文|某文]]'))
@@ -186,39 +184,31 @@ test('引用即内容：块引用解析与引文清洗（去 callout/标记、�
   assert.ok(long.endsWith('…'))
 })
 
-test('引用即内容：阅读视图自然引用与脚注来源直接显示原文摘录，普通链接保持原样', () => {
-  const dom = new JSDOM(`<!doctype html><html><body>
-    <p id="p1">学界普遍认为这一机制有效（参见 <a class="internal-link" data-href="源文#^hl-1">标题甲</a>）<sup>1</sup>。</p>
-    <section class="footnotes"><ol><li class="footnote-item"><p>《源文》 › 章节 · <a class="internal-link" data-href="源文#^hl-1">标题甲</a></p></li></ol></section>
-    <p id="p3">普通链接 <a class="internal-link" data-href="源文#^hl-1">标题甲</a></p>
-  </body></html>`)
-  const doc = dom.window.document
-  const pool = [{ id: 'hl-1', title: '标题甲', fileName: '源文.md', content: '这是被引用的真实正文内容，用来验证引用不是只显示链接。' }]
-  const changed = enhanceCitationInlineDom(doc.body, pool)
-  assert.equal(changed, 2)
-  const natural = doc.querySelector('#p1 a')
-  assert.ok(natural.textContent.includes('这是被引用的真实正文内容'))
-  assert.ok(natural.classList.contains('wb-cite-inline'))
-  assert.ok(natural.getAttribute('title').includes('真实正文内容'))
-  const quote = doc.querySelector('.wb-cite-footnote-quote')
-  assert.ok(quote && quote.textContent.includes('用来验证引用不是只显示链接'))
-  const plain = doc.querySelector('#p3 a')
-  assert.equal(plain.textContent, '标题甲')
-  assert.ok(!plain.classList.contains('wb-cite-inline'))
-})
-
-test('引用即内容：导出成稿把自然引用 / 脚注来源 / 原文嵌入展开成真实原文，不回写源稿', () => {
+test('引用即内容：导出成稿把行内原文引用展开成「原文[^n]」，不回写源稿', () => {
   const blocks: Record<string, any> = {
     'hl-1': { id: 'hl-1', title: '标题甲', fileName: '源文.md', content: '这是被引用的真实正文内容，用来验证引用不是只显示链接。' },
     'hl-2': { id: 'hl-2', title: '标题乙', fileName: '另一篇.md', content: '这是第二段被引用的正文内容。' },
   }
   const resolve = (id: string) => blocks[id] || null
-  const branch = '这一判断来自已有研究（参见 [[源文#^hl-1|标题甲]]）[^1]。\n\n[^1]: 《源文》 › 章节 · [[源文#^hl-1|标题甲]]\n\n另一处直接嵌入：![[另一篇#^hl-2|标题乙]]'
-  const out = compileManuscript([{ title: '第一章', body: branch }], DEFAULT_EXPORT_OPTIONS, '研究', resolve)
-  assert.ok(out.includes('（“这是被引用的真实正文内容，用来验证引用不是只显示链接。”，见《标题甲》）[^1]'))
-  assert.ok(out.includes('[^1]: 《源文》 › 章节 · 标题甲 · “这是被引用的真实正文内容，用来验证引用不是只显示链接。”'))
-  assert.ok(out.includes('（“这是第二段被引用的正文内容。”）'))
+  const inline = '这一判断来自已有研究[[源文#^hl-1]][^1]。\n\n[^1]: 《源文》 › 章节 · [[源文#^hl-1|标题甲]]'
+  const out = compileManuscript([{ title: '第一章', body: inline }], DEFAULT_EXPORT_OPTIONS, '研究', resolve)
+  assert.ok(out.includes('这一判断来自已有研究这是被引用的真实正文内容，用来验证引用不是只显示链接。[^1]。'), '原文直接接角标，不加参见/引号外壳')
+  assert.ok(out.includes('[^1]: 《源文》 › 章节 · 标题甲'))
+  assert.ok(!out.includes('“这是被引用'), '行内引用对应的文末来源不重复摘录')
   assert.ok(!out.includes('[[源文#^hl-1'), '导出时链接已展开，不残留块链接')
+
+  // 旧版自然引用外壳同样脱壳成原文 + 保留角标
+  const legacy = compileManuscript([{ title: '第一章', body: '一句（参见 [[源文#^hl-1|标题甲]]）[^1]。' }], DEFAULT_EXPORT_OPTIONS, '研究', resolve)
+  assert.ok(legacy.includes('一句这是被引用的真实正文内容，用来验证引用不是只显示链接。[^1]。'))
+
+  // 纯脚注式（正文只有上标，没有行内块链接）：来源条目补原文摘录
+  const footnoteOnly = compileManuscript([{ title: '第一章', body: '一句结论[^1]。\n\n[^1]: 《源文》 › 章节 · [[源文#^hl-1|标题甲]]' }], DEFAULT_EXPORT_OPTIONS, '研究', resolve)
+  assert.ok(footnoteOnly.includes('[^1]: 《源文》 › 章节 · 标题甲 · “这是被引用的真实正文内容，用来验证引用不是只显示链接。”'))
+
+  // 原文嵌入 ![[...]] 同样展开成原文（不变成「（引用：…）」）
+  const embedded = compileManuscript([{ title: '第一章', body: '另一处直接嵌入：![[另一篇#^hl-2|标题乙]]' }], DEFAULT_EXPORT_OPTIONS, '研究', resolve)
+  assert.ok(embedded.includes('另一处直接嵌入：这是第二段被引用的正文内容。'))
+
   // 不传解析器时保持旧导出行为（不展开原文）
   const plain = compileManuscript([{ title: '第一章', body: '一句（参见 [[源文#^hl-1|标题甲]]）[^1]。\n\n![[另一篇#^hl-2|标题乙]]' }], DEFAULT_EXPORT_OPTIONS, '研究')
   assert.ok(plain.includes('（参见 标题甲）[^1]'))

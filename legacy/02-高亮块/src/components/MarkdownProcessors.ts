@@ -13,7 +13,6 @@ import { showRelatedBlocksModal } from './showRelatedBlocksModal'
 import { addBlockToField } from './field-manor/io'
 import { guardAsync } from '../utils/asyncGuard'
 import { countCalloutWords } from '../utils/calloutWordCount'
-import { enhanceCitationInlineDom } from '../services/citationService'
 
 /** 内联字段 token：`[title:: 测试]` / `[note:: …]` 等（只删这些，不删 ^hl- 锚点） */
 const META_FIELD_TOKEN = /\[(?:id|title|theme|note|created|modified|copied|favorite|references|tags|lastCopied)::[^\]]*\]/gi
@@ -359,12 +358,9 @@ export function registerMarkdownProcessors(plugin: any) {
           }
         })
       }
-      // 引用即内容（2027-01-01）：自然引用与脚注来源中的块链接，在阅读视图直接展示源块原文摘录，
-      // 源稿里仍然只是一条链接（不复制原文、不增加重复检测风险）；普通块链接只挂完整内容 title。
-      try {
-        const pool = [...(plugin.blocks || []), ...(plugin.paragraphMarks || [])]
-        enhanceCitationInlineDom(element, pool)
-      } catch (_) { /* 预览增强失败不影响渲染 */ }
+      // 行内块引用（`[[源文#^块]]`）的阅读视图原文渲染统一由 01 模块「更好的嵌入」接管
+      // （changelog/ports/01/ui/block-ref-inline.ts → .vc-blockref 淡底色行内原文，不是块级卡片）；
+      // 这里不再重复改写链接文本，避免两套后处理器互相覆盖。
 
       } catch (e) {
         recordDiagnostic('error', '[MarkdownProcessors] post processor 渲染失败（已隔离）: ' + String(e))

@@ -713,6 +713,8 @@ function collectRefDecos(state: EditorState, plugin: VaultChangelog): DecoRange[
 			to: m.index + m[0].length,
 			deco: Decoration.replace({ widget: new BlockRefWidget(st, m[0], plugin) }),
 		});
+		const fm = /^\[\^\d+\]/.exec(text.slice(m.index + m[0].length));
+		if (fm) out.push({ from: m.index + m[0].length, to: m.index + m[0].length + fm[0].length, deco: Decoration.mark({ class: "vc-cite-sup" }) });
 	}
 	return out;
 }
@@ -822,7 +824,7 @@ function replaceRefsInReading(
 		targets.push({ node, src: node.getAttribute("src") ?? "" });
 	}
 	// 阅读视图里指向 #^ 的**普通链接**也渲染成内容（`@` 插入的就是这种写法）
-	for (const node of Array.from(rootEl.querySelectorAll("a.internal-link"))) {
+	for (const node of Array.from(rootEl.querySelectorAll("a.internal-link:not(.footnotes a, .footnote-item a, section[data-footnotes] a)"))) {
 		targets.push({
 			node,
 			src: node.getAttribute("data-href") ?? node.getAttribute("href") ?? "",

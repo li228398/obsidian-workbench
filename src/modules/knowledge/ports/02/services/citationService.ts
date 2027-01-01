@@ -191,26 +191,28 @@ export function upsertCitationMarkup(text: string, opts: CitationMarkupInput): s
   return out;
 }
 
-/** 生成自然内联引用（Obsidian 原生块链接）：源稿只存链接不复制原文；阅读视图与导出成稿会直接展开源块原文摘录。 */
+/**
+ * 生成行内原文引用（写进写作稿的形态）：
+ *   `[[源文#^块id]]`（**不带 `!`**、不带别名、不写「参见」外壳）
+ * 源稿只存这条短链接、不复制原文；编辑模式与阅读模式由「更好的嵌入」行内块引用
+ * （`block-ref-inline.ts`：`[[文件#^锚点]]`）直接渲染成源块原文——淡底色行内文字，
+ * 零边框零阴影，不像 Obsidian 原生 embed 那样撑成卡片/图片；角标 `[^n]` 紧随原文之后。
+ */
 export function buildNaturalCitation(block: {
   id?: string;
   title?: string;
   content?: string;
   filePath?: string;
   fileName?: string;
-}, opts?: { withSee?: boolean; label?: string }): string {
+}, _opts?: { withSee?: boolean; label?: string }): string {
   if (!block || !block.id) return "";
   const rawFile = String(block.filePath || block.fileName || "").split("/").pop() || "";
   const src = rawFile.replace(/\.md$/i, "");
   if (!src) return "";
   const token = String(block.id).replace(/^\^/, "");
-  const rawTitle = String(opts?.label || block.title || "").replace(/[\r\n]+/g, " ").trim();
-  const label = (rawTitle || String(block.content || "").replace(/\s+/g, " ").trim().slice(0, 18) || "高亮块")
-    .replace(/[\[\]|]/g, " ")
-    .trim()
-    .slice(0, 28);
-  const link = `[[${src}#^${token}|${label}]]`;
-  return opts?.withSee === false ? link : `（参见 ${link}）`;
+  // 不带 `!`：阅读后处理器失效时最坏退化成普通链接，不会变成块级 embed 撑破段落；
+  // 不带别名：让「更好的嵌入」编辑器扩展（BLOCK_REF_RE 不匹配 `|别名`）能命中并渲染原文。
+  return `[[${src}#^${token}]]`;
 }
 
 /** 解析块引用链接 / href：返回源文件名、块 id 与原始别名。 */
@@ -252,78 +254,9 @@ export function citationPlainText(block: any, maxLen = 160): string {
   return text;
 }
 
-export function citationSourceTitle(block: any): string {
-  const rawFile = String(block?.fileName || block?.filePath || "").split("/").pop() || "";
-  const src = rawFile.replace(/\.md$/i, "");
-  const title = String(block?.title || "").replace(/\s+/g, " ").trim();
-  return [src, title].filter(Boolean).join(" › ");
-}
-
-function textBeforeAnchor(a: any): string {
-  const parent = a?.parentElement;
-  if (!parent) return "";
-  let out = "";
-  let cur: any = a;
-  while (cur && cur !== parent && out.length < 24) {
-    let prev = cur.previousSibling;
-    while (prev && out.length < 24) {
-      out = String(prev.textContent || "") + out;
-      prev = prev.previousSibling;
-    }
-    cur = cur.parentNode;
-  }
-  return out.slice(-24);
-}
-
-/**
- * 阅读视图「引用即内容」增强（2027-01-01，豆包工作）：
- *   · 自然引用包裹（参见 [[源#^块|标题]]）→ 链接外观改成正文里的原文摘录（不写回源稿、不复制原文）；
- *   · 脚注来源条目里的块链接 → 在链接后补一段原文摘录（悬停 / 文末都有实际内容）；
- *   · 普通块链接仍只补完整内容 title，不改正文。
- * 返回被增强的链接数量，方便单测 / 诊断。
- */
-export function enhanceCitationInlineDom(root: any, pool: any[], opts?: { maxLen?: number }): number {
-  if (!root || typeof root.querySelectorAll !== "function") return 0
-  const maxLen = opts?.maxLen ?? 160
-  const doc = root.ownerDocument || (typeof document !== "undefined" ? document : null)
-  if (!doc) return 0
-  const list = [...pool || []]
-  const findById = (id: string) => list.find((b: any) => String(b?.id || "").replace(/^\^/, "") === id) || null
-  const anchors = Array.from(root.querySelectorAll('a.internal-link[data-href*="#^"], a.internal-link[href*="#^"]')) as any[]
-  let count = 0
-  for (const a of anchors) {
-    try {
-      if (a.dataset && a.dataset.wbCiteDone === "1") continue
-      const href = String(a.getAttribute("data-href") || a.getAttribute("href") || "")
-      const parsed = parseBlockCitationRef(href)
-      if (!parsed) continue
-      const hit = findById(parsed.blockId)
-      if (!hit) continue
-      const full = citationPlainText(hit, 600)
-      if (full) a.setAttribute("title", full)
-      const excerpt = citationPlainText(hit, maxLen)
-      if (!excerpt) continue
-      const before = textBeforeAnchor(a)
-      const inSee = /[（(]\s*参见\s*$/.test(before)
-      const inFootnote = !!(a.closest && a.closest(".footnotes, .footnote-item, section[data-footnotes], [data-footnote-id], .mod-footnote"))
-      if (inFootnote) {
-        const quote = doc.createElement("span")
-        quote.className = "wb-cite-footnote-quote"
-        quote.textContent = `“${excerpt}”`
-        if (a.insertAdjacentElement) a.insertAdjacentElement("afterend", quote)
-        else if (a.parentElement) a.parentElement.appendChild(quote)
-        if (a.classList) a.classList.add("wb-cite-source-link")
-        count += 1
-      } else if (inSee) {
-        a.textContent = `“${excerpt}”`
-        if (a.classList) a.classList.add("wb-cite-inline")
-        count += 1
-      }
-      if (a.dataset) a.dataset.wbCiteDone = "1"
-    } catch (_) { /* 单个链接增强失败不影响整段渲染 */ }
-  }
-  return count
-}
+// 阅读视图与编辑模式的行内块引用渲染统一交给 01 模块「更好的嵌入」：
+//   `src/modules/changelog/ports/01/ui/block-ref-inline.ts`
+//   （`[[文件#^锚点]]` 不带 `!` → `.vc-blockref` 淡底色行内原文，零边框零阴影；不在这里重复实现）
 
 // ---- 引用后分流档位（纯函数，视图只做呈现）----
 export type CitationDisposition = "keep" | "essence" | "writing" | "reverse" | "archive";
