@@ -10,6 +10,7 @@ import {
 interface OrganizeRulesPanelProps {
   config: OrganizeDeskConfig
   busy?: boolean
+  error?: string
   onSave: (next: OrganizeDeskConfig) => void | Promise<void>
   onCancel: () => void
 }
@@ -19,7 +20,7 @@ interface OrganizeRulesPanelProps {
  * 默认值贴合真实库（A永久笔记 / D待审查中转 / 合集「原文件」分段 / A 区带号新增目录续号），
  * 同时把根目录、合集标记、阻断区与命名模板开放为可修改项，方便迁移到其它库。
  */
-export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeRulesPanelProps) {
+export function OrganizeRulesPanel({ config, busy, error, onSave, onCancel }: OrganizeRulesPanelProps) {
   const [aRoot, setARoot] = useState(config.aRoot)
   const [dRoot, setDRoot] = useState(config.dRoot)
   const [correctionFile, setCorrectionFile] = useState(config.correctionFile)
@@ -27,6 +28,7 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
   const [collectionMarker, setCollectionMarker] = useState(config.collectionMarker)
   const [autoNumberNewFolders, setAutoNumberNewFolders] = useState(config.autoNumberNewFolders)
   const [filenameTemplate, setFilenameTemplate] = useState(config.filenameTemplate)
+  const [maxNameLength, setMaxNameLength] = useState(String(config.maxFilenameLength))
   const [blockedText, setBlockedText] = useState(config.blockedZones.join('\n'))
 
   useEffect(() => {
@@ -37,6 +39,7 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
     setCollectionMarker(config.collectionMarker)
     setAutoNumberNewFolders(config.autoNumberNewFolders)
     setFilenameTemplate(config.filenameTemplate)
+    setMaxNameLength(String(config.maxFilenameLength))
     setBlockedText(config.blockedZones.join('\n'))
   }, [config])
 
@@ -49,8 +52,15 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
     collectionMarker,
     autoNumberNewFolders,
     filenameTemplate,
+    maxFilenameLength: Number(maxNameLength) || DEFAULT_ORGANIZE_CONFIG.maxFilenameLength,
     blockedZones: parseBlockedZonesInput(blockedText),
-  }), [aRoot, autoNumberNewFolders, blockedText, collectionMarker, config, correctionFile, dRoot, filenameTemplate, parseCollections])
+  }), [aRoot, autoNumberNewFolders, blockedText, collectionMarker, config, correctionFile, dRoot, filenameTemplate, maxNameLength, parseCollections])
+
+  const saved = useMemo(() => normalizeOrganizeConfig(config), [config])
+  const dirty = useMemo(
+    () => JSON.stringify(preview) !== JSON.stringify(saved),
+    [preview, saved],
+  )
 
   const reset = () => {
     const d = DEFAULT_ORGANIZE_CONFIG
@@ -61,6 +71,7 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
     setCollectionMarker(d.collectionMarker)
     setAutoNumberNewFolders(d.autoNumberNewFolders)
     setFilenameTemplate(d.filenameTemplate)
+    setMaxNameLength(String(d.maxFilenameLength))
     setBlockedText(d.blockedZones.join('\n'))
   }
 
@@ -71,8 +82,15 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
           <UiIcon name="settings" size={14} />
           <span>整理规则</span>
         </div>
-        <div className="wb-od-rules-note">留空自动回落默认；保存后重扫分类与条目</div>
+        <div className="wb-od-rules-note">{dirty ? '有未保存改动 · 保存后重扫分类与条目' : '留空自动回落默认'}</div>
       </div>
+
+      {error && (
+        <div className="wb-wd-org-error">
+          <UiIcon name="alert-triangle" size={14} />
+          <span>保存规则失败：{error}</span>
+        </div>
+      )}
 
       <div className="wb-od-rules-grid">
         <label className="wb-od-rules-field">
@@ -132,6 +150,20 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
             title="可用 {number} 与 {title}；无编号目录会自动省略 {number}"
           />
         </label>
+        <label className="wb-od-rules-field">
+          <span className="wb-od-rules-label">文件名最大长度（20–120）</span>
+          <input
+            className="wb-od-rules-input"
+            type="number"
+            min={20}
+            max={120}
+            value={maxNameLength}
+            onChange={(e) => setMaxNameLength(e.target.value)}
+            placeholder={String(DEFAULT_ORGANIZE_CONFIG.maxFilenameLength)}
+            aria-label="文件名最大长度"
+            title="超出会截断标题；允许范围 20–120，默认 80"
+          />
+        </label>
         <div className="wb-od-rules-checks">
           <label className="wb-od-rules-check">
             <input
@@ -159,7 +191,7 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
           value={blockedText}
           onChange={(e) => setBlockedText(e.target.value)}
           rows={4}
-          placeholder="待人工判定&#10;架空创作（不进A）&#10;AI生成文档"
+          placeholder={'待人工判定\n架空创作（不进A）\nAI生成文档'}
           aria-label="阻断目录或标记"
         />
       </label>
@@ -175,9 +207,9 @@ export function OrganizeRulesPanel({ config, busy, onSave, onCancel }: OrganizeR
             type="button"
             className="wb-wd-btn wb-wd-btn--primary"
             onClick={() => void onSave(preview)}
-            disabled={busy}
+            disabled={busy || !dirty}
           >
-            {busy ? '保存中…' : '保存并重扫'}
+            {busy ? '保存中…' : dirty ? '保存并重扫' : '已保存'}
           </button>
         </div>
       </div>

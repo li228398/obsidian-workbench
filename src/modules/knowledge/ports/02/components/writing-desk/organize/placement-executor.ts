@@ -101,14 +101,22 @@ export interface ApplyPlacementResult {
 
 /**
  * 执行一批已确认的落位移动（不写日志；调用方负责保存 record 与日志裁剪）。
+ * opts.onProgress 在每条落位尝试后回调（done/total），便于大量条目时显示进度。
  */
 export async function applyPlacementMoves(
   app: App,
   pluginLike: any,
   config: OrganizeDeskConfig,
   moves: PlacementMove[],
+  opts?: { onProgress?: (done: number, total: number) => void },
 ): Promise<ApplyPlacementResult> {
   const errors: string[] = []
+  const total = moves.length
+  let processed = 0
+  const report = () => {
+    try { opts?.onProgress?.(Math.min(processed, total), total) } catch { /* 进度回调失败不影响落位 */ }
+  }
+  report()
   const recordId = `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   const succeeded: PlacementMoveRecord[] = []
   const backups: PlacementBackupRecord[] = []
@@ -184,12 +192,14 @@ export async function applyPlacementMoves(
       await removeBackupFile(app, p.backupKey)
       cleanedBackups.push(p.backupKey)
     }
+    try { opts?.onProgress?.(total, total) } catch { /* ignore */ }
     return { record: null, errors, cleanedBackups }
   }
 
   for (const prep of preps) {
     const successes: PrepTask[] = []
     for (const task of prep.tasks) {
+      processed += 1
       try {
         await ensureFolder(app, dirOf(task.mv.to))
         if (app.vault.getAbstractFileByPath(task.mv.to)) {
@@ -200,6 +210,8 @@ export async function applyPlacementMoves(
         successes.push(task)
       } catch (err) {
         errors.push(`${task.mv.id}：${errText(err)}`)
+      } finally {
+        report()
       }
     }
     if (successes.length === 0) {
@@ -250,6 +262,7 @@ export async function applyPlacementMoves(
 
   for (const mv of moves) {
     if (mv.kind !== 'file') continue
+    processed += 1
     try {
       const af = app.vault.getAbstractFileByPath(mv.from)
       if (!af || isFolderLike(af)) {
@@ -265,9 +278,12 @@ export async function applyPlacementMoves(
       succeeded.push({ from: mv.from, to: mv.to, kind: 'file' })
     } catch (err) {
       errors.push(`${mv.from}：${errText(err)}`)
+    } finally {
+      report()
     }
   }
 
+  try { opts?.onProgress?.(total, total) } catch { /* ignore */ }
   const record: PlacementRecord | null = succeeded.length > 0
     ? { id: recordId, at: new Date().toISOString(), moves: succeeded, backups }
     : null

@@ -9,6 +9,9 @@ interface ClassificationPanelProps {
   app: App
   config: OrganizeDeskConfig
   onOpenNote?: (path: string, line?: number) => void
+  /** 从 D→A 落位页「看分类树」跳转时定位到的相对路径（A 根下） */
+  focusRel?: string
+  focusSeq?: number
 }
 
 function countFiles(node: ClassificationFolderNode): number {
@@ -40,15 +43,17 @@ function groupCorrections(list: ClassificationCorrection[]): CorrectionGroup[] {
  * 整理台 · 分类参考：只读查看 A 区长期分类结构、编号冲突与修正记录。
  * 不写任何文件；分类树只做浏览与定位。
  */
-export function ClassificationPanel({ app, config, onOpenNote }: ClassificationPanelProps) {
+export function ClassificationPanel({ app, config, onOpenNote, focusRel, focusSeq }: ClassificationPanelProps) {
   const [ref, setRef] = useState<ClassificationReference | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const [focusFlash, setFocusFlash] = useState('')
   const mounted = useRef(true)
   const loadedRoot = useRef('')
   const loadingRef = useRef(false)
+  const treeRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     if (loadingRef.current) return
@@ -83,6 +88,52 @@ export function ClassificationPanel({ app, config, onOpenNote }: ClassificationP
     return () => { mounted.current = false }
   }, [load])
 
+  // 从 D→A 落位页跳转：清空筛选、展开祖先路径、滚动定位并短暂高亮
+  useEffect(() => {
+    if (!focusRel || !ref) return
+    const clean = focusRel.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+    if (!clean || !ref.folderPaths.includes(clean)) return
+    setQuery('')
+    const parts = clean.split('/')
+    const toOpen = new Set<string>()
+    for (let i = 1; i <= parts.length; i++) toOpen.add(parts.slice(0, i).join('/'))
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      let changed = false
+      for (const p of toOpen) {
+        if (!next.has(p)) { next.add(p); changed = true }
+      }
+      return changed ? next : prev
+    })
+    setFocusFlash(clean)
+    const timer = window.setTimeout(() => setFocusFlash(''), 2600)
+    return () => window.clearTimeout(timer)
+  }, [focusRel, focusSeq, ref])
+
+  useEffect(() => {
+    if (!focusFlash) return
+    const timer = window.setTimeout(() => {
+      const rows = treeRef.current?.querySelectorAll<HTMLElement>('.wb-od-cls-row')
+      if (!rows) return
+      for (const row of rows) {
+        if (row.dataset.clsRel === focusFlash) {
+          try { row.scrollIntoView({ block: 'center' }) } catch { /* 非浏览器环境忽略 */ }
+          break
+        }
+      }
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [focusFlash, expanded, focusSeq])
+
+  const expandAll = useCallback(() => {
+    if (!ref) return
+    setExpanded(new Set(ref.folderPaths))
+  }, [ref])
+
+  const collapseAll = useCallback(() => {
+    setExpanded(new Set())
+  }, [])
+
   const q = query.trim().toLowerCase()
 
   const nodeMatches = useCallback((node: ClassificationFolderNode): boolean => {
@@ -116,6 +167,8 @@ export function ClassificationPanel({ app, config, onOpenNote }: ClassificationP
           className="wb-od-cls-row"
           data-open={open ? '1' : '0'}
           data-depth={Math.min(3, depth)}
+          data-cls-rel={node.relPath}
+          data-focus={focusFlash === node.relPath ? '1' : '0'}
           onClick={() => hasKids && toggle(node.relPath)}
           aria-expanded={hasKids ? open : undefined}
           title={node.relPath}
@@ -153,7 +206,7 @@ export function ClassificationPanel({ app, config, onOpenNote }: ClassificationP
         )}
       </div>
     )
-  }, [expanded, nodeMatches, onOpenNote, q, ref?.root, toggle])
+  }, [expanded, focusFlash, nodeMatches, onOpenNote, q, ref?.root, toggle])
 
   const rootChildren = useMemo(
     () => (ref ? ref.tree.children.filter((c) => nodeMatches(c)) : []),
@@ -214,21 +267,43 @@ export function ClassificationPanel({ app, config, onOpenNote }: ClassificationP
                 <span>长期分类树</span>
                 <span className="wb-od-card-count">{ref.folderCount + 1} 个节点</span>
               </div>
-              <div className="wb-od-search">
-                <UiIcon name="search" size={13} />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="筛选分类或笔记…"
-                  aria-label="筛选分类或笔记"
-                />
+              <div className="wb-od-card-tools">
+                <button
+                  type="button"
+                  className="wb-wd-iconbtn"
+                  onClick={expandAll}
+                  disabled={loading}
+                  title="展开全部分类"
+                  aria-label="展开全部分类"
+                >
+                  <UiIcon name="chevron-down" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="wb-wd-iconbtn"
+                  onClick={collapseAll}
+                  disabled={loading}
+                  title="折叠全部分类（保留顶层分类）"
+                  aria-label="折叠全部分类"
+                >
+                  <UiIcon name="chevron-up" size={14} />
+                </button>
+                <div className="wb-od-search">
+                  <UiIcon name="search" size={13} />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="筛选分类或笔记…"
+                    aria-label="筛选分类或笔记"
+                  />
+                </div>
               </div>
             </div>
             {rootChildren.length === 0 ? (
               <div className="wb-od-cls-hint">{q ? `没有匹配「${query.trim()}」的分类或笔记。` : 'A 区暂时没有子分类。'}</div>
             ) : (
-              <div className="wb-od-cls-tree" role="tree" aria-label="A 区长期分类树">
+              <div ref={treeRef} className="wb-od-cls-tree" role="tree" aria-label="A 区长期分类树">
                 {rootChildren.map((c) => renderNode(c, 1))}
               </div>
             )}

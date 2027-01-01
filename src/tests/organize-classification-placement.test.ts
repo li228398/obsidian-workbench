@@ -712,9 +712,17 @@ test('executor: 合集全部抽取后删除源、写快照；撤销恢复合集�
   const plugin = { manifest: { dir: '.obsidian/plugins/obsidian-workbench' } }
   const items = execItems(ref)
   const moves = buildMovePlan(items, [items[0].id, items[1].id])
-  const res = await applyPlacementMoves(mem.app, plugin, DEFAULT_ORGANIZE_CONFIG, moves)
+  const progress: number[] = []
+  const res = await applyPlacementMoves(mem.app, plugin, DEFAULT_ORGANIZE_CONFIG, moves, {
+    onProgress: (done, total) => {
+      assert.equal(total, 2)
+      progress.push(done)
+    },
+  })
   assert.equal(res.errors.length, 0)
   assert.ok(res.record)
+  assert.equal(progress[0], 0)
+  assert.equal(progress[progress.length - 1], 2)
   assert.equal(res.record!.moves.length, 2)
   assert.equal(res.record!.backups!.length, 1)
   assert.equal(res.record!.backups![0]!.deletedSource, true)

@@ -178,6 +178,7 @@ export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeP
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'reorg' | 'content'>('reorg')
   const [zoneFilter, setZoneFilter] = useState<ZoneKey | null>(null)
+  const [eventQuery, setEventQuery] = useState('')
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -266,12 +267,17 @@ export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeP
   const visibleEvents = useMemo(() => {
     if (!selectedBatch) return []
     const kinds = activeTab === 'reorg' ? REORG_KINDS : CONTENT_KINDS
+    const tokens = eventQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return selectedBatch.events.filter((e) => {
       if (!kinds.includes(e.kind)) return false
       if (zoneFilter && e.toZone !== zoneFilter && e.fromZone !== zoneFilter) return false
+      if (tokens.length > 0) {
+        const hay = `${e.title} ${e.note || ''} ${e.from.join(' ')} ${e.to.join(' ')}`.toLowerCase()
+        if (!tokens.every((t) => hay.includes(t))) return false
+      }
       return true
     })
-  }, [selectedBatch, activeTab, zoneFilter])
+  }, [activeTab, eventQuery, selectedBatch, zoneFilter])
 
   const tabCounts = useMemo(() => {
     const events = selectedBatch?.events ?? []
@@ -520,15 +526,28 @@ export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeP
                   <span className="wb-wd-org-tab-count">{tabCounts.content}</span>
                 </button>
                 <span className="wb-wd-org-tab-time">{fmtTime(selectedBatch.at)} 的快照</span>
+                <div className="wb-od-search wb-wd-org-evtsearch">
+                  <UiIcon name="search" size={13} />
+                  <input
+                    type="search"
+                    value={eventQuery}
+                    onChange={(e) => setEventQuery(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setEventQuery('') }}
+                    placeholder="筛选事件…"
+                    aria-label="筛选整理事件"
+                  />
+                </div>
               </div>
 
               {visibleEvents.length === 0 ? (
                 <div className="wb-wd-org-hint">
                   <UiIcon name="check-circle-2" size={14} />
                   <span>
-                    {zoneFilter
-                      ? `${ORGANIZE_ROOTS.find((r) => r.zone === zoneFilter)?.label} 在这一批里没有${activeTab === 'reorg' ? '重组' : '内容变动'}记录`
-                      : `这一批里没有${activeTab === 'reorg' ? '重组记录' : '内容变动'}`}
+                    {eventQuery.trim()
+                      ? `没有匹配「${eventQuery.trim()}」的${activeTab === 'reorg' ? '重组' : '内容变动'}记录`
+                      : zoneFilter
+                        ? `${ORGANIZE_ROOTS.find((r) => r.zone === zoneFilter)?.label} 在这一批里没有${activeTab === 'reorg' ? '重组' : '内容变动'}记录`
+                        : `这一批里没有${activeTab === 'reorg' ? '重组记录' : '内容变动'}`}
                   </span>
                 </div>
               ) : (

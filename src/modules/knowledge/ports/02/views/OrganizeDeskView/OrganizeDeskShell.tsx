@@ -13,6 +13,20 @@ import { DEFAULT_ORGANIZE_CONFIG, type OrganizeDeskConfig } from '../../componen
 import { InboxPanel } from './InboxPanel'
 import { RecentBlocksPanel } from './RecentBlocksPanel'
 
+type DeskTab = 'records' | 'classify' | 'place'
+
+const DESK_TAB_KEY = 'wb:ui:organize-desk:tab'
+
+function readStoredDeskTab(): DeskTab {
+  try {
+    const v = window.localStorage.getItem(DESK_TAB_KEY)
+    if (v === 'records' || v === 'classify' || v === 'place') return v
+  } catch {
+    /* 储值不可用不影响默认页签 */
+  }
+  return 'records'
+}
+
 interface OrganizeDeskShellProps {
   app: IHighlightBlocksPlugin['app']
   plugin: IHighlightBlocksPlugin
@@ -31,10 +45,13 @@ export function OrganizeDeskShell({
   isMobile,
 }: OrganizeDeskShellProps) {
   const [surface, setSurface] = useState<'main' | 'rail'>('main')
-  const [deskTab, setDeskTab] = useState<'records' | 'classify' | 'place'>('records')
+  const [deskTab, setDeskTab] = useState<DeskTab>(() => readStoredDeskTab())
+  const [visitedTabs, setVisitedTabs] = useState<Set<DeskTab>>(() => new Set<DeskTab>([readStoredDeskTab()]))
+  const [classifyFocus, setClassifyFocus] = useState<{ rel: string; seq: number } | null>(null)
   const [showThemeManagement, setShowThemeManagement] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const [rulesBusy, setRulesBusy] = useState(false)
+  const [rulesError, setRulesError] = useState('')
   const [organizeConfig, setOrganizeConfig] = useState<OrganizeDeskConfig>(() => ({
     ...DEFAULT_ORGANIZE_CONFIG,
     blockedZones: [...DEFAULT_ORGANIZE_CONFIG.blockedZones],
@@ -48,13 +65,27 @@ export function OrganizeDeskShell({
     return () => { alive = false }
   }, [plugin])
 
+  const selectTab = useCallback((tab: DeskTab) => {
+    setDeskTab(tab)
+    setVisitedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)))
+    try { window.localStorage.setItem(DESK_TAB_KEY, tab) } catch { /* 储值不可用不影响切换 */ }
+  }, [])
+
+  const inspectCategory = useCallback((rel: string) => {
+    setClassifyFocus({ rel, seq: Date.now() })
+    selectTab('classify')
+  }, [selectTab])
+
   const saveRules = useCallback(async (next: OrganizeDeskConfig) => {
     setRulesBusy(true)
+    setRulesError('')
     try {
       const saved = await saveOrganizeConfig(plugin as any, next)
       setOrganizeConfig(saved)
       setRulesOpen(false)
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      setRulesError(msg)
       console.warn('[organize-desk] 保存整理规则失败', err)
     } finally {
       setRulesBusy(false)
@@ -217,10 +248,12 @@ export function OrganizeDeskShell({
           <button
             type="button"
             role="tab"
+            id="wb-od-tab-records"
+            aria-controls="wb-od-pane-records"
             className="wb-od-worktab"
             aria-selected={deskTab === 'records'}
             data-on={deskTab === 'records' ? '1' : '0'}
-            onClick={() => setDeskTab('records')}
+            onClick={() => selectTab('records')}
           >
             <UiIcon name="layers" size={14} />
             <span>整理记录</span>
@@ -228,10 +261,12 @@ export function OrganizeDeskShell({
           <button
             type="button"
             role="tab"
+            id="wb-od-tab-classify"
+            aria-controls="wb-od-pane-classify"
             className="wb-od-worktab"
             aria-selected={deskTab === 'classify'}
             data-on={deskTab === 'classify' ? '1' : '0'}
-            onClick={() => setDeskTab('classify')}
+            onClick={() => selectTab('classify')}
           >
             <UiIcon name="folder" size={14} />
             <span>分类参考</span>
@@ -239,10 +274,12 @@ export function OrganizeDeskShell({
           <button
             type="button"
             role="tab"
+            id="wb-od-tab-place"
+            aria-controls="wb-od-pane-place"
             className="wb-od-worktab"
             aria-selected={deskTab === 'place'}
             data-on={deskTab === 'place' ? '1' : '0'}
-            onClick={() => setDeskTab('place')}
+            onClick={() => selectTab('place')}
           >
             <UiIcon name="file-text" size={14} />
             <span>D→A 落位</span>
@@ -252,7 +289,10 @@ export function OrganizeDeskShell({
             className="wb-od-worktab wb-od-rulesbtn"
             data-on={rulesOpen ? '1' : '0'}
             aria-expanded={rulesOpen}
-            onClick={() => setRulesOpen((v) => !v)}
+            onClick={() => {
+              setRulesError('')
+              setRulesOpen((v) => !v)
+            }}
             title="调整 A/D 根目录、合集标记、阻断区与命名模板"
           >
             <UiIcon name="settings" size={14} />
@@ -263,27 +303,68 @@ export function OrganizeDeskShell({
           <OrganizeRulesPanel
             config={organizeConfig}
             busy={rulesBusy}
+            error={rulesError}
             onSave={saveRules}
-            onCancel={() => setRulesOpen(false)}
+            onCancel={() => { setRulesError(''); setRulesOpen(false) }}
           />
         )}
-        {deskTab === 'records' && (
-          <>
-            <div className="wb-od-top">
-              <InboxPanel app={app} plugin={plugin} />
-              <RecentBlocksPanel plugin={plugin} />
-            </div>
-            <OrganizeMode
+        <div
+          className="wb-od-pane"
+          id="wb-od-pane-records"
+          role="tabpanel"
+          aria-labelledby="wb-od-tab-records"
+          data-active={deskTab === 'records' ? '1' : '0'}
+        >
+          {visitedTabs.has('records') && (
+            <>
+              <div className="wb-od-top">
+                <InboxPanel app={app} plugin={plugin} />
+                <RecentBlocksPanel plugin={plugin} />
+              </div>
+              <OrganizeMode
+                app={app}
+                plugin={plugin}
+                surface={surface}
+                onOpenMain={openInMain}
+                onOpenNote={openNote}
+              />
+            </>
+          )}
+        </div>
+        <div
+          className="wb-od-pane"
+          id="wb-od-pane-classify"
+          role="tabpanel"
+          aria-labelledby="wb-od-tab-classify"
+          data-active={deskTab === 'classify' ? '1' : '0'}
+        >
+          {visitedTabs.has('classify') && (
+            <ClassificationPanel
+              app={app}
+              config={organizeConfig}
+              onOpenNote={openNote}
+              focusRel={classifyFocus?.rel}
+              focusSeq={classifyFocus?.seq}
+            />
+          )}
+        </div>
+        <div
+          className="wb-od-pane"
+          id="wb-od-pane-place"
+          role="tabpanel"
+          aria-labelledby="wb-od-tab-place"
+          data-active={deskTab === 'place' ? '1' : '0'}
+        >
+          {visitedTabs.has('place') && (
+            <PlacementPanel
               app={app}
               plugin={plugin}
-              surface={surface}
-              onOpenMain={openInMain}
+              config={organizeConfig}
               onOpenNote={openNote}
+              onInspectCategory={inspectCategory}
             />
-          </>
-        )}
-        {deskTab === 'classify' && <ClassificationPanel app={app} config={organizeConfig} onOpenNote={openNote} />}
-        {deskTab === 'place' && <PlacementPanel app={app} plugin={plugin} config={organizeConfig} onOpenNote={openNote} />}
+          )}
+        </div>
       </div>
       {showThemeManagement && (
         <ThemeManagementPanel
