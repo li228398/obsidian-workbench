@@ -101,6 +101,12 @@ body {
   --wb-c-accent-deep: #4F7490;
   --wb-c-accent-wash: #7FA0BB;
   --wb-c-ice: #6FA8A0;
+  /* 引用语义色（2027-01-01）：行内原文引用用青碧色 + 下划线 + 引用图标，和 Obsidian 原生链接区分 */
+  --wb-c-cite: var(--wb-c-ice);
+  --wb-c-cite-text: color-mix(in srgb, var(--wb-c-ice) 74%, var(--text-normal));
+  --wb-c-cite-line: color-mix(in srgb, var(--wb-c-ice) 82%, var(--text-normal));
+  --wb-c-cite-wash: color-mix(in srgb, var(--wb-c-ice) 10%, transparent);
+  --wb-c-cite-wash-hover: color-mix(in srgb, var(--wb-c-ice) 18%, transparent);
   --wb-c-flame: #C2603A;
   --wb-c-flower: #C77E93;
   --wb-c-danger: #b4534b;

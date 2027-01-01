@@ -56,6 +56,8 @@
   --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
   --p01-vc-font-ui: var(--wb-f-sans);
+  /* 行内引用前的小引用图标（lucide text-quote，12×12 视口，随引用色走 mask） */
+  --p01-vc-cite-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M17 6H3'/><path d='M21 12H8'/><path d='M21 18H8'/><path d='M3 12v6'/></svg>");
 }
 /* ===== 跨文档重复（灰蓝 + 虚线）=====
    与「文档内重复」的区分是**双编码**：形状 = 关系（实线=文档内 / 虚线=跨文档 / 点线=收藏），
@@ -304,7 +306,7 @@
 	display: inline;
 	padding: 0 2px;
 	border-radius: var(--p01-vc-radius-xs);
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.07);
+	background-color: var(--wb-c-cite-wash, hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.07));
 	/* 跨行时每行都完整绘制底色，而不是在断口处断开 */
 	-webkit-box-decoration-break: clone;
 	box-decoration-break: clone;
@@ -312,13 +314,41 @@
 	transition: background-color 150ms ease;
 }
 .vc-blockref:hover {
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.16);
+	background-color: var(--wb-c-cite-wash-hover, hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.16));
+}
+/* 行内原文引用本体（2027-01-01）：青碧彩色 + 下划线 + 引用图标，一眼区别于 Obsidian 原生链接；
+   仍保持行内文字形态，零边框、零阴影、不做成卡片。 */
+.vc-blockref-body {
+	color: var(--wb-c-cite-text, var(--text-normal));
+	text-decoration-line: underline;
+	text-decoration-color: var(--wb-c-cite-line, var(--interactive-accent));
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	text-decoration-skip-ink: auto;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+.vc-blockref-body::before {
+	content: "";
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	margin-right: 2px;
+	vertical-align: -0.12em;
+	background-color: var(--wb-c-cite, var(--interactive-accent));
+	-webkit-mask: var(--p01-vc-cite-icon) center / contain no-repeat;
+	mask: var(--p01-vc-cite-icon) center / contain no-repeat;
+	user-select: none;
+}
+.vc-blockref:hover .vc-blockref-body {
+	text-decoration-thickness: 2px;
+	text-decoration-color: var(--wb-c-cite, var(--interactive-accent));
 }
 /* 行内引用后的脚注角标 `[^n]`：编辑模式也显示成上标，与阅读视图的原生脚注上标一致 */
 .cm-editor .vc-cite-sup {
 	vertical-align: super;
 	font-size: 0.72em;
-	color: var(--text-muted);
+	color: var(--wb-c-cite-text, var(--text-muted));
 	user-select: none;
 }
 .vc-blockref--reading .vc-blockref-body > :first-child {
@@ -366,8 +396,8 @@
 	border-radius: var(--p01-vc-radius-xs);
 	font-size: var(--p01-vc-fs-2xs);
 	line-height: 1.5;
-	color: var(--text-accent);
-	background: color-mix(in srgb, var(--text-accent) 14%, transparent);
+	color: var(--wb-c-cite-text, var(--text-accent));
+	background: var(--wb-c-cite-wash-hover, color-mix(in srgb, var(--text-accent) 14%, transparent));
 	user-select: none;
 }
 /* 引用块里的「就地编辑」小按钮（默认半透明，悬停/聚焦才明显，避免抢正文注意力） */
@@ -1418,12 +1448,12 @@
    2) 块身份由「淡底色 + 左侧同步条」承担（与基准块的 .vc-syncbase-line 同一套语言，仍不加外框、不做卡片）；
    3) 虚线/下划线只做弱提示：调亮一点、给下划线留 offset，不与文字争位。 */
 .vc-blockref {
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12);
-	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--interactive-accent) 55%, transparent);
-	padding-left: 4px;
+	background-color: var(--wb-c-cite-wash, hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12));
+	box-shadow: none;
+	padding: 0 2px;
 }
 .vc-blockref:hover {
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.24);
+	background-color: var(--wb-c-cite-wash-hover, hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.24));
 }
 /* 块内链接：下划线离字远一点，不再贴着汉字底部 */
 .vc-blockref a,
@@ -1446,7 +1476,7 @@
 /* 「同步」小标签：重一点、实一点，读者一眼知道这是镜像内容而不是原文 */
 .vc-blockref-sync {
 	font-weight: 500;
-	background: color-mix(in srgb, var(--text-accent) 22%, transparent);
+	background: var(--wb-c-cite-wash-hover, color-mix(in srgb, var(--text-accent) 22%, transparent));
 }
 .vc-obd-topcard .vc-obd-head {
   background: transparent;

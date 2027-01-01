@@ -128,6 +128,13 @@ test("接线：高亮块更多菜单/编辑器右键/文档弹窗/大河田野/�
   assert.ok(blockRef.includes("BlockRefWidget"), "更好的嵌入：编辑模式把块链接行内渲染成原文");
   assert.ok(blockRef.includes('class: "vc-cite-sup"'), "块引用后紧跟的 [^n] 角标压成上标样式");
   assert.ok(blockRef.includes(":not(.footnotes a"), "文末脚注来源保持可点击出处链接，不重复展开原文");
+  const tokens = read("src", "core", "tokens", "tokens.css");
+  assert.ok(tokens.includes("--wb-c-cite:"), "引用色进语义令牌，随亮暗主题派生");
+  assert.ok(tokens.includes("--wb-c-cite-line:"), "引用下划线用语义令牌");
+  const refCss = read("src", "modules", "changelog", "ports", "01", "sync-refs-view.css");
+  assert.ok(refCss.includes(".vc-blockref-body::before"), "行内引用前挂引用图标，与原生链接区分");
+  assert.ok(refCss.includes("text-decoration-line: underline"), "行内引用带彩色下划线");
+  assert.ok(refCss.includes("--p01-vc-cite-icon"), "引用图标走 SVG mask，跟随引用色");
 
   const index = read("src", "modules", "knowledge", "index.ts");
   assert.ok(index.includes("workbench-citation-manager"));
