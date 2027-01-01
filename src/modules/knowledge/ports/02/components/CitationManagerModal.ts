@@ -11,6 +11,7 @@ import {
   stripCitationMarkup,
 } from "../services/citationService";
 import { findParagraphAtLine } from "../services/paragraphMarks";
+import { insertNaturalCitationAtEditor } from "./writing-desk/insertRef";
 import type {
   CitationManagerOpenOptions,
   CitationSaveInput,
@@ -39,6 +40,8 @@ type EditorLike = {
   replaceSelection?: (text: string) => void;
   replaceRange?: (text: string, from: { line: number; ch: number }, to?: { line: number; ch: number }) => void;
   getLine?: (n: number) => string;
+  getValue?: () => string;
+  lastLine?: () => number;
 };
 
 function todayStr(): string {
@@ -444,6 +447,15 @@ export class CitationManagerModal extends Modal {
     const cite = buildNaturalCitation(block);
     if (!cite) {
       new Notice("缺少文档或块锚点，无法生成自然引用");
+      return;
+    }
+    // 统一引用体系：自然引用挂同一套角标编号，文末自动补 / 复用来源条目
+    const citationRes = this.editor && typeof this.editor.getValue === "function"
+      ? insertNaturalCitationAtEditor(this.plugin.app, this.editor, block)
+      : null;
+    if (citationRes) {
+      new Notice(`已插入自然引用并挂角标 ${citationRes.marker}${citationRes.added ? "，文末已补来源条目" : "（本文已有同源编号）"}${isPlanned ? "" : "（当前未加入计划引用）"}`);
+      this.close();
       return;
     }
     const inserted = insertAtEditor(this.editor, cite);

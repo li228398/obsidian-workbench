@@ -167,10 +167,10 @@ export function MaterialStage({
                       <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'cite')} title="写成自然行内引用（参见 [[笔记#^块|标题]]），悬浮可看原文、不占版面">
                         <span>自然引用</span>
                       </button>
-                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'footnote')} title="写成脚注引用（[n] + 文末引用来源）">
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'footnote')} title="写成自然内联引用并挂同一套角标（文末自动补来源条目）">
                         <span>脚注</span>
                       </button>
-                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'embed')} title="写成嵌入引用 ![[笔记#^块]]">
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'embed')} title="写成嵌入引用 ![[笔记#^块]]（只存链接、不复制原文）">
                         <span>嵌入</span>
                       </button>
                     </div>
@@ -271,7 +271,7 @@ function RefRow({
             <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'cite')} title="写成自然行内引用（不占版面）">
               <span>自然</span>
             </button>
-            <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'footnote')} title="写成脚注引用">
+            <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'footnote')} title="写成可点击上标脚注 [^n] + 文末来源条目（旧文档沿用 [n]）">
               <span>脚注</span>
             </button>
           </>

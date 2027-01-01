@@ -39,34 +39,70 @@ export function findDuplicateHeadings(body: string): string[] {
 
 function collectNumbers(text: string): number[] {
   const out: number[] = []
-  const re = /\[(\d+)\]/g
+  const re = /\[\^?(\d+)\](?!\()/g
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) out.push(Number(m[1]))
   return out
 }
 
 /**
- * 脚注编号连续性：正文 [n] 标记与文末「## 引用来源」里 - [n] 条目。
+ * 脚注编号连续性（2027-01-01 统一引用口径，豆包工作）：
+ *   · 新文档：原生脚注 `[^n]` 上标 + 文末 `[^n]: …` 定义，角标必须都有定义、定义必须都在正文出现；
+ *   · 旧文档：`[n]` 标记 + `## 引用来源` 的 `[n]` / `- [n]` 条目，沿用旧校验；
+ *   · 编号连续（从 1 起、不跳号），自然引用挂的同号角标一并计入。
  * 返回问题说明；连续且一致返回 null。
  */
 export function checkFootnoteContinuity(body: string): string | null {
-  const text = String(body ?? '').replace(/\r\n/g, '\n')
-  const secIdx = text.search(/^##\s+引用来源\s*$/m)
-  const main = secIdx >= 0 ? text.slice(0, secIdx) : text
-  const tail = secIdx >= 0 ? text.slice(secIdx) : ''
-  const marks = collectNumbers(main.replace(/^\s*```[\s\S]*?```\s*$/gm, ''))
-  const entries = collectNumbers(tail.split('\n').filter((l) => /^\s*[-*]\s*\[/.test(l)).join('\n'))
-  const uniqMarks = [...new Set(marks)].sort((a, b) => a - b)
-  if (uniqMarks.length === 0 && entries.length === 0) return null
-  const gaps: number[] = []
-  for (let i = 0; i < uniqMarks.length; i++) {
-    if (uniqMarks[i] !== i + 1) { gaps.push(i + 1); break }
+  const text = String(body ?? '').replace(/\r\n?/g, '\n')
+  const lines = text.split('\n')
+  let inCode = false
+  const nativeDefs: number[] = []
+  const legacyEntries: number[] = []
+  const nativeMarks: number[] = []
+  const legacyMarks: number[] = []
+  let inLegacy = false
+  for (const rawLine of lines) {
+    const t = rawLine.trim()
+    if (/^(```|~~~)/.test(t)) { inCode = !inCode; continue }
+    if (inCode) continue
+    const nd = /^\[\^(\d+)\]:\s*(.+)$/.exec(t)
+    if (nd) { nativeDefs.push(Number(nd[1])); continue }
+    if (/^##\s+引用来源\s*$/.test(t)) { inLegacy = true; continue }
+    if (inLegacy) {
+      if (/^#{1,6}\s/.test(t)) { inLegacy = false; continue }
+      const le = /^[-*]?\s*\[(\d+)\]\s+(.+)$/.exec(t)
+      if (le) legacyEntries.push(Number(le[1]))
+      continue
+    }
+    for (const mk of rawLine.matchAll(/\[\^(\d+)\](?!:)/g)) nativeMarks.push(Number(mk[1]))
+    for (const mk of rawLine.matchAll(/\[(\d{1,3})\](?!\()/g)) legacyMarks.push(Number(mk[1]))
   }
-  if (gaps.length) return `正文脚注编号不连续（缺少 [${gaps[0]}]）`
-  const missing = uniqMarks.filter((n) => !entries.includes(n))
-  if (entries.length > 0 && missing.length) return `正文有 ${missing.length} 个脚注标记（如 [${missing[0]}]）在「引用来源」里没有条目`
-  if (entries.length > 0) {
-    const extra = entries.filter((n) => !uniqMarks.includes(n))
+
+  const allEntries = [...nativeDefs, ...legacyEntries]
+  const allMarks = [...nativeMarks, ...legacyMarks]
+  const uniqMarks = [...new Set(allMarks)].sort((a, b) => a - b)
+  const uniqNative = [...new Set(nativeMarks)].sort((a, b) => a - b)
+  const uniqLegacy = [...new Set(legacyMarks)].sort((a, b) => a - b)
+  if (uniqMarks.length === 0 && allEntries.length === 0) return null
+
+  const maxMark = uniqMarks.length ? uniqMarks[uniqMarks.length - 1] : 0
+  for (let n = 1; n <= maxMark; n++) {
+    if (!uniqMarks.includes(n)) {
+      const label = nativeMarks.length && !legacyMarks.length ? `[^${n}]` : `[${n}]`
+      return `正文脚注编号不连续（缺少 ${label}）`
+    }
+  }
+
+  const missingNative = uniqNative.filter((n) => !nativeDefs.includes(n))
+  if (missingNative.length) return `正文有 ${missingNative.length} 个上标角标（如 [^${missingNative[0]}]）在文末没有来源条目`
+  if (uniqLegacy.length) {
+    const missingLegacy = uniqLegacy.filter((n) => !legacyEntries.includes(n))
+    if (legacyEntries.length > 0 && missingLegacy.length) return `正文有 ${missingLegacy.length} 个脚注标记（如 [${missingLegacy[0]}]）在「引用来源」里没有条目`
+  }
+  const extraDefs = nativeDefs.filter((n) => !nativeMarks.includes(n))
+  if (extraDefs.length) return `文末有 ${extraDefs.length} 条原生脚注定义没在正文出现（如 [^${extraDefs[0]}]）`
+  if (legacyEntries.length > 0) {
+    const extra = legacyEntries.filter((n) => !legacyMarks.includes(n))
     if (extra.length) return `「引用来源」里有 ${extra.length} 条脚注没在正文出现（如 [${extra[0]}]）`
   }
   return null

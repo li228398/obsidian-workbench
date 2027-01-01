@@ -51,8 +51,7 @@ import type { DupReport } from './dup-check'
 import { daysSinceStamp } from './model'
 import { useBranches } from '../branch/useBranches'
 import { BranchPanel } from '../branch/BranchPanel'
-import { insertRefBlocksIntoEditor } from '../insertRef'
-import { buildNaturalCitation } from '../../../services/citationService'
+import { appendNaturalCitationsToContent, insertNaturalCitationAtEditor, insertRefBlocksIntoEditor } from '../insertRef'
 import {
   buildDeliverReport,
   buildMaterialView,
@@ -1077,22 +1076,27 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       await run(async () => {
         const res = insertRefBlocksIntoEditor(app, ed, [block])
         if (!res.marks.length) { setError('插入脚注失败：编辑器不可写'); return }
-        setMessage(res.added > 0 ? `已插入脚注 ${res.marks[0]} 并补到文末「引用来源」` : `已插入脚注 ${res.marks[0]}`)
+        const isNative = res.marks[0].startsWith('[^')
+        setMessage(res.added > 0
+          ? `已插入${isNative ? '可点击上标' : '脚注'} ${res.marks[0]}，文末已补来源条目`
+          : `已插入${isNative ? '可点击上标' : '脚注'} ${res.marks[0]}（本文已有同源编号）`)
       })
       return
     }
     if (mode === 'cite') {
       const block = parsed.blockId ? blockById.get(parsed.blockId) : undefined
-      const cited = block ? buildNaturalCitation(block) : `（参见 ${parsed.raw.replace(/^!/, '')}）`
       await run(async () => {
-        ed.replaceSelection(cited)
-        setMessage(`已插入自然引用 ${cited}`)
+        const res = insertNaturalCitationAtEditor(app, ed, block ?? null, parsed.raw)
+        if (!res) { setError('插入自然引用失败：链接格式无法解析或编辑器不可写'); return }
+        setMessage(res.added > 0
+          ? `已插入自然引用并挂角标 ${res.marker}，文末已补来源条目`
+          : `已插入自然引用并复用同源角标 ${res.marker}`)
       })
       return
     }
     await run(async () => {
       ed.replaceSelection(`!${parsed.raw}`)
-      setMessage(`已插入嵌入引用 ${parsed.raw}`)
+      setMessage(`已插入嵌入引用 ${parsed.raw}（只存链接、不复制原文）`)
     })
   }, [selectedChapter, app, blockById, run, addPlanned])
 
@@ -1109,19 +1113,15 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       const lookup = { blockExists: fileLookup.blockExists, fileExists: fileLookup.fileExists }
       const unlanded = refs.filter((r) => resolveRef(r, disk.text, lookup).state === 'planned')
       if (unlanded.length === 0) { setMessage('计划引用都已在正文里落位'); return }
-      const lines = unlanded.map((r) => {
-        const raw = r.linkRaw.trim().replace(/^!/, '')
-        if (r.blockId) {
-          const block = blockById.get(r.blockId)
-          return block ? buildNaturalCitation(block) : `（参见 ${raw}）`
-        }
-        return raw
-      })
-      const next = `${disk.text.replace(/\s*$/, '')}\n\n## 计划引用落位\n${lines.join('\n')}\n`
-      const res = await saveChapterText(app, file.path, next, disk.hash)
+      const plan = appendNaturalCitationsToContent(app, disk.text, unlanded.map((r) => ({
+        block: r.blockId ? blockById.get(r.blockId) ?? null : null,
+        rawLink: r.linkRaw.trim().replace(/^!/, ''),
+      })))
+      if (plan.lines.length === 0) { setMessage('计划引用无法解析，未写入'); return }
+      const res = await saveChapterText(app, file.path, plan.content, disk.hash)
       if (res.status === 'saved') {
         await reloadProject(activeFolder, selectedIndex)
-        setMessage(`已把 ${lines.length} 条计划引用落位到本章正文`)
+        setMessage(`已把 ${plan.lines.length} 条计划引用落位到本章正文${plan.added > 0 ? `，文末补 ${plan.added} 条来源` : ''}`)
       } else if (res.status === 'conflict') {
         setError('本章磁盘版本已变化，未写入；请重试落位')
       } else if (res.status === 'missing') {
@@ -1592,7 +1592,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               <div className="wb-wd-lf-dup-empty">
                 <UiIcon name="check-circle-2" size={18} />
                 <strong>没有发现跨章重复段落</strong>
-                <span>只比 40 字以上的正文段落；列表、引用、摘录与资料不计入，避免把「引用同一段资料」误报成重复。</span>
+                <span>只比 40 字以上的正文段落，比对前会自动剥掉 [[链接]]、嵌入、脚注与角标；列表、引用块、摘录与资料不计入，避免把「引用同一段资料」误报成重复。</span>
               </div>
             )}
             {!dupBusy && report && report.pairs.length > 0 && (
@@ -1617,6 +1617,9 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                   </li>
                 ))}
               </ul>
+            )}
+            {!dupBusy && report && report.pairs.length > 0 && (
+              <div className="wb-wd-lf-dup-more">同一段资料不必在两章各抄一遍：保留一处原文，另一处用自己的话概述，并用「脚注引用 / 自然引用 / 嵌入引用」挂到句尾，正文就不会被查重命中。</div>
             )}
             {!dupBusy && report && report.pairs.length >= 40 && (
               <div className="wb-wd-lf-dup-more">只列相似度最高的 40 处；先改前面的，往下重扫会自然变少。</div>

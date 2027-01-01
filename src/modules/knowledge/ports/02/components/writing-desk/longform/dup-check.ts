@@ -8,7 +8,8 @@
  *   一部作品只有几个到几十个文件，可以做到"只看这部作品里的段落"。
  *
  * 口径（务实，不做语义）：
- *   · 只比**正文段落**：跳过 frontmatter、代码块、标题行、引用 / callout、列表、表格、脚注、分隔线。
+ *   · 只比**正文段落**：跳过 frontmatter、代码块、标题行、引用 / callout、列表、表格、脚注、分隔线、纯引用外壳行。
+ *   · 比对前剥离 [[wikilink]] / 嵌入 / [n] / [^n] / （参见 …）等引用标记：换引用方式不算重复，正文说两遍才算。
  *   · 归一化后完全一致 → `exact`；否则用 3-gram Jaccard ≥ 0.62 判 `near`（改写一两句仍能抓到）。
  *   · 段落字符数下限默认 40：短句（"这一点很重要。"）撞车太正常，报了反而是噪音。
  *   · 每个段落参与比对时截取前 400 字：超长段落尾部差异不该拉低相似度。
@@ -68,6 +69,20 @@ export function normalizeParagraph(s: string): string {
     .toLowerCase()
     .replace(/[\s\u3000]+/g, '')
     .replace(/[\p{P}\p{S}]/gu, '');
+}
+
+/**
+ * 比对前剥离引用标记（2027-01-01，豆包工作）：
+ * 同一段正文在不同章节用不同引用方式（自然引用/上标角标/嵌入/脚注）不应被当成重复；
+ * 真正要抓的是「正文本身说两遍」。只剥引用外壳，不动正文文字。
+ */
+export function stripCitationMarkupForDup(s: string): string {
+  return String(s ?? '')
+    .replace(/!?\[\[[^\]\n]*\]\]/g, '')
+    .replace(/\[\^\d+\]/g, '')
+    .replace(/\[\d{1,3}\](?!\()/g, '')
+    .replace(/[（(]\s*参见\s*[）)]/g, '')
+    .trim();
 }
 
 function charLen(s: string): number {
@@ -131,9 +146,11 @@ export function splitParagraphs(markdown: string): Array<{ line: number; text: s
     }
     if (/^#{1,6}\s/.test(t)) { flush(); continue; }            // 标题
     if (/^>/.test(t)) { flush(); continue; }                    // 引用 / callout
-    if (/^(\||[-*+]\s|\d+[.)]\s|\[\^)/.test(t)) { flush(); continue; } // 列表 / 表格 / 脚注
+    if (/^(\||[-*+]\s|\d+[.)]\s|\[\^|\[\d{1,3}\]\s)/.test(t)) { flush(); continue; } // 列表 / 表格 / 新旧脚注
     if (/^!\[/.test(t)) { flush(); continue; }                   // 独占一行的图片
     if (/^([-*_]\s*){3,}$/.test(t)) { flush(); continue; }        // 分隔线
+    // 独占一段的引用外壳（纯链接 / 嵌入 / 「（参见 [[…]]）」）不是正文，跳过
+    if (!stripCitationMarkupForDup(t)) { flush(); continue; }
 
     if (buf.length === 0) startLine = i + 1;
     buf.push(t);
@@ -167,7 +184,8 @@ export function findDupParagraphs(
         skipped++;
         continue;
       }
-      const norm = normalizeParagraph(seg.text);
+      const cleaned = stripCitationMarkupForDup(seg.text);
+      const norm = normalizeParagraph(cleaned);
       if (charLen(norm) < minChars) {
         skipped++;
         continue;
