@@ -22,6 +22,11 @@ import {
   updateChapterInDoc,
   updateOutlineField,
 } from '../modules/knowledge/ports/02/components/writing-desk/longform/model.ts'
+import {
+  defaultSettingContent,
+  parseSettingPreview,
+  settingWordCount,
+} from '../modules/knowledge/ports/02/components/writing-desk/longform/setting-model.ts'
 
 const BASE = [
   '---',
@@ -238,4 +243,41 @@ test('daysSinceStamp: 按本地日历日算，非法戳与未来日期不抛', (
   assert.equal(daysSinceStamp('2026-12-20', today), 0, '未来日期夹到 0')
   assert.equal(daysSinceStamp('', today), null)
   assert.equal(daysSinceStamp('不是日期', today), null)
+})
+
+test('核心设定: 默认骨架含核心小节与可读提示，不塞假正文', () => {
+  const raw = defaultSettingContent()
+  assert.match(raw, /^# 核心设定/)
+  for (const heading of ['一句话核心', '世界与规则', '人物与关系', '术语与称谓', '时间线与已定事实', '禁忌与待确认']) {
+    assert.ok(raw.includes(`## ${heading}`), `缺少小节：${heading}`)
+  }
+  assert.ok(settingWordCount(raw) > 0)
+  const blocks = parseSettingPreview(raw)
+  assert.equal(blocks[0].kind, 'quote', '首个 # 核心设定 标题应省略，让侧栏不重复标题')
+  assert.ok(blocks.some((b) => b.kind === 'h2' && b.text === '人物与关系'))
+})
+
+test('核心设定预览: 解析标题/列表/引用/段落，跳过空列表与 CRLF', () => {
+  const raw = [
+    '# 核心设定',
+    '',
+    '## 人物与关系',
+    '- 林雾：主角，怕水',
+    '* 沈岚：导师',
+    '> 学院钟楼永远比现实慢七分钟',
+    '普通段落说明',
+    '',
+  ].join('\r\n')
+  const blocks = parseSettingPreview(raw)
+  assert.deepEqual(blocks.map((b) => b.kind), ['h2', 'li', 'li', 'quote', 'p'])
+  assert.equal(blocks[1].text, '林雾：主角，怕水')
+  assert.equal(blocks[2].text, '沈岚：导师')
+  assert.equal(blocks[3].text, '学院钟楼永远比现实慢七分钟')
+  // 空文件 / 只有标题不报错
+  assert.deepEqual(parseSettingPreview(''), [])
+  assert.deepEqual(parseSettingPreview('# 核心设定\n\n- \n'), [])
+  // 正文的 # 标题不误当首标题省掉
+  const named = parseSettingPreview('# 圣山学院\n\n## 规则\n- 钟楼')
+  assert.equal(named[0].kind, 'h1')
+  assert.equal(named[0].text, '圣山学院')
 })

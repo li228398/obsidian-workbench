@@ -3233,7 +3233,179 @@
   word-break: break-word;
 }
 
-/* 右侧：想法 + 支撑文档 */
+/* 右侧：核心设定 + 想法 + 支撑文档 */
+.wb-wd-lf-setting {
+  flex: 0 0 auto;
+  max-height: 40%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--wb-c-line);
+}
+
+.wb-wd-lf-setting[data-editing="true"] {
+  flex: 1 1 58%;
+  max-height: 64%;
+}
+
+.wb-wd-lf-setting-head-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wb-wd-lf-setting-head-actions .wb-wd-btn--icon {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  border-color: transparent;
+  color: var(--wb-c-ink-2);
+}
+
+.wb-wd-lf-setting-head-actions .wb-wd-btn--icon:hover {
+  color: var(--wb-c-accent-deep);
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+}
+
+.wb-wd-lf-setting-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  line-height: var(--wb-lh-reading);
+}
+
+.wb-wd-lf-setting-view:focus-visible {
+  outline: 2px solid var(--wb-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.wb-wd-lf-setting-line {
+  overflow-wrap: anywhere;
+}
+
+.wb-wd-lf-setting-line + .wb-wd-lf-setting-line {
+  margin-top: 2px;
+}
+
+.wb-wd-lf-setting-h1 {
+  color: var(--wb-c-ink);
+  font-weight: 600;
+  font-size: var(--wb-fs-13);
+}
+
+.wb-wd-lf-setting-h2 {
+  margin-top: var(--wb-sp-2);
+  color: var(--wb-c-ink);
+  font-weight: 600;
+}
+
+.wb-wd-lf-setting-h3 {
+  margin-top: var(--wb-sp-2);
+  color: var(--wb-c-ink);
+  font-weight: 600;
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-setting-li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wb-sp-2);
+}
+
+.wb-wd-lf-setting-dot {
+  flex: 0 0 auto;
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-wd-lf-setting-quote {
+  margin: 0 0 var(--wb-sp-2);
+  padding-left: var(--wb-sp-2);
+  border-left: 2px solid color-mix(in srgb, var(--wb-c-accent) 38%, transparent);
+  color: var(--wb-c-ink-2);
+}
+
+.wb-wd-lf-setting-emptytext {
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-setting-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  line-height: var(--wb-lh-reading);
+}
+
+.wb-wd-lf-setting-edit {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2);
+}
+
+.wb-wd-lf-setting-input {
+  flex: 1 1 auto;
+  min-height: 150px;
+  max-height: 320px;
+  resize: vertical;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-chip);
+  background: color-mix(in srgb, var(--wb-c-ink) 3%, transparent);
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-12);
+  line-height: var(--wb-lh-reading);
+  outline: none;
+}
+
+.wb-wd-lf-setting-input:focus {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 55%, var(--wb-c-line));
+}
+
+.wb-wd-lf-setting-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+}
+
+.wb-wd-lf-setting-state {
+  margin-right: auto;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-setting-actions .wb-wd-btn {
+  min-height: var(--wb-btn-h-sm);
+  padding-inline: var(--wb-sp-3);
+}
+
+/* rail 精简版里核心设定同样留在侧栏，限制高度避免挤走想法输入 */
+.wb-wd-lf[data-surface="rail"] .wb-wd-lf-setting {
+  max-height: 34vh;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+  overflow: hidden;
+}
+
+.wb-wd-lf[data-surface="rail"] .wb-wd-lf-setting[data-editing="true"] {
+  max-height: 58vh;
+}
+
 .wb-wd-lf-ideas {
   flex: 1 1 auto;
   min-height: 0;

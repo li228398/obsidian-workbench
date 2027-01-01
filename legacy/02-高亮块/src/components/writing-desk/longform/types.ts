@@ -7,6 +7,8 @@ export type OutlineFieldKey = typeof OUTLINE_FIELD_KEYS[number]
 export const LONGFORM_ROOT = 'E长文写作'
 export const PROJECT_FILE = '_项目.md'
 export const IDEAS_FILE = '_想法.md'
+/** 每部作品一份核心设定，和 _项目.md / _想法.md 同级放在作品文件夹里 */
+export const SETTING_FILE = '_设定.md'
 
 /** 计划引用：存 _项目.md 章节细节行 `- 计划引用：[[...]]`，一行一条 */
 export interface PlannedRefMeta {
@@ -126,6 +128,9 @@ export interface LoadedProject {
   totalWords: number
   ideasRaw: string
   ideas: IdeaItem[]
+  /** 核心设定 `_设定.md` 原文与是否已建立 */
+  settingRaw: string
+  settingExists: boolean
 }
 
 export interface ProjectSummary {

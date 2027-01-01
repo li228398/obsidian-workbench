@@ -2556,6 +2556,9 @@ main()
       if (!/wb-wd-oc-docbar/.test(ocSrc) || !/followActive/.test(ocSrc)) errors.push("大纲收集缺当前文档选择条或跟随逻辑");
       const wdCss = fs.readFileSync(path.join(ROOT, "src/modules/knowledge/ports/02/WritingDeskShell.css"), "utf8");
       if (/\.wb-wd-oc\[data-layout="narrow"\]\s+\.wb-wd-oc\s*\{/.test(wdCss)) errors.push("大纲收集窄屏自滚动选择器写错（子代自选，会裁底）");
+      const lmSrc = fs.readFileSync(path.join(ROOT, "src/modules/knowledge/ports/02/components/writing-desk/longform/LongformMode.tsx"), "utf8");
+      if (!/SettingPanel/.test(lmSrc) || !/saveSetting/.test(lmSrc)) errors.push("写作台缺核心设定侧栏（SettingPanel / saveSetting）");
+      if (!/\.wb-wd-lf-setting\s*\{/.test(wdCss) || !/\.wb-wd-lf-setting-view\s*\{/.test(wdCss)) errors.push("写作台核心设定缺样式（.wb-wd-lf-setting）");
     } catch (e) {
       errors.push("2026-12-19 回归守卫读取源码失败：" + String(e?.message || e));
     }

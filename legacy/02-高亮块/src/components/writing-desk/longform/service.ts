@@ -27,6 +27,7 @@ import {
   IDEAS_FILE,
   LONGFORM_ROOT,
   PROJECT_FILE,
+  SETTING_FILE,
   type ChapterPatch,
   type IdeaItem,
   type LoadedProject,
@@ -34,6 +35,7 @@ import {
   type ResolvedChapter,
   type ResolvedSupport,
 } from './types.ts'
+import { defaultSettingContent } from './setting-model.ts'
 import { hashText } from './galley-model.ts'
 import { findDupParagraphs, type DupChapterInput, type DupReport } from './dup-check.ts'
 
@@ -228,6 +230,9 @@ export async function loadProjectWorkspace(app: App, folderPath: string): Promis
   const ideasFile = asFile(app, `${folder}/${IDEAS_FILE}`)
   let ideasRaw = ''
   if (ideasFile) { try { ideasRaw = await app.vault.cachedRead(ideasFile) } catch { ideasRaw = '' } }
+  const settingFile = asFile(app, `${folder}/${SETTING_FILE}`)
+  let settingRaw = ''
+  if (settingFile) { try { settingRaw = await app.vault.cachedRead(settingFile) } catch { settingRaw = '' } }
   return {
     folderPath: folder,
     name,
@@ -238,6 +243,8 @@ export async function loadProjectWorkspace(app: App, folderPath: string): Promis
     totalWords,
     ideasRaw,
     ideas: parseIdeas(ideasRaw),
+    settingRaw,
+    settingExists: !!settingFile,
   }
 }
 
@@ -347,6 +354,20 @@ export async function updateProjectGoal(app: App, folderPath: string, targetWord
   await updateProjectDoc(app, folderPath, (raw) => setProjectTargetWords(raw, targetWords))
 }
 
+/** 保存作品核心设定到 `_设定.md`；文件不存在时按第一份设定自动创建。 */
+export async function saveProjectSetting(app: App, folderPath: string, raw: string): Promise<void> {
+  const folder = normFolder(folderPath)
+  const path = `${folder}/${SETTING_FILE}`
+  const text = String(raw ?? '').replace(/\r\n?/g, '\n')
+  const existing = asFile(app, path)
+  if (existing) {
+    await processText(app, existing, () => text)
+    return
+  }
+  await ensureFolderRecursive(app, folder)
+  await app.vault.create(path, text)
+}
+
 export async function reorderProjectChapters(app: App, folderPath: string, from: number, to: number): Promise<void> {
   await updateProjectDoc(app, folderPath, (raw) => reorderChapters(raw, from, to))
 }
@@ -395,6 +416,7 @@ export async function createProject(
     date,
   }))
   await app.vault.create(`${folderPath}/${IDEAS_FILE}`, defaultIdeasContent())
+  await app.vault.create(`${folderPath}/${SETTING_FILE}`, defaultSettingContent())
   return { folderPath, name: folderName }
 }
 
@@ -405,6 +427,7 @@ export async function initializeFolderAsProject(app: App, folderPath: string): P
   const date = todayStamp()
   await app.vault.create(`${folder}/${PROJECT_FILE}`, defaultProjectContent({ name, date }))
   if (!asFile(app, `${folder}/${IDEAS_FILE}`)) await app.vault.create(`${folder}/${IDEAS_FILE}`, defaultIdeasContent())
+  if (!asFile(app, `${folder}/${SETTING_FILE}`)) await app.vault.create(`${folder}/${SETTING_FILE}`, defaultSettingContent())
 }
 
 export async function createChapter(

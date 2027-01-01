@@ -18,6 +18,7 @@ import { GalleyView, type GalleyHandle } from './GalleyView'
 import { TimelinePanel } from './TimelinePanel'
 import { ExportPanel } from './ExportPanel'
 import { ResearchBoard } from './ResearchBoard'
+import { SettingPanel } from './SettingPanel'
 import { buildDeliverExtras } from './deliver-plus'
 import {
   appendIdea,
@@ -32,6 +33,7 @@ import {
   readDiskChapter,
   resolveChapterFile,
   saveChapterText,
+  saveProjectSetting,
   removeIdea,
   moveProjectChapterNode,
   changeProjectChapterDepth,
@@ -644,6 +646,27 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       setMessage('写作纲领已保存')
     })
   }, [activeFolder, outlineDraft, project, selectedIndex, app, run, reloadProject])
+
+  /** 保存核心设定 `_设定.md`：成功返回 true 让侧栏退出编辑，失败保留草稿并显示错误。 */
+  const saveSetting = useCallback(async (raw: string): Promise<boolean> => {
+    if (!activeFolder || !project) return false
+    const next = String(raw ?? '').replace(/\r\n?/g, '\n')
+    if (project.settingExists && next === project.settingRaw) return true
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      await saveProjectSetting(app, activeFolder, next)
+      setProject((prev) => prev ? { ...prev, settingRaw: next, settingExists: true } : prev)
+      setMessage('核心设定已保存')
+      return true
+    } catch (e) {
+      setError('保存核心设定失败：' + (e instanceof Error ? e.message : String(e)))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }, [activeFolder, project, app])
 
   const submitIdea = useCallback(async () => {
     const text = draftIdea.trim()
@@ -1323,6 +1346,15 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                 <div className="wb-wd-lf-rail-empty-small">还没有章节</div>
               )}
             </div>
+            {project && (
+              <SettingPanel
+                key={project.folderPath}
+                project={project}
+                busy={busy}
+                onSave={saveSetting}
+                onOpenFile={(path, line) => onOpenFile(path, line ?? 1)}
+              />
+            )}
             <div className="wb-wd-lf-rail-idea">
               <UiIcon name="lightbulb" size={14} />
               <input
@@ -2285,7 +2317,14 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               )}
             </main>
 
-            <aside className="wb-wd-lf-side" aria-label="想法与支撑文档">
+            <aside className="wb-wd-lf-side" aria-label="核心设定、想法与支撑文档">
+              <SettingPanel
+                key={project.folderPath}
+                project={project}
+                busy={busy}
+                onSave={saveSetting}
+                onOpenFile={(path, line) => onOpenFile(path, line ?? 1)}
+              />
               <section className="wb-wd-lf-ideas">
                 <div className="wb-wd-lf-pane-head">
                   <span><UiIcon name="lightbulb" size={14} /> 想法</span>
