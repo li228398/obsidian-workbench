@@ -26,12 +26,16 @@ test("gradeOfRating：S=5/6、A=4、B=3、C=2、D=1，未评分不写括号", ()
 	assert.equal(gradeOfRating(6), "S");
 });
 
-test("formatWordWan：向下取整不保留小数", () => {
+test("formatWordWan：向下取整到整万，不写精确长数字", () => {
 	assert.equal(formatWordWan(33000), "3万");
 	assert.equal(formatWordWan(39999), "3万");
+	assert.equal(formatWordWan(29999), "2万");
+	assert.equal(formatWordWan(20000), "2万");
+	assert.equal(formatWordWan(19999), "1万");
 	assert.equal(formatWordWan(10000), "1万");
-	assert.equal(formatWordWan(9999), "9999字");
-	assert.equal(formatWordWan(0), "0字");
+	assert.equal(formatWordWan(9999), "0万");
+	assert.equal(formatWordWan(0), "0万");
+	assert.equal(formatWordWan(Number.NaN), "0万");
 });
 
 test("formatWorkflowFilename：2.14盛世(A)3万,2", () => {
@@ -49,13 +53,19 @@ test("formatWorkflowFilename：2.14盛世(A)3万,2", () => {
 	);
 	assert.equal(
 		formatWorkflowFilename({ baseTitle: "短记", rating: 0, wordCount: 8500, highlightCount: 1 }),
-		"短记8500字,1",
+		"短记0万,1",
+	);
+	assert.equal(
+		formatWorkflowFilename({ baseTitle: "两万线的记录", rating: 3, wordCount: 29999, highlightCount: 4 }),
+		"两万线的记录(B)2万,4",
 	);
 });
 
 test("stripWorkflowSuffix：重复整理不叠后缀，标题里的日期与数字不动", () => {
 	assert.equal(stripWorkflowSuffix("2.14盛世(A)3万,2"), "2.14盛世");
 	assert.equal(stripWorkflowSuffix("2.14盛世（S）12万,0"), "2.14盛世");
+	assert.equal(stripWorkflowSuffix("短记0万,1"), "短记");
+	assert.equal(stripWorkflowSuffix("旧稿8500字,1"), "旧稿");
 	assert.equal(stripWorkflowSuffix("2.14盛世(A),2"), "2.14盛世");
 	assert.equal(stripWorkflowSuffix("2.14盛世(A)3万"), "2.14盛世");
 	assert.equal(stripWorkflowSuffix("2.14盛世"), "2.14盛世");

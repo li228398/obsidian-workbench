@@ -232,7 +232,11 @@ async function goHash(h) {
   ok('有周对比折线图（双线）', !!$('svg.ln') && $$('svg.ln polyline').length >= 2, `${$$('svg.ln polyline').length} 条线`)
   ok('有本周日均图例', /本周日均/.test((($('.ln-legend') || {}).textContent || '')))
   ok('有活跃度分布卡片', !!$('.st-act') && $$('.st-act-kpis .st-kpi').length === 2)
-  ok('有年度环形饼图', !!$('.st-act-pie svg.pie'))
+  const cy = new Date().getFullYear()
+  const hasCyData = (w.__HLB.S.snap.blocks || []).some((b) => new Date(b.createdAt).getFullYear() === cy)
+  ok('有年度环形饼图（有今年数据出图、无数据出空态兜底）',
+    hasCyData ? !!$('.st-act-pie svg.pie') : /今年还没有数据/.test(($('.st-act-pie') || {}).textContent || ''),
+    hasCyData ? '有今年数据' : (($('.st-act-pie') || {}).textContent || '').trim().slice(0, 20))
 
   head('九B2、喜欢 / 特别喜欢（localStorage，与插件侧不同步）')
   await goHash('#/timeline')

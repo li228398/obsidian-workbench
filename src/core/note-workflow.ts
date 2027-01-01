@@ -3,7 +3,7 @@
 // 只做字符串/数字处理，不碰 Obsidian API，可直接单测：
 //   1. 文档首「内容总结」H1 + 行内关键词块（幂等写入/读取/清除）；
 //   2. 评分 → 文档名等级（S=5/6、A=4、B=3、C=2、D=1）；
-//   3. 字数 → 万（向下取整不保留小数，<1 万写作「N字」）；
+//   3. 字数 → 万（向下取整到整万，不足 1 万也写「0万」，避免文件名里出现长数字）；
 //   4. 高亮块计数（callout `> [!highlight…]`，跳代码围栏）；
 //   5. 文档名 `2.14盛世(A)3万,2` 生成与旧尾巴剥离（重复整理不叠后缀）。
 // 写入/重命名由模态层负责；本文件只产出确定性结果。
@@ -44,11 +44,13 @@ export function gradeOfRating(rating: number): WorkflowGrade | null {
 	return "D";
 }
 
-/** 字数 → 文件名词段：≥1 万向下取整为 `N万`（3.3 万 → 3万）；不足 1 万写 `N字`。 */
+/**
+ * 字数 → 文件名词段：一律向下取整到整万（不足 2 万 → 1万，不足 1 万 → 0万）。
+ * 不输出精确字数，避免长数字把文档名撑乱；旧文件名里的 `N字` 仍由 stripWorkflowSuffix 兼容剥离。
+ */
 export function formatWordWan(wordCount: number): string {
 	const n = Math.max(0, Math.floor(Number.isFinite(wordCount) ? wordCount : 0));
-	if (n >= 10000) return `${Math.floor(n / 10000)}万`;
-	return `${n}字`;
+	return `${Math.floor(n / 10000)}万`;
 }
 
 /** 剥掉上一轮整理加在标题尾部的 `(A)3万,2` 之类尾巴；不认识的后缀原样保留。 */

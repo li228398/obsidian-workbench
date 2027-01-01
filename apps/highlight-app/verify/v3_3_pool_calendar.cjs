@@ -43,6 +43,14 @@ function buildDom(mobile) {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
     beforeParse(w) {
+      // 测试夹具冻结在月中（2026-12-20），避免每月 1 号没有“昨天及以前”的种子数据导致自动盖章与未达标叉号断言失真
+      const RealDate = w.Date
+      const fixedMs = new Date(2026, 11, 20, 12, 0, 0).getTime()
+      class FrozenDate extends RealDate {
+        constructor(...a) { if (a.length) super(...a); else super(fixedMs) }
+        static now() { return fixedMs }
+      }
+      w.Date = FrozenDate
       w.Element.prototype.scrollIntoView = function () {}
       w.scrollTo = function () {}
       if (!w.URL.createObjectURL) w.URL.createObjectURL = () => 'blob:stub'
@@ -105,7 +113,7 @@ function buildDom(mobile) {
   // 用锚点为「当月 1 号到昨天」写入稳定模拟时长（预算 360 分钟）：奇数日 4h（达标自动打卡 + 结余），偶数日 7h（超预算未打卡 + 超支）
   const stE = w.HL.screentime
   const rsE = w.HL.rhythmStore.createStore(w.localStorage)
-  const todayKey = stE.dayKeyOf(Date.now())
+  const todayKey = '2026-12-20'
   const monthKey = todayKey.slice(0, 7)
   const todayDay = Number(todayKey.slice(8, 10))
   rsE.saveSettings({ budgetWeekdayMin: 360, budgetWeekendMin: 360, poolMonthTotalMin: 12000, poolCarryCapMin: 480 })
@@ -171,7 +179,7 @@ function buildDom(mobile) {
   ok('复位按钮归零并隐藏试算徽标', $('[data-pool-sim-out]').textContent.trim() === '0 分' && $('[data-pool-sim-badge]').hidden)
 
   // 手动重算今日放水
-  rsE.setPoolSnap(todayKey, { grantMs: 999 * 60000, savedAt: Date.now() })
+  rsE.setPoolSnap(todayKey, { grantMs: 999 * 60000, savedAt: new Date(2026, 11, 20, 12, 0, 0).getTime() })
   w.__HLB.render()
   await tick(50)
   const snapTampered = JSON.parse(w.localStorage.getItem('hlb:rhythm:pool'))[todayKey].grantMs

@@ -3,7 +3,7 @@
 // 一次整理完成 4 件事（只动当前笔记）：
 //   1. 文档首写入 / 更新 `# 内容总结：…` + `关键词：` 行内标签块（幂等，旧块原位替换）；
 //   2. 属性写 评分 / 整理次数 / 整理时间（已读状态走 setReadingStatus 统一入口）；
-//   3. 实时预览并重命名文档：`2.14盛世(A)3万,2`（S=5/6，A–D=4–1；字数按万向下取整；,N=高亮块数）；
+//   3. 实时预览并重命名文档：`2.14盛世(A)3万,2`（S=5/6，A–D=4–1；字数按整万向下取整，不足 1 万写 0万；,N=高亮块数）；
 //   4. 复用旧「编辑笔记属性」的卡片 / chip / 输入框样式，不新增设计系统分叉。
 // 与旧 NotePropertiesModal 分工：旧模态 = 阅读属性速改；本模态 = 整套整理工作流。
 
@@ -313,9 +313,9 @@ export class NoteFlowModal extends ModalShell {
 				const grade = gradeOfRating(this.rating);
 				const l3 = preview.createDiv({
 					cls: "vc-nfw-preview-note",
-					text: `字数 ${this.wordCount} → ${formatWordWan(this.wordCount)} · 高亮块 ${this.highlightCount} 个${grade ? ` · ${grade} 级` : " · 未评分不带等级"}`,
+					text: `字数 ${formatWordWan(this.wordCount)}（按整万向下取整） · 高亮块 ${this.highlightCount} 个${grade ? ` · ${grade} 级` : " · 未评分不带等级"}`,
 				});
-				l3.setAttribute("title", "字数按万向下取整（3.3万 → 3万），高亮块数自动统计");
+				l3.setAttribute("title", "字数只显示整万（0万 / 1万 / 2万…，不足 2 万按 1万），不写长数字；高亮块数自动统计");
 			};
 			toggleBtn.addEventListener("click", () => {
 				this.renameEnabled = !this.renameEnabled;

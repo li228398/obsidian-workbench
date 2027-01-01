@@ -108,7 +108,9 @@ function makeDom(query) {
   const ym = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月`
   ok('标题写清年月', ($('.rh-head') || {}).textContent?.includes(ym), ($('.rh-head') || {}).textContent)
   ok('有口径说明与 v2.7 四格指标', /按块创建时间/.test(($('.rh-sum') || {}).textContent || '') && $$('.rh-metric').length === 4)
-  ok('当月用脉冲柱并标稀疏日期刻度', $$('.rh-cell.rh-bar[data-day]').length >= 27 && $$('.rh-axis span').length === 31)
+  const daysInNowMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  ok('当月用脉冲柱并标稀疏日期刻度（只画到今天，未来日期占位）', $$('.rh-cell.rh-bar[data-day]').length === now.getDate() && $$('.rh-axis span').length === daysInNowMonth,
+    `${$$('.rh-cell.rh-bar[data-day]').length}/${now.getDate()} 柱，${$$('.rh-axis span').length}/${daysInNowMonth} 刻度`)
   ok('有切到近 12 周的入口', !!$('[data-heatmode="12w"]'))
   const railRef = $('.rail')
   const heatRef = $('.rail-heat')
