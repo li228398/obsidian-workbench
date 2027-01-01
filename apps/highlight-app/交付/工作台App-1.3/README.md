@@ -15,7 +15,7 @@
   - App 内「我的 → 安卓 App 安装包下载」卡链接与文件名已同步为 1.3（`href="./工作台App-1.3-android.apk"`、`download="工作台-android-1.3.apk"`），「我的」页关于卡版本角标同步改为 `1.3`。
   - SHA-256：`6BAE8FC1352AE1A30E951FBC12F3797DAA992DB04587022A1D03F2233466F79A`（大小 **2,292,237** 字节）。
 - 桌面复制包：上一轮 1.3（死区修补版）曾同步到桌面 `移动工作台插件复制包/`；本次引用模式与引用预览重打只更新仓库内交付目录与 `交付/apk/`，桌面副本未覆盖，安装请以本目录 APK 或 `交付/apk/工作台-android-1.3.apk` 为准。
-- 演示快照目录：`./sample/`（`snapshot.json` 与 `snapshot.demo.js` 已补 `library.vaultStats` 与 `library.pluginUsage`）；模拟测试数据集：`./模拟文档与大纲/`；实拍预览图目录：`./预览/`（共 20 张，见第六节）。
+- 演示快照目录：`./sample/`（`snapshot.json` 与 `snapshot.demo.js` 已补 `library.vaultStats` 与 `library.pluginUsage`）；模拟测试数据集：`./模拟文档与大纲/`（该目录根下已放一份与 `snapshot.doc-outline.json` 字节一致的 `snapshot.json`，桌面浏览器点「换文件夹」直接选 `模拟文档与大纲` 文件夹即可导入；手机/单文件入口仍选 `snapshot.doc-outline.json`；`大纲收藏模拟备份.json` 只给 Obsidian 插件回导）；实拍预览图目录：`./预览/`（共 20 张，见第六节）。
 
 ### 覆盖升级与回滚（重要）
 - **从 1.0 / 1.1 / 1.2 升到 1.3（推荐）**：直接安装本版 APK 覆盖即可（`versionCode` 16 → 17），数据完整保留。若首次打开看到旧缓存页面，完全关闭 App 重开一次即可（Service Worker 缓存已升级为 `hlb-shell-v1.3`）。
