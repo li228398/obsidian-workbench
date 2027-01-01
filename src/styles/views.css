@@ -4357,6 +4357,73 @@ body.theme-dark .wb-hcard::before {
   flex-wrap: wrap;
 }
 
+.wb-settings-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-1);
+  min-width: 0;
+}
+
+.wb-settings-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-settings-tool:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.wb-settings-tool.is-on {
+  background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 14%, transparent);
+  color: var(--wb-c-accent, var(--interactive-accent));
+  font-weight: 600;
+}
+
+.wb-settings-tool-ico {
+  display: inline-flex;
+}
+
+.wb-settings-tool-ico svg {
+  width: 14px;
+  height: 14px;
+}
+
+.wb-settings-tool-count {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wb-c-ink) 8%, transparent);
+  color: var(--wb-c-ink-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-settings-tool.is-on .wb-settings-tool-count {
+  background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 18%, transparent);
+  color: var(--wb-c-accent, var(--interactive-accent));
+}
+
+.wb-settings-file {
+  display: none;
+}
+
 .wb-settings-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -4660,6 +4727,35 @@ body.theme-dark .wb-hcard::before {
   min-width: 180px;
 }
 
+.wb-settings .wb-setting-reset-item {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-3);
+  cursor: pointer;
+}
+
+.wb-settings .wb-setting-reset-item.is-visible {
+  display: inline-flex;
+}
+
+.wb-settings .wb-setting-reset-item:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-settings .wb-setting-reset-item svg {
+  width: 14px;
+  height: 14px;
+}
+
 .wb-settings-multi-item {
   min-height: 28px;
   padding: 0 10px;
@@ -4712,10 +4808,18 @@ body.theme-dark .wb-hcard::before {
     min-height: 36px;
     white-space: nowrap;
   }
+  .wb-settings-tools {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
   .wb-settings-search {
+    flex: 1 1 100%;
     max-width: none;
     width: 100%;
     min-height: 36px;
+  }
+  .wb-settings-tool {
+    min-height: 34px;
   }
   .wb-settings-head {
     flex-wrap: wrap;

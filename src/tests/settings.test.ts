@@ -5,7 +5,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { validateSection, SettingsRegistry, setByPath, getByPath } from "../core/settings/registry.ts";
-import { SettingsStore, emptySettings, normalize, sanitizeSettingValue } from "../core/settings/store.ts";
+import {
+  SettingsStore,
+  emptySettings,
+  normalize,
+  sanitizeSettingValue,
+  validateSettingsBackup,
+  SETTINGS_BACKUP_FORMAT,
+  SETTINGS_BACKUP_VERSION,
+} from "../core/settings/store.ts";
 import type { SettingsSection, SettingItem } from "../core/settings/types.ts";
 
 const toggle = (key: string, def = true): SettingItem => ({
@@ -295,4 +303,190 @@ test("store：并发 set 也按调用顺序串行落盘，最后一次写入不�
   await Promise.all([first, second, third]);
   assert.equal(maxActive, 1, "落盘不应重叠执行");
   assert.deepEqual(seen, [false, true, false], "落盘顺序应与调用顺序一致");
+});
+
+test("store.isModified / resetKey：只复位单项、落盘一次，已是默认返回 null", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(
+    section("outline", [
+      toggle("a", true),
+      toggle("b", false),
+      { kind: "number", key: "limit", label: "上限", default: 20, min: 5, max: 50, step: 5 },
+    ]),
+  );
+  let writes = 0;
+  const store = new SettingsStore(emptySettings(), reg.list(), async () => {
+    writes += 1;
+  });
+  await store.set("outline", "a", false);
+  await store.set("outline", "b", true);
+  await store.set("outline", "limit", 30);
+  assert.equal(writes, 3);
+  assert.equal(store.isModified("outline", "a"), true);
+  assert.deepEqual(store.modifiedKeys("outline").sort(), ["a", "b", "limit"]);
+
+  const first = await store.resetKey("outline", "a");
+  assert.deepEqual(first, { key: "a", value: true });
+  assert.equal(writes, 4, "单项复位只落盘一次");
+  assert.equal(store.get<boolean>("outline", "a"), true);
+  assert.equal(store.isModified("outline", "a"), false);
+  assert.equal(store.get<boolean>("outline", "b"), true, "其他已改项不能被动");
+  assert.equal(store.get<number>("outline", "limit"), 30);
+
+  assert.equal(await store.resetKey("outline", "a"), null, "已是默认值时 no-op");
+  assert.equal(writes, 4, "no-op 不写盘");
+  await assert.rejects(() => store.resetKey("outline", "missing"), /未声明/);
+  await assert.rejects(() => store.resetKey("outline", "a-button"), /未声明/);
+});
+
+test("store.exportBackup：导出全部声明项的有效值，不含界面状态与旧数据，且彼此隔离", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(
+    section("outline", [
+      toggle("a", true),
+      {
+        kind: "multiselect",
+        key: "picks",
+        label: "多选",
+        default: ["a"],
+        options: [
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+        ],
+      },
+      { kind: "color", key: "ink", label: "墨色", default: "#112233" },
+      { kind: "button", key: "act", label: "动作", buttonText: "执行", action: () => undefined },
+    ]),
+  );
+  reg.register(section("core", [toggle("module-outline", true)]));
+  const store = new SettingsStore(
+    {
+      schemaVersion: 1,
+      modules: { outline: { a: false, picks: ["b", "bad", "b"], ink: "not-color" }, core: { "module-outline": false } },
+      state: { outline: { recent: "x" } },
+      _legacy: { "01": { old: 1 } },
+    },
+    reg.list(),
+    async () => undefined,
+  );
+  const backup = store.exportBackup(new Date("2027-01-01T08:09:10.000Z"));
+  assert.equal(backup.format, SETTINGS_BACKUP_FORMAT);
+  assert.equal(backup.version, SETTINGS_BACKUP_VERSION);
+  assert.equal(backup.exportedAt, "2027-01-01T08:09:10.000Z");
+  assert.deepEqual(backup.modules, {
+    outline: { a: false, picks: ["b"], ink: "#112233" },
+    core: { "module-outline": false },
+  });
+  assert.equal("state" in backup, false);
+  assert.equal("_legacy" in backup, false);
+  assert.equal("modules" in backup.modules, false);
+  assert.equal(Object.keys(backup.modules.outline ?? {}).includes("act"), false, "按钮不导出");
+
+  // 改备份对象不能反向污染 store
+  backup.modules.outline!.picks = ["a"];
+  assert.deepEqual(store.get<string[]>("outline", "picks"), ["b"]);
+  // 导出内容再过一遍校验壳应通过
+  assert.doesNotThrow(() => validateSettingsBackup(backup));
+});
+
+test("validateSettingsBackup：拒绝坏壳、坏版本与坏 modules 桶", () => {
+  assert.throws(() => validateSettingsBackup(null), /不是对象/);
+  assert.throws(() => validateSettingsBackup([]), /不是对象/);
+  assert.throws(() => validateSettingsBackup({ format: "other", version: 1, modules: {} }), /format/);
+  assert.throws(() => validateSettingsBackup({ format: SETTINGS_BACKUP_FORMAT, version: 2, modules: {} }), /版本/);
+  assert.throws(() => validateSettingsBackup({ format: SETTINGS_BACKUP_FORMAT, version: 1 }), /缺少 modules/);
+  assert.throws(
+    () => validateSettingsBackup({ format: SETTINGS_BACKUP_FORMAT, version: 1, modules: { outline: [] } }),
+    /modules\.outline/,
+  );
+  assert.deepEqual(
+    validateSettingsBackup({ format: SETTINGS_BACKUP_FORMAT, version: 1, modules: { outline: { a: true } } }),
+    { outline: { a: true } },
+  );
+});
+
+test("store.previewBackup / importBackup：整套覆盖恢复、清洗坏值、缺失项回默认、未知键忽略，写盘一次", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(
+    section("outline", [
+      toggle("a", true),
+      toggle("b", true),
+      toggle("c", true),
+      { kind: "number", key: "limit", label: "上限", default: 20, min: 5, max: 50, step: 5 },
+    ]),
+  );
+  reg.register(section("core", [toggle("module-outline", true)]));
+  let writes = 0;
+  const initial = {
+    schemaVersion: 1,
+    modules: {
+      outline: { a: false, c: false, limit: 30 },
+      core: { "module-outline": false },
+    },
+    state: { outline: { recent: "keep" } },
+    _legacy: { "01": { old: 1 } },
+  };
+  const store = new SettingsStore(initial, reg.list(), async () => {
+    writes += 1;
+  });
+  const raw = {
+    format: SETTINGS_BACKUP_FORMAT,
+    version: SETTINGS_BACKUP_VERSION,
+    exportedAt: "2027-01-01T00:00:00.000Z",
+    modules: {
+      outline: { a: "bad-bool", b: false, limit: "35", removedKey: 1 },
+      core: { "module-outline": false },
+      unknown: { x: 1 },
+    },
+  };
+  const preview = store.previewBackup(raw);
+  assert.equal(preview.total, 5);
+  assert.equal(preview.ignored, 2, "outline.removedKey + unknown.x");
+  assert.equal(preview.unchanged, 1, "core 开关 false 与导入值相同");
+  assert.deepEqual(
+    preview.changed.map((c) => `${c.moduleId}.${c.key}`).sort(),
+    ["outline.a", "outline.b", "outline.c", "outline.limit"],
+    "a 坏值清洗回默认 true；b 由未显式设置(默认 true)改为 false；c 缺失回默认 true；limit 30→35",
+  );
+  assert.equal(writes, 0, "预演不能写盘");
+  assert.equal(store.get<boolean>("outline", "a"), false, "预演不能改内存");
+
+  const applied = await store.importBackup(raw);
+  assert.equal(writes, 1, "整套导入只落盘一次");
+  assert.equal(applied.changed.length, 4);
+  assert.equal(store.get<boolean>("outline", "a"), true);
+  assert.equal(store.get<boolean>("outline", "b"), false);
+  assert.equal(store.get<boolean>("outline", "c"), true, "备份里缺失的新版本项按默认恢复");
+  assert.equal(store.get<number>("outline", "limit"), 35);
+  assert.equal(store.get<boolean>("core", "module-outline"), false);
+  assert.equal(store.getState("outline", "recent", ""), "keep", "界面状态不动");
+  assert.deepEqual(store.snapshot()._legacy, { "01": { old: 1 } }, "_legacy 留档不动");
+  assert.equal(store.previewBackup(raw).changed.length, 0, "再次导入应无变化");
+
+  const second = await store.importBackup(raw);
+  assert.equal(second.changed.length, 0);
+  assert.equal(writes, 1, "无变化不重复写盘");
+});
+
+test("store.exportBackup → importBackup：备份往返能恢复用户配置", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(
+    section("outline", [
+      toggle("home", true),
+      { kind: "dropdown", key: "density", label: "密度", default: "normal", options: [{ value: "normal", label: "常规" }, { value: "tight", label: "紧凑" }] },
+    ]),
+  );
+  const src = new SettingsStore(emptySettings(), reg.list(), async () => undefined);
+  await src.set("outline", "home", false);
+  await src.set("outline", "density", "tight");
+  const backup = src.exportBackup();
+
+  const dst = new SettingsStore(emptySettings(), reg.list(), async () => undefined);
+  await dst.set("outline", "home", false);
+  const res = await dst.importBackup(JSON.parse(JSON.stringify(backup)));
+  assert.deepEqual(res.changed.map((c) => c.key), ["density"]);
+  assert.equal(dst.get<boolean>("outline", "home"), false);
+  assert.equal(dst.get<string>("outline", "density"), "tight");
+  assert.deepEqual(dst.modifiedKeys("outline").sort(), ["density", "home"]);
+  await assert.rejects(() => dst.importBackup({ format: "wrong" }), /format/);
 });

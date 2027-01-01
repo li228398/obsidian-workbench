@@ -9,6 +9,62 @@ import type { SettingItem, SettingsSection } from "./types.ts";
 import { getByPath, setByPath } from "./registry.ts";
 
 export const SETTINGS_SCHEMA_VERSION = 1;
+export const SETTINGS_BACKUP_FORMAT = "workbench-settings-backup";
+export const SETTINGS_BACKUP_VERSION = 1;
+
+export interface SettingsBackup {
+  format: typeof SETTINGS_BACKUP_FORMAT;
+  version: typeof SETTINGS_BACKUP_VERSION;
+  exportedAt: string;
+  modules: Record<string, Record<string, unknown>>;
+}
+
+export interface SettingsBackupChange {
+  moduleId: string;
+  key: string;
+  value: unknown;
+}
+
+export interface SettingsBackupPreview {
+  /** 备份涉及/当前的声明设置项总数（不含按钮） */
+  total: number;
+  changed: SettingsBackupChange[];
+  unchanged: number;
+  /** 备份里存在、但当前版本未声明的键数量（导入时忽略） */
+  ignored: number;
+}
+
+function parseSettingPath(path: string): { moduleId: string; key: string } | null {
+  if (!path.startsWith("modules.")) return null;
+  const rest = path.slice("modules.".length);
+  const dot = rest.indexOf(".");
+  if (dot <= 0 || dot === rest.length - 1) return null;
+  return { moduleId: rest.slice(0, dot), key: rest.slice(dot + 1) };
+}
+
+/** 导入前校验备份壳结构；返回 modules 桶，不检查具体值（值由 schema 清洗）。 */
+export function validateSettingsBackup(raw: unknown): Record<string, Record<string, unknown>> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("设置备份格式不正确：文件内容不是对象");
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.format !== SETTINGS_BACKUP_FORMAT) {
+    throw new Error("不是工作台设置备份文件（format 不匹配）");
+  }
+  if (obj.version !== SETTINGS_BACKUP_VERSION) {
+    throw new Error(`设置备份版本不支持（需要 v${SETTINGS_BACKUP_VERSION}）`);
+  }
+  const mods = obj.modules;
+  if (!mods || typeof mods !== "object" || Array.isArray(mods)) {
+    throw new Error("设置备份格式不正确：缺少 modules 对象");
+  }
+  for (const [mid, bag] of Object.entries(mods as Record<string, unknown>)) {
+    if (!bag || typeof bag !== "object" || Array.isArray(bag)) {
+      throw new Error(`设置备份格式不正确：modules.${mid} 不是对象`);
+    }
+  }
+  return mods as Record<string, Record<string, unknown>>;
+}
 
 function cloneDefault(value: unknown): unknown {
   return Array.isArray(value) ? [...value] : value;
@@ -179,19 +235,104 @@ export class SettingsStore {
     return changed;
   }
 
+  /** 某模块当前偏离默认值的单个键（与重置同口径：未落盘按默认、按 schema 清洗后比较）。 */
+  isModified(moduleId: string, key: string): boolean {
+    return this.isPathModified(this.path(moduleId, key, true));
+  }
+
+  private isPathModified(path: string): boolean {
+    const raw = getByPath(this.data as unknown as Record<string, unknown>, path);
+    if (raw === undefined) return false;
+    const item = this.itemsByPath.get(path);
+    const effective = item ? sanitizeSettingValue(item, raw) : raw;
+    const value = this.defaultsByPath.get(path);
+    return !sameSettingValue(effective, value);
+  }
+
   /** 某模块当前偏离默认值的键（与重置同口径：未落盘按默认、按 schema 清洗后比较）。 */
   modifiedKeys(moduleId: string): string[] {
     const prefix = `modules.${moduleId}.`;
     const out: string[] = [];
-    for (const [path, value] of this.defaultsByPath) {
+    for (const path of this.defaultsByPath.keys()) {
       if (!path.startsWith(prefix)) continue;
-      const raw = getByPath(this.data as unknown as Record<string, unknown>, path);
-      if (raw === undefined) continue;
-      const item = this.itemsByPath.get(path);
-      const effective = item ? sanitizeSettingValue(item, raw) : raw;
-      if (!sameSettingValue(effective, value)) out.push(path.slice(prefix.length));
+      if (this.isPathModified(path)) out.push(path.slice(prefix.length));
     }
     return out;
+  }
+
+  /** 单条设置恢复默认（2027-01-01 设置页「只看已修改 + 单项恢复」）。
+   *  已经是默认 / 未落盘时返回 null；只写这一项并落盘一次，其他设置不动。 */
+  async resetKey(moduleId: string, key: string): Promise<{ key: string; value: unknown } | null> {
+    const path = this.path(moduleId, key, false);
+    if (!this.isPathModified(path)) return null;
+    const value = this.defaultsByPath.get(path);
+    const next = cloneDefault(value);
+    setByPath(this.data as unknown as Record<string, unknown>, path, next);
+    await this.schedulePersist();
+    return { key, value: cloneDefault(next) };
+  }
+
+  /** 导出完整设置备份（所有声明设置项的有效值，不带界面状态 / _legacy）。 */
+  exportBackup(now = new Date()): SettingsBackup {
+    const modules: Record<string, Record<string, unknown>> = {};
+    for (const path of this.defaultsByPath.keys()) {
+      const parsed = parseSettingPath(path);
+      if (!parsed) continue;
+      const value = this.get(parsed.moduleId, parsed.key);
+      (modules[parsed.moduleId] ??= {})[parsed.key] = cloneDefault(value);
+    }
+    return {
+      format: SETTINGS_BACKUP_FORMAT,
+      version: SETTINGS_BACKUP_VERSION,
+      exportedAt: now.toISOString(),
+      modules,
+    };
+  }
+
+  /** 预演导入：只算不写，供确认弹窗显示会改多少项、忽略多少未知项。
+   *  口径：备份里缺失的新版本声明项按默认值处理（整套覆盖恢复）。 */
+  previewBackup(raw: unknown): SettingsBackupPreview {
+    const modules = validateSettingsBackup(raw);
+    let ignored = 0;
+    for (const [mid, bag] of Object.entries(modules)) {
+      for (const key of Object.keys(bag)) {
+        if (!this.itemsByPath.has(`modules.${mid}.${key}`)) ignored += 1;
+      }
+    }
+    const changed: SettingsBackupChange[] = [];
+    let unchanged = 0;
+    for (const [path, item] of this.itemsByPath) {
+      const parsed = parseSettingPath(path);
+      if (!parsed) continue;
+      const bag = modules[parsed.moduleId];
+      const has = !!bag && Object.prototype.hasOwnProperty.call(bag, parsed.key);
+      const def = this.defaultsByPath.get(path);
+      const next = has ? sanitizeSettingValue(item, bag[parsed.key]) : cloneDefault(def);
+      const current = this.get(parsed.moduleId, parsed.key);
+      if (sameSettingValue(current, next)) unchanged += 1;
+      else changed.push({ moduleId: parsed.moduleId, key: parsed.key, value: cloneDefault(next) });
+    }
+    return { total: this.itemsByPath.size, changed, unchanged, ignored };
+  }
+
+  /** 按备份整套覆盖恢复设置：备份里的声明项写入（按 schema 清洗），缺失的声明项恢复默认；
+   *  未知键 / 按钮忽略；只落盘一次，只返回真正发生变化的项供模块回调。 */
+  async importBackup(raw: unknown): Promise<SettingsBackupPreview> {
+    const modules = validateSettingsBackup(raw);
+    const preview = this.previewBackup(raw);
+    if (preview.changed.length === 0) return preview;
+    for (const change of preview.changed) {
+      const path = `modules.${change.moduleId}.${change.key}`;
+      const item = this.itemsByPath.get(path);
+      if (!item) continue;
+      const bag = modules[change.moduleId];
+      const has = !!bag && Object.prototype.hasOwnProperty.call(bag, change.key);
+      const def = this.defaultsByPath.get(path);
+      const next = has ? sanitizeSettingValue(item, bag[change.key]) : cloneDefault(def);
+      setByPath(this.data as unknown as Record<string, unknown>, path, cloneDefault(next));
+    }
+    await this.schedulePersist();
+    return preview;
   }
 
   /** 整模块取一份快照（渲染一屏时用，避免逐项 get）。 */

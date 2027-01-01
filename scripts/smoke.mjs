@@ -1033,6 +1033,18 @@ async function main() {
       if (!tab?.containerEl?.querySelector?.('[data-wb-action="reset-defaults"]')) {
         errors.push("设置页缺少「恢复默认」确认入口（data-wb-action=reset-defaults）");
       }
+      for (const action of ["filter-modified", "export-settings", "import-settings", "reset-item"]) {
+        if (!tab?.containerEl?.querySelector?.(`[data-wb-action="${action}"]`)) {
+          errors.push(`设置页缺少入口（data-wb-action=${action}）`);
+        }
+      }
+      const filterBtn = tab?.containerEl?.querySelector?.('[data-wb-action="filter-modified"]');
+      if (filterBtn) {
+        filterBtn.click?.();
+        const heading = (tab?.containerEl?.querySelector?.(".wb-settings-head h3")?.textContent ?? "").trim();
+        if (heading !== "已修改设置") errors.push(`「只看已修改」未切到已修改视图（标题为「${heading}」）`);
+        navBtn?.click?.();
+      }
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
