@@ -6,6 +6,7 @@ import {
   parseSettingPreview,
   settingWordCount,
   type SettingPreviewBlock,
+  type SettingTemplateKind,
 } from './setting-model'
 import { SETTING_FILE, type LoadedProject } from './types'
 
@@ -41,18 +42,26 @@ export function SettingPanel({ project, busy, onSave, onOpenFile }: SettingPanel
   const [draft, setDraft] = useState('')
   const taRef = useRef<HTMLTextAreaElement>(null)
   const raw = project.settingRaw || ''
-  const exists = project.settingExists || raw.trim().length > 0
+  const hasContent = raw.trim().length > 0
+  const exists = project.settingExists || hasContent
   const words = useMemo(() => settingWordCount(raw), [raw])
   const blocks = useMemo(() => parseSettingPreview(raw), [raw])
   const dirty = editing && draft !== raw
+  const templateSwitch = useMemo(() => {
+    if (!editing || !draft.trim()) return null
+    const current = draft.trim()
+    if (current === defaultSettingContent('fiction').trim()) return { next: 'review' as SettingTemplateKind, label: '换成综述骨架' }
+    if (current === defaultSettingContent('review').trim()) return { next: 'fiction' as SettingTemplateKind, label: '换成创作骨架' }
+    return null
+  }, [editing, draft])
 
   useEffect(() => {
     if (!editing) return
     try { taRef.current?.focus() } catch { /* 忽略失焦时机 */ }
   }, [editing])
 
-  const beginEdit = () => {
-    setDraft(raw.trim() ? raw : defaultSettingContent())
+  const beginEdit = (kind: SettingTemplateKind = 'fiction') => {
+    setDraft(raw.trim() ? raw : defaultSettingContent(kind))
     setEditing(true)
   }
 
@@ -89,16 +98,18 @@ export function SettingPanel({ project, busy, onSave, onOpenFile }: SettingPanel
                 <UiIcon name="arrow-up-right" size={14} />
               </button>
             )}
-            <button
-              type="button"
-              className="wb-wd-btn wb-wd-btn--icon"
-              onClick={beginEdit}
-              disabled={busy}
-              title="编辑核心设定"
-              aria-label="编辑核心设定"
-            >
-              <UiIcon name="pencil" size={14} />
-            </button>
+            {hasContent && (
+              <button
+                type="button"
+                className="wb-wd-btn wb-wd-btn--icon"
+                onClick={() => beginEdit('fiction')}
+                disabled={busy}
+                title="编辑核心设定"
+                aria-label="编辑核心设定"
+              >
+                <UiIcon name="pencil" size={14} />
+              </button>
+            )}
           </span>
         )}
       </div>
@@ -117,9 +128,22 @@ export function SettingPanel({ project, busy, onSave, onOpenFile }: SettingPanel
               if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void save() }
               else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelEdit() }
             }}
-            placeholder="世界规则、人物与关系、术语、时间线、禁忌与已定事实…"
+            placeholder="写清核心设定、规则、概念或来源口径…"
             aria-label="核心设定内容"
           />
+          {templateSwitch && (
+            <div className="wb-wd-lf-setting-switchrow">
+              <button
+                type="button"
+                className="wb-wd-lf-setting-switch"
+                onClick={() => setDraft(defaultSettingContent(templateSwitch.next))}
+                disabled={busy}
+              >
+                <UiIcon name="shuffle" size={12} />
+                <span>{templateSwitch.label}</span>
+              </button>
+            </div>
+          )}
           <div className="wb-wd-lf-setting-actions">
             <span className="wb-wd-lf-setting-state">{dirty ? '未保存' : '已保存'}</span>
             <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={cancelEdit} disabled={busy}>取消</button>
@@ -129,7 +153,7 @@ export function SettingPanel({ project, busy, onSave, onOpenFile }: SettingPanel
             </button>
           </div>
         </div>
-      ) : exists ? (
+      ) : hasContent ? (
         <div className="wb-wd-lf-setting-view" tabIndex={0} aria-label="核心设定预览">
           {blocks.length > 0
             ? blocks.map((block, i) => <SettingPreviewLine key={`${block.kind}-${i}-${block.text.slice(0, 12)}`} block={block} />)
@@ -137,11 +161,17 @@ export function SettingPanel({ project, busy, onSave, onOpenFile }: SettingPanel
         </div>
       ) : (
         <div className="wb-wd-lf-setting-empty">
-          <span>给这部作品建一份核心设定：世界规则、人物、术语与时间线，写正文时可以随时对照。</span>
-          <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={beginEdit} disabled={busy}>
-            <UiIcon name="pencil" size={13} />
-            <span>写核心设定</span>
-          </button>
+          <span>选一份骨架开始写，内容会存进作品文件夹的 `_设定.md`，之后可随时修改。</span>
+          <div className="wb-wd-lf-setting-templates">
+            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => beginEdit('fiction')} disabled={busy} title="世界规则、人物关系、时间线与禁忌">
+              <UiIcon name="book-open" size={13} />
+              <span>创作设定</span>
+            </button>
+            <button type="button" className="wb-wd-btn" onClick={() => beginEdit('review')} disabled={busy} title="主题范围、核心论点、证据来源与口径">
+              <UiIcon name="clipboard-list" size={13} />
+              <span>综述设定</span>
+            </button>
+          </div>
         </div>
       )}
     </section>

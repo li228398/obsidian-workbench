@@ -19,6 +19,7 @@ import { TimelinePanel } from './TimelinePanel'
 import { ExportPanel } from './ExportPanel'
 import { ResearchBoard } from './ResearchBoard'
 import { SettingPanel } from './SettingPanel'
+import type { SettingTemplateKind } from './setting-model'
 import { buildDeliverExtras } from './deliver-plus'
 import {
   appendIdea,
@@ -173,12 +174,14 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const [npName, setNpName] = useState('')
   const [npQuestion, setNpQuestion] = useState('')
   const [npGoal, setNpGoal] = useState('')
+  const [npKind, setNpKind] = useState<SettingTemplateKind>('fiction')
   const [newChapterOpen, setNewChapterOpen] = useState(false)
   const [ncTitle, setNcTitle] = useState('')
   const [ncPurpose, setNcPurpose] = useState('')
   const [ncGoal, setNcGoal] = useState('')
   // 2026-12-31：空态「一步开写」——只填一个标题就建作品 + 第一篇并打开正文
   const [qsTitle, setQsTitle] = useState('')
+  const [qsKind, setQsKind] = useState<SettingTemplateKind>('fiction')
   const [pendingIdea, setPendingIdea] = useState<IdeaItem | null>(null)
   const [commitIndex, setCommitIndex] = useState(0)
 
@@ -749,14 +752,14 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       if (goal == null) { setError('目标字数请填正整数，或留空'); return }
     }
     await run(async () => {
-      const res = await createProject(app, { name, coreQuestion: npQuestion.trim(), targetWords: goal })
+      const res = await createProject(app, { name, coreQuestion: npQuestion.trim(), targetWords: goal, settingKind: npKind })
       setNewProjectOpen(false)
-      setNpName(''); setNpQuestion(''); setNpGoal('')
+      setNpName(''); setNpQuestion(''); setNpGoal(''); setNpKind('fiction')
       await refreshProjects(res.folderPath)
       setActiveFolder(res.folderPath)
       setMessage(`已新建作品《${res.name}》，先建第一章吧`)
     })
-  }, [npName, npQuestion, npGoal, app, run, refreshProjects])
+  }, [npName, npQuestion, npGoal, npKind, app, run, refreshProjects])
 
   const submitNewChapter = useCallback(async () => {
     const title = ncTitle.trim()
@@ -788,7 +791,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     const title = qsTitle.trim()
     if (!title) { setError('先写个标题就能开写，比如「联邦制怎么分权」'); return }
     await run(async () => {
-      const proj = await createProject(app, { name: title, coreQuestion: '', targetWords: null })
+      const proj = await createProject(app, { name: title, coreQuestion: '', targetWords: null, settingKind: qsKind })
       const res = await createChapter(app, proj.folderPath, { title, purpose: '', targetWords: null })
       setQsTitle('')
       await refreshProjects(proj.folderPath)
@@ -799,7 +802,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       setMessage(`已建好《${proj.name}》和第一篇《${res.title}》`)
       onOpenFile(res.filePath, 1)
     })
-  }, [qsTitle, app, run, refreshProjects, applyProject, onOpenFile])
+  }, [qsTitle, qsKind, app, run, refreshProjects, applyProject, onOpenFile])
 
   const initFolder = useCallback(async (folderPath: string) => {
     await run(async () => {
@@ -1202,6 +1205,31 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const selectedTarget = selectedChapter?.targetWords ?? null
   const progressGoalValue = project?.parsed.frontmatter.targetWords != null ? String(project.parsed.frontmatter.targetWords) : ''
 
+  const renderKindPicker = (value: SettingTemplateKind, onChange: (kind: SettingTemplateKind) => void) => (
+    <div className="wb-wd-lf-kind-picker" role="group" aria-label="写作类型，决定核心设定默认骨架">
+      <button
+        type="button"
+        data-on={value === 'fiction'}
+        aria-pressed={value === 'fiction'}
+        onClick={() => onChange('fiction')}
+        title="创作：世界规则、人物关系、时间线与禁忌"
+      >
+        <UiIcon name="book-open" size={12} />
+        <span>创作</span>
+      </button>
+      <button
+        type="button"
+        data-on={value === 'review'}
+        aria-pressed={value === 'review'}
+        onClick={() => onChange('review')}
+        title="综述：主题范围、核心论点、证据来源与口径"
+      >
+        <UiIcon name="clipboard-list" size={12} />
+        <span>综述</span>
+      </button>
+    </div>
+  )
+
   // ── 无作品：空态（2026-12-31 首屏 P1 三件套：总数 + 为什么是 0 + 一键直接开写） ──
   const renderEmptyWorkspace = () => (
     <div className="wb-wd-lf-empty">
@@ -1210,6 +1238,10 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
         <div className="wb-wd-lf-empty-title">还没有长文作品 · 0 部</div>
         <div className="wb-wd-lf-empty-desc">
           这里列的是「{LONGFORM_ROOT}」下的专题文件夹：篇目正文、资料与引用都放在同一个文件夹里。目前还没有这样的文件夹，所以列表是空的——起个标题就能直接开写，专题和第一篇会自动建好。
+        </div>
+        <div className="wb-wd-lf-kind-row">
+          <span>核心设定骨架</span>
+          {renderKindPicker(qsKind, setQsKind)}
         </div>
         <div className="wb-wd-lf-qs">
           <input
@@ -1226,7 +1258,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             <span>开始写</span>
           </button>
         </div>
-        <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+        <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNpKind('fiction'); setNewProjectOpen(true) }}>
           <UiIcon name="plus" size={14} />
           <span>新建专题（可填核心问题与目标字数）</span>
         </button>
@@ -1273,6 +1305,10 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               <span className="wb-wd-lf-rail-emptyico" aria-hidden="true"><UiIcon name="pen-line" size={22} /></span>
               <strong className="wb-wd-lf-rail-emptytitle">还没有长文作品 · 0 部</strong>
               <p className="wb-wd-lf-rail-emptydesc">「{LONGFORM_ROOT}」下还没有专题文件夹，所以是空的。起个标题直接开写，专题和第一篇会自动建好。</p>
+              <div className="wb-wd-lf-kind-row">
+                <span>核心设定骨架</span>
+                {renderKindPicker(qsKind, setQsKind)}
+              </div>
               <div className="wb-wd-lf-qs wb-wd-lf-qs--rail">
                 <input
                   className="wb-wd-lf-qs-input"
@@ -1287,7 +1323,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                   <UiIcon name="pen-line" size={14} /><span>开始写</span>
                 </button>
               </div>
-              <button type="button" className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-rail-emptybtn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-rail-emptybtn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNpKind('fiction'); setNewProjectOpen(true) }}>
                 <UiIcon name="plus" size={14} /><span>新建专题</span>
               </button>
               {error && <div className="wb-wd-lf-rail-msg"><UiIcon name="alert-triangle" size={13} /><span>{error}</span></div>}
@@ -1399,6 +1435,10 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                 onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitNewProject() } }}
               />
             </label>
+            <div className="wb-wd-lf-field">
+              <span>写作类型</span>
+              {renderKindPicker(npKind, setNpKind)}
+            </div>
             <label className="wb-wd-lf-field">
               <span>核心问题（可选）</span>
               <input value={npQuestion} onChange={(e) => setNpQuestion(e.target.value)} placeholder="这个专题要回答什么问题？" />
@@ -1617,7 +1657,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                 </select>
               </div>
               <div className="wb-wd-lf-head-actions">
-                <button type="button" className="wb-wd-btn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+                <button type="button" className="wb-wd-btn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNpKind('fiction'); setNewProjectOpen(true) }}>
                   <UiIcon name="plus" size={14} /><span>新建作品</span>
                 </button>
                 <button type="button" className="wb-wd-btn" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}>

@@ -257,6 +257,22 @@ test('核心设定: 默认骨架含核心小节与可读提示，不塞假正文
   assert.ok(blocks.some((b) => b.kind === 'h2' && b.text === '人物与关系'))
 })
 
+test('核心设定: 默认创作骨架与综述骨架各司其职', () => {
+  const fiction = defaultSettingContent()
+  for (const heading of ['一句话核心', '世界与规则', '人物与关系', '术语与称谓', '时间线与已定事实', '禁忌与待确认']) {
+    assert.ok(fiction.includes(`## ${heading}`), `创作骨架缺少小节：${heading}`)
+  }
+  assert.ok(!fiction.includes('证据与资料来源'))
+  const review = defaultSettingContent('review')
+  assert.match(review, /^# 核心设定/)
+  for (const heading of ['主题与核心问题', '范围与边界', '核心论点', '结构与论证顺序', '证据与资料来源', '关键概念与口径', '争议、反例与空白', '引用与更新约定']) {
+    assert.ok(review.includes(`## ${heading}`), `综述骨架缺少小节：${heading}`)
+  }
+  assert.ok(!review.includes('人物与关系'), '综述不应要求虚构人物设定')
+  assert.ok(review.includes('主要笔记 / 高亮块入口'), '综述骨架要引导从仓库笔记取材')
+  assert.ok(settingWordCount(defaultSettingContent('fiction')) > 0 && settingWordCount(review) > 0)
+})
+
 test('核心设定预览: 解析标题/列表/引用/段落，跳过空列表与 CRLF', () => {
   const raw = [
     '# 核心设定',

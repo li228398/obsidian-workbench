@@ -2,13 +2,15 @@ import { countTextWords } from '../../../utils/wordCountCore.ts'
 
 export type SettingPreviewKind = 'h1' | 'h2' | 'h3' | 'li' | 'quote' | 'p'
 
+export type SettingTemplateKind = 'fiction' | 'review'
+
 export interface SettingPreviewBlock {
   kind: SettingPreviewKind
   text: string
 }
 
-/** 新作品 / 首次写设定的骨架：只给结构提示，不塞假内容 */
-export function defaultSettingContent(): string {
+/** 创作骨架：世界规则、人物关系、时间线与禁忌 */
+export function fictionSettingContent(): string {
   return [
     '# 核心设定',
     '',
@@ -36,6 +38,47 @@ export function defaultSettingContent(): string {
     '- ',
     '',
   ].join('\n')
+}
+
+/** 综述骨架：汇总仓库笔记时先定主题、边界、论点、证据与口径 */
+export function reviewSettingContent(): string {
+  return [
+    '# 核心设定',
+    '',
+    '> 写正文前先在这里定住综述的主题、范围、论点与来源口径；每写一章回来对一下，避免跑题或口径打架。',
+    '',
+    '## 主题与核心问题',
+    '- 这篇综述想回答什么？读完最该带走的一句话是：',
+    '',
+    '## 范围与边界',
+    '- 纳入哪些笔记 / 时间 / 主题：',
+    '- 先不展开的相邻话题：',
+    '',
+    '## 核心论点',
+    '- ',
+    '',
+    '## 结构与论证顺序',
+    '- 每一章回答哪个小问题、用哪些材料支撑：',
+    '',
+    '## 证据与资料来源',
+    '- 主要笔记 / 高亮块入口：',
+    '- 一手材料、二手观点与待核实项：',
+    '',
+    '## 关键概念与口径',
+    '- 术语定义、统计口径、时间范围、译名统一：',
+    '',
+    '## 争议、反例与空白',
+    '- 不同观点 / 反例 / 还没答案的问题：',
+    '',
+    '## 引用与更新约定',
+    '- 引用方式（自然引用 / 摘录）与推翻旧结论时要同步改的地方：',
+    '',
+  ].join('\n')
+}
+
+/** 新作品 / 首次写设定的骨架：只给结构提示，不塞假内容 */
+export function defaultSettingContent(kind: SettingTemplateKind = 'fiction'): string {
+  return kind === 'review' ? reviewSettingContent() : fictionSettingContent()
 }
 
 export function settingWordCount(raw: string): number {

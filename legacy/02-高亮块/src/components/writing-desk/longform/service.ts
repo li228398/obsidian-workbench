@@ -35,7 +35,7 @@ import {
   type ResolvedChapter,
   type ResolvedSupport,
 } from './types.ts'
-import { defaultSettingContent } from './setting-model.ts'
+import { defaultSettingContent, type SettingTemplateKind } from './setting-model.ts'
 import { hashText } from './galley-model.ts'
 import { findDupParagraphs, type DupChapterInput, type DupReport } from './dup-check.ts'
 
@@ -402,7 +402,7 @@ async function uniquePath(app: App, folder: string, base: string, ext: string): 
 
 export async function createProject(
   app: App,
-  input: { name: string; coreQuestion?: string; targetWords?: number | null },
+  input: { name: string; coreQuestion?: string; targetWords?: number | null; settingKind?: SettingTemplateKind },
 ): Promise<{ folderPath: string; name: string }> {
   const cleanName = sanitizeFileName(input.name)
   await ensureFolderRecursive(app, LONGFORM_ROOT)
@@ -416,18 +416,18 @@ export async function createProject(
     date,
   }))
   await app.vault.create(`${folderPath}/${IDEAS_FILE}`, defaultIdeasContent())
-  await app.vault.create(`${folderPath}/${SETTING_FILE}`, defaultSettingContent())
+  await app.vault.create(`${folderPath}/${SETTING_FILE}`, defaultSettingContent(input.settingKind ?? 'fiction'))
   return { folderPath, name: folderName }
 }
 
-export async function initializeFolderAsProject(app: App, folderPath: string): Promise<void> {
+export async function initializeFolderAsProject(app: App, folderPath: string, settingKind: SettingTemplateKind = 'fiction'): Promise<void> {
   const folder = normFolder(folderPath)
   const name = folder.split('/').pop() || folder
   if (asFile(app, `${folder}/${PROJECT_FILE}`)) throw new Error('这个文件夹里已经有 _项目.md')
   const date = todayStamp()
   await app.vault.create(`${folder}/${PROJECT_FILE}`, defaultProjectContent({ name, date }))
   if (!asFile(app, `${folder}/${IDEAS_FILE}`)) await app.vault.create(`${folder}/${IDEAS_FILE}`, defaultIdeasContent())
-  if (!asFile(app, `${folder}/${SETTING_FILE}`)) await app.vault.create(`${folder}/${SETTING_FILE}`, defaultSettingContent())
+  if (!asFile(app, `${folder}/${SETTING_FILE}`)) await app.vault.create(`${folder}/${SETTING_FILE}`, defaultSettingContent(settingKind))
 }
 
 export async function createChapter(

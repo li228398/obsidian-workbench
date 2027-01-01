@@ -3347,6 +3347,34 @@
   line-height: var(--wb-lh-reading);
 }
 
+.wb-wd-lf-setting-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-2);
+}
+
+.wb-wd-lf-setting-switchrow {
+  flex: 0 0 auto;
+}
+
+.wb-wd-lf-setting-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  color: var(--wb-c-accent-deep);
+  font-size: var(--wb-fs-11);
+  cursor: pointer;
+}
+
+.wb-wd-lf-setting-switch:hover {
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+}
+
 .wb-wd-lf-setting-edit {
   flex: 1 1 auto;
   min-height: 0;
@@ -6481,6 +6509,63 @@
 }
 .wb-wd-lf-qs--rail .wb-wd-lf-qs-input {
   flex: 1 1 120px;
+}
+
+/* 写作类型：决定核心设定默认骨架（创作 / 综述） */
+.wb-wd-lf-kind-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wb-sp-2);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-kind-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-chip);
+  background: color-mix(in srgb, var(--wb-c-ink) 3%, transparent);
+}
+
+.wb-wd-lf-kind-picker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: calc(var(--wb-r-chip) - 2px);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wb-wd-lf-kind-picker button[data-on="true"] {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.wb-wd-lf-kind-picker button:hover {
+  color: var(--wb-c-ink);
+}
+
+.wb-wd-lf-field .wb-wd-lf-kind-row {
+  justify-content: flex-start;
+}
+
+@media (max-width: 520px) {
+  .wb-wd-lf-kind-picker button {
+    min-height: 32px;
+  }
 }
 
 /* 2026-12-25：批次 C · 专题看板（篇目 / 线索 / 任务与目标）。 */
