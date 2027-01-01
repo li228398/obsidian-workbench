@@ -20,6 +20,7 @@ import {
 } from "obsidian";
 import { setPinnedGroup } from "../core/note-group";
 import { isEmptyNote, isDeprecatedFrontmatter } from "../core/note-cleanup";
+import { inIncompleteScope } from "../core/incomplete-mark";
 import { buildHeaderCard } from "../ui/header-card";
 import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
 import { longPress } from "../ui/long-press";
@@ -268,7 +269,7 @@ export class IncompleteNotesView extends ItemView {
 		const s = this.plugin.settings;
 		if (!s.incompleteNotes) {
 			s.incompleteNotes = {
-				targetWords: 20000, excludeFolders: [], excludeTags: [], ignoredPaths: [],
+				targetWords: 20000, includeFolders: [], excludeFolders: [], excludeTags: [], ignoredPaths: [],
 				headerCollapsed: false,
 			};
 			void this.plugin.saveSettings().catch(() => {});
@@ -301,7 +302,8 @@ export class IncompleteNotesView extends ItemView {
 	/** 全量重算：扫描所有 Markdown 文件，重建 stats 与摘要（打开 / 设置变更 / 结构变动 / 手动刷新时调用）。 */
 	private async computeFull(): Promise<void> {
 		const cfg = this.ensureCfg();
-		const files = this.app.vault.getMarkdownFiles();
+		// 仅监测文件夹白名单：白名单外文件根本不入统计 / 列表 / 徽标，也不伪装成「已排除」。
+		const files = this.app.vault.getMarkdownFiles().filter((f) => inIncompleteScope(f.path, cfg));
 		const stats: NoteStat[] = [];
 		const liveKeys = new Set<string>();
 		for (const file of files) {
@@ -316,8 +318,12 @@ export class IncompleteNotesView extends ItemView {
 
 	/** 单篇笔记统计：排除判定 + 标签 + 字数（字数命中「路径+mtime+精确开关」缓存则跳过昂贵的重新统计）。 */
 	private async computeOne(cfg: IncompleteNotesSettings, file: TFile): Promise<NoteStat> {
+		const outOfScope = !inIncompleteScope(file.path, cfg);
 		const inFolder = cfg.excludeFolders.some(
-			(f) => file.path === f || file.path.startsWith(f + "/"),
+			(f) => {
+				const norm = String(f ?? "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+				return norm && (file.path === norm || file.path.startsWith(norm + "/"));
+			},
 		);
 		const tags = getNoteTags(this.app, file);
 		const hitTag = tags.some((t) => cfg.excludeTags.includes(t));
@@ -338,8 +344,8 @@ export class IncompleteNotesView extends ItemView {
 			file,
 			words,
 			tags,
-			excluded: inFolder || hitTag,
-			excludeReason: inFolder ? "排除文件夹" : hitTag ? "排除标签" : "",
+			excluded: outOfScope || inFolder || hitTag,
+			excludeReason: outOfScope ? "不在仅监测范围" : inFolder ? "排除文件夹" : hitTag ? "排除标签" : "",
 			ignored,
 			// 两个「清理」口径（2026-11-01）：待废弃看 frontmatter，空文件看字节/字数。
 			// metadataCache 在测试桩里可能不存在 —— 防御式取值，别让整个视图挂掉。
@@ -365,6 +371,11 @@ export class IncompleteNotesView extends ItemView {
 				const byPath = new Map<string, NoteStat>();
 				for (const s of this.stats) byPath.set(s.file.path, s);
 				for (const path of this.pendingChangedPaths) {
+					if (!inIncompleteScope(path, cfg)) {
+						byPath.delete(path);
+						this.wordCache.delete(path);
+						continue;
+					}
 					const af = this.app.vault.getAbstractFileByPath(path);
 					if (af instanceof TFile) byPath.set(path, await this.computeOne(cfg, af));
 					else {
@@ -464,7 +475,7 @@ export class IncompleteNotesView extends ItemView {
 			title: "未完成笔记",
 			summary: {
 				text: `未达标 ${this.summary.incomplete} · 总 ${this.summary.total}`,
-				title: "「未达标」= 计入考核且正文字数低于目标的篇数；「总」= 库中全部 Markdown 笔记（含已排除 / 已忽略）",
+				title: "「未达标」= 计入考核且正文字数低于目标的篇数；「总」= 监测范围内的 Markdown 笔记（含已排除 / 已忽略；未设白名单时为全库）",
 			},
 			buttons: [
 				{
@@ -592,7 +603,7 @@ export class IncompleteNotesView extends ItemView {
 				const tgt = fmtCount(target);
 				mk(`${this.summary.total}`, "总", "var(--text-normal)", {
 					filter: "all", active: this.filter === "all",
-					tip: "库中全部 Markdown 笔记数（含已排除 / 已忽略）。点击查看全部。",
+					tip: "监测范围内的 Markdown 笔记数（含已排除 / 已忽略；未设白名单时为全库）。点击查看全部。",
 				});
 				mk(`${this.summary.recentDone}`, `近${RECENT_DONE_DAYS}达标`, "var(--vc-moss, #7f9e74)", {
 					filter: "recent", active: this.filter === "recent",
@@ -1289,7 +1300,7 @@ export class IncompleteNotesView extends ItemView {
 			const tab = anyApp.settingTab ?? (this.plugin as unknown as { settingTab?: { revealIncomplete?: () => void } }).settingTab;
 			if (tab && typeof tab.revealIncomplete === "function") tab.revealIncomplete();
 		} else {
-			new Notice("请在「设置 → 未完成笔记」中配置目标字数、排除文件夹与标签。");
+			new Notice("请在「设置 → 未完成笔记」中配置目标字数、仅监测文件夹白名单、排除文件夹与标签。");
 		}
 	}
 
@@ -1316,8 +1327,10 @@ export class IncompleteNotesView extends ItemView {
 // ── 忽略文件夹 / 标签 选择弹窗（Obsidian 原生自动补全）──
 
 class ExcludePickerModal extends ModalShell {
+	private chosenInclude = new Set<string>();
 	private chosenFolders = new Set<string>();
 	private chosenTags = new Set<string>();
+	private iChips!: HTMLElement;
 	private fChips!: HTMLElement;
 	private tChips!: HTMLElement;
 	private onSaved: () => void;
@@ -1326,6 +1339,7 @@ class ExcludePickerModal extends ModalShell {
 		super(app);
 		this.onSaved = onSaved;
 		const cfg = plugin.settings.incompleteNotes ?? DEFAULT_SETTINGS.incompleteNotes;
+		for (const f of cfg.includeFolders ?? []) this.chosenInclude.add(f);
 		for (const f of cfg.excludeFolders) this.chosenFolders.add(f);
 		// metadataCache.getTags() 返回带 #；存储与 getNoteTags 对齐（不带 #）以便 compute 匹配
 		for (const t of cfg.excludeTags) this.chosenTags.add(t.replace(/^#/, ""));
@@ -1333,11 +1347,21 @@ class ExcludePickerModal extends ModalShell {
 
 	async onOpen(): Promise<void> {
 		// P9（2026-12-05）：收进外壳。原来手搭 head / body / foot 三层 + 21 处内联样式，
-		// 标题与两个出口都在自己手里；现在只留正文（两段补全输入 + 已选 chips），出口归底栏。
-		const body = this.buildShell("选择要忽略的文件夹 / 标签", "filter", { size: "md" });
+		// 标题与两个出口都在自己手里；现在只留正文（三段补全输入 + 已选 chips），出口归底栏。
+		const body = this.buildShell("设置未完成笔记的监测范围", "filter", { size: "md" });
+
+		// 仅监测文件夹（白名单）
+		const iTitle = body.createDiv({ cls: "vc-excl-title", text: "仅监测文件夹（白名单，留空 = 全库）" });
+		const iHint = body.createDiv({ cls: "vc-excl-hint", text: "先按白名单限定范围，再扣掉下面的排除文件夹与标签；白名单外的笔记不进统计、列表与文件树徽标。" });
+		const iInput = body.createEl("input", { type: "text", placeholder: "输入要监测的文件夹，如 A永久笔记…", cls: "vc-excl-input" });
+		new FolderInputSuggest(this.app, iInput, (f) => {
+			this.chosenInclude.add(f.path);
+			this.renderChips();
+		});
+		this.iChips = body.createDiv({ cls: "vc-excl-chips" });
 
 		// 文件夹
-		const fTitle = body.createDiv({ cls: "vc-excl-title", text: "文件夹（其下所有笔记不计入达标考核）" });
+		const fTitle = body.createDiv({ cls: "vc-excl-title is-spaced", text: "排除文件夹（其下所有笔记不计入达标考核）" });
 		const fHint = body.createDiv({ cls: "vc-excl-hint", text: "开始输入时，Obsidian 会自动列出匹配文件夹，选中即可忽略。" });
 		const fInput = body.createEl("input", { type: "text", placeholder: "输入文件夹名…", cls: "vc-excl-input" });
 		new FolderInputSuggest(this.app, fInput, (f) => {
@@ -1363,6 +1387,7 @@ class ExcludePickerModal extends ModalShell {
 		const ok = this.footEl.createEl("button", { text: "确定", cls: "mod-cta" });
 		ok.addEventListener("click", async () => {
 			const cfg = this.plugin.settings.incompleteNotes ?? DEFAULT_SETTINGS.incompleteNotes;
+			cfg.includeFolders = [...this.chosenInclude];
 			cfg.excludeFolders = [...this.chosenFolders];
 			cfg.excludeTags = [...this.chosenTags];
 			await this.plugin.saveSettings();
@@ -1371,8 +1396,19 @@ class ExcludePickerModal extends ModalShell {
 		});
 	}
 	private renderChips(): void {
+		this.iChips.empty();
 		this.fChips.empty();
 		this.tChips.empty();
+		if (this.chosenInclude.size === 0) {
+			const e = this.iChips.createDiv({ text: "（留空 = 监测全库）" });
+			vis(e, { fontSize: "11px", color: "var(--text-faint)" });
+		}
+		for (const f of [...this.chosenInclude].sort()) {
+			this.iChips.appendChild(this.chipEl(f, "folder", () => {
+				this.chosenInclude.delete(f);
+				this.renderChips();
+			}));
+		}
 		if (this.chosenFolders.size === 0) {
 			const e = this.fChips.createDiv();
 			e.textContent = "（尚未选择文件夹）";

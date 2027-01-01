@@ -1,8 +1,8 @@
 // 标签树视图 v3（豆包工作 2027-01-01 重构）
 //
 // 旧版「独有/全部 + 净变动 + 历史字数」整体退役，本文件是新的干净实现：
-//   · 模式一：增强文件夹式标签树（X/Z、字数 W、直属 N；两行结构 + 文件第三行渐进标签）
-//   · 模式二：局部关系（当前标签 / 当前文件），同一注册视图内切换
+//   · 模式一：增强文件夹式标签树（#层级 徽标、X/Z、字数 W、直属 N；文件其他标签渐进收进 i 图标）
+//   · 模式二：局部关系（当前笔记的标签 → 各标签下的同标签笔记），同一注册视图内切换
 //   · 口径、去重、字数格式全部在 core/tag-tree-model.ts 中，视图只做交互与 DOM
 //
 // 红线：不写 !important、不写内联 style、不拉 git 历史、字数快照只进视图时算一次。
@@ -38,7 +38,6 @@ import {
 export const TAG_TREE_VIEW_TYPE = "vault-changelog-tag-tree";
 
 type ViewMode = "tree" | "local";
-type LocalScope = "tag" | "file";
 
 interface WordCacheEntry {
   mtime: number;
@@ -64,13 +63,19 @@ type DropAccept = "both" | "file" | "tag";
 interface UiPrefs {
   mode?: ViewMode;
   sort?: TagTreeSortMode;
-  localScope?: LocalScope;
   expandedDeep?: string[];
   expandedBig?: string[];
   expandedDirect?: string[];
   collapsedDirect?: string[];
   untaggedOpen?: boolean;
   untaggedTouched?: boolean;
+}
+
+interface ViewAnchor {
+  key: string;
+  offset: number;
+  fallbackKeys: string[];
+  hadFocus: boolean;
 }
 
 function loadPrefs(): UiPrefs {
@@ -115,11 +120,9 @@ export class TagTreeView extends ItemView {
   // 视图状态
   private mode: ViewMode = "tree";
   private sortMode: TagTreeSortMode = "name";
-  private localScope: LocalScope = "tag";
   private filterText = "";
   private searchEl: HTMLInputElement | null = null;
   private searchComposing = false;
-  private selectedTag: string | null = null;
   private pinnedPath: string | null = null;
   private highlightTag: string | null = null;
 
@@ -142,7 +145,6 @@ export class TagTreeView extends ItemView {
   private wordsReady = false;
   private wordsLoading = false;
   private model: TagTreeModel | null = null;
-  private inboundCache: Map<string, string[]> | null = null;
 
   constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
     super(leaf);
@@ -153,7 +155,6 @@ export class TagTreeView extends ItemView {
     if (prefs.sort === "name" || prefs.sort === "files" || prefs.sort === "words") {
       this.sortMode = prefs.sort;
     }
-    if (prefs.localScope === "tag" || prefs.localScope === "file") this.localScope = prefs.localScope;
     this.expandedDeep = new Set(prefs.expandedDeep ?? []);
     this.expandedBig = new Set(prefs.expandedBig ?? []);
     this.expandedDirect = new Set(prefs.expandedDirect ?? []);
@@ -200,7 +201,6 @@ export class TagTreeView extends ItemView {
     savePrefs({
       mode: this.mode,
       sort: this.sortMode,
-      localScope: this.localScope,
       expandedDeep: [...this.expandedDeep].slice(-500),
       expandedBig: [...this.expandedBig].slice(-500),
       expandedDirect: [...this.expandedDirect].slice(-500),
@@ -241,13 +241,8 @@ export class TagTreeView extends ItemView {
         }, 1000);
       }),
     );
-    const inv = (): void => {
-      this.inboundCache = null;
-    };
-    this.registerEvent(this.app.metadataCache.on("resolved", inv));
-    this.registerEvent(this.app.metadataCache.on("deleted", inv));
     const onActiveFile = (): void => {
-      if (this.mode === "local" && this.localScope === "file" && !this.pinnedPath) {
+      if (this.mode === "local" && !this.pinnedPath) {
         this.forceNext = true;
         this.refresh();
       }
@@ -354,8 +349,6 @@ export class TagTreeView extends ItemView {
     return [
       this.mode,
       this.sortMode,
-      this.localScope,
-      this.selectedTag ?? "",
       this.pinnedPath ?? "",
       this.filterText,
       this.batchMode ? "b1" : "b0",
@@ -396,6 +389,9 @@ export class TagTreeView extends ItemView {
     this.lastSig = sig;
     this.rendering = true;
     const scrollTop = root.scrollTop;
+    const anchor = this.captureAnchor(root);
+    const activeEl = document.activeElement as HTMLElement | null;
+    const activeAction = activeEl?.dataset?.action || "";
     try {
       this.model = this.buildModel();
       const host = root.ownerDocument.createElement("div");
@@ -411,6 +407,10 @@ export class TagTreeView extends ItemView {
       const caretPos = hadSearchFocus ? activeNow!.selectionStart : null;
       root.replaceChildren(...Array.from(host.children));
       root.scrollTop = scrollTop;
+      this.restoreAnchor(root, anchor, scrollTop);
+      if (activeAction) {
+        root.querySelector<HTMLElement>(`[data-action="${cssEscape(activeAction)}"]`)?.focus({ preventScroll: true });
+      }
       if (this.searchEl && hadSearchFocus) {
         this.searchEl.focus();
         const pos = caretPos ?? this.searchEl.value.length;
@@ -436,6 +436,63 @@ export class TagTreeView extends ItemView {
         this.pendingRefresh = false;
         this.refresh();
       }
+    }
+  }
+
+  /**
+   * 展开 / 折叠会改变 DOM 与列表高度：先记住当前焦点行（没有焦点则取视口顶部第一行）在视口中的位置，
+   * 重建后把同一行放回原位置，避免「全部展开」或折叠上方分支后突然跳走找不到当前位置。
+   */
+  private captureAnchor(root: HTMLElement): ViewAnchor | null {
+    const rows = Array.from(root.querySelectorAll<HTMLElement>(".wtt-render-host [data-key], [data-key]"));
+    if (!rows.length) return null;
+    const rootRect = root.getBoundingClientRect();
+    const active = document.activeElement as HTMLElement | null;
+    let chosen: HTMLElement | null = null;
+    if (active && root.contains(active)) {
+      chosen = active.closest<HTMLElement>("[data-key]");
+    }
+    if (!chosen) {
+      chosen = rows.find((el) => el.getBoundingClientRect().bottom > rootRect.top + 1) ?? rows[rows.length - 1];
+    }
+    if (!chosen) return null;
+    const key = chosen.dataset.key ?? "";
+    if (!key) return null;
+    const fallbackKeys: string[] = [];
+    const tagKey = chosen.dataset.tagKey ?? chosen.dataset.tag ?? "";
+    if (tagKey && !tagKey.startsWith("direct:") && tagKey !== "__root__") {
+      const parts = tagKey.split("/");
+      for (let i = parts.length - 1; i >= 1; i--) fallbackKeys.push(`tag:${parts.slice(0, i).join("/")}`);
+    }
+    if (tagKey.startsWith("direct:")) fallbackKeys.push(`tag:${tagKey.slice("direct:".length)}`);
+    if (chosen.dataset.branch) {
+      const branch = chosen.dataset.branch;
+      if (branch === "__untagged__") {
+        fallbackKeys.push("untagged");
+      } else {
+        const parts = branch.split("/");
+        for (let i = parts.length; i >= 1; i--) fallbackKeys.push(`tag:${parts.slice(0, i).join("/")}`);
+      }
+    }
+    const offset = chosen.getBoundingClientRect().top - rootRect.top;
+    const hadFocus = !!active && chosen.contains(active);
+    return { key, offset, fallbackKeys, hadFocus };
+  }
+
+  private restoreAnchor(root: HTMLElement, anchor: ViewAnchor | null, oldScrollTop: number): void {
+    if (!anchor) return;
+    const keys = [anchor.key, ...anchor.fallbackKeys, "root-summary"];
+    let el: HTMLElement | null = null;
+    for (const key of keys) {
+      if (!key) continue;
+      el = root.querySelector<HTMLElement>(`[data-key="${cssEscape(key)}"]`);
+      if (el) break;
+    }
+    if (!el) return;
+    const newOffset = el.getBoundingClientRect().top - root.getBoundingClientRect().top;
+    root.scrollTop = oldScrollTop + (newOffset - anchor.offset);
+    if (anchor.hadFocus && !el.contains(document.activeElement)) {
+      el.focus({ preventScroll: true });
     }
   }
 
@@ -481,7 +538,7 @@ export class TagTreeView extends ItemView {
       cls: "wtt-search",
       attr: {
         type: "search",
-        placeholder: this.mode === "tree" ? "搜索标签或文件名…" : "筛选当前关系…",
+        placeholder: this.mode === "tree" ? "搜索标签或文件名…" : "筛选当前笔记的标签或同标签笔记…",
         "aria-label": "搜索标签或文件名",
       },
     });
@@ -526,7 +583,7 @@ export class TagTreeView extends ItemView {
           type: "button",
           role: "tab",
           "aria-selected": String(this.mode === mode),
-          title: mode === "tree" ? "增强文件夹式标签树" : "当前标签 / 当前文件的局部关系",
+          title: mode === "tree" ? "增强文件夹式标签树" : "当前笔记的标签与各标签下的同标签笔记",
         },
       });
       b.dataset.on = this.mode === mode ? "1" : "0";
@@ -555,20 +612,86 @@ export class TagTreeView extends ItemView {
         "title",
         "已标：至少有一个可见标签的去重文件数（X）\n归属：文件—标签挂接次数（Z，跨标签多次计）\n字数：正文（含标题行）非空白字符数，进入视图时快照",
       );
+      this.renderTreeActions(row2);
     } else {
       summary.setText(this.localSummaryText());
     }
   }
 
-  private localSummaryText(): string {
+  /** 列表区常驻的全局展开 / 折叠图标（仅标签树模式；搜索时树自动全开，此时禁用并说明）。 */
+  private renderTreeActions(parent: HTMLElement): void {
+    const actions = parent.createDiv({
+      cls: "wtt-tree-actions",
+      attr: { role: "group", "aria-label": "全局展开与折叠" },
+    });
+    const filtering = !!this.filterText.trim();
+    const mk = (action: string, icon: string, title: string, fn: () => void) => {
+      const b = actions.createEl("button", {
+        cls: "wtt-iconbtn wtt-actbtn",
+        attr: {
+          type: "button",
+          "data-action": action,
+          title: filtering ? "搜索时分支自动展开，清空搜索后可用" : title,
+          "aria-label": title,
+        },
+      });
+      b.disabled = filtering;
+      setIcon(b, icon);
+      b.addEventListener("click", () => {
+        if (filtering) return;
+        fn();
+      });
+    };
+    mk("expand-all", "chevrons-down", "全部展开", () => this.expandAllNodes());
+    mk("collapse-all", "chevrons-up", "全部折叠", () => this.collapseAllNodes());
+  }
+
+  private expandAllNodes(): void {
     const m = this.model;
-    if (!m) return "";
-    if (this.localScope === "tag") {
-      const node = this.selectedTag ? m.allNodes.get(this.selectedTag) : null;
-      return node ? `#${node.full} · ${formatRatio(node.x, node.z)}` : "当前标签";
+    if (!m) return;
+    this.collapsed.clear();
+    this.collapsedDirect.clear();
+    for (const n of m.allNodes.values()) {
+      this.expandedDeep.add(n.full);
+      this.expandedBig.add(n.full);
+      if (n.direct > 0) this.expandedDirect.add(n.full);
     }
+    this.untaggedTouched = true;
+    this.untaggedOpen = true;
+    this.forceNext = true;
+    this.persistCollapsed();
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  private collapseAllNodes(): void {
+    const m = this.model;
+    if (m) {
+      for (const n of m.allNodes.values()) this.collapsed.add(n.full);
+    }
+    this.expandedDeep.clear();
+    this.expandedBig.clear();
+    this.expandedDirect.clear();
+    this.collapsedDirect.clear();
+    this.untaggedTouched = true;
+    this.untaggedOpen = false;
+    this.forceNext = true;
+    this.persistCollapsed();
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  private localSummaryText(): string {
     const f = this.activeTargetFile();
-    return f ? `当前文件 · ${f.basename}` : "当前文件";
+    if (!f) return "当前笔记";
+    const tags = Array.from(
+      new Set(
+        getNoteTags(this.app, f)
+          .map(normalizeTag)
+          .filter((t) => t && !isIgnoredTag(t, this.ignoreRoots)),
+      ),
+    );
+    return tags.length ? `${f.basename} · ${tags.length} 个标签` : f.basename;
   }
 
   private openMoreMenu(evt: MouseEvent): void {
@@ -628,15 +751,15 @@ export class TagTreeView extends ItemView {
       );
       menu.addItem((i) =>
         i
+          .setTitle("全部展开")
+          .setIcon("chevrons-down")
+          .onClick(() => this.expandAllNodes()),
+      );
+      menu.addItem((i) =>
+        i
           .setTitle("全部折叠")
           .setIcon("chevrons-up")
-          .onClick(() => {
-            const m = this.model;
-            if (m) for (const n of m.allNodes.values()) this.collapsed.add(n.full);
-            this.forceNext = true;
-            this.persistCollapsed();
-            this.refresh(0);
-          }),
+          .onClick(() => this.collapseAllNodes()),
       );
       menu.addSeparator();
       menu.addItem((i) =>
@@ -727,15 +850,41 @@ export class TagTreeView extends ItemView {
     });
   }
 
+  /**
+   * 标签用 `#层级` 徽标代替文件夹图标：一眼区分「这是标签、不是文件」，同时直接读出当前可见层级。
+   * 根汇总显示 `#`，未分类显示 `#0`；普通标签显示 `#1`、`#2`…（超过 9 级用 `#9+`，完整层级写进 title）。
+   */
+  private addTagBadge(parent: HTMLElement, depth: number, kind: "tag" | "root" | "untagged"): HTMLElement {
+    const badge = parent.createSpan({ cls: "wtt-tag-badge" });
+    badge.setAttribute("aria-hidden", "true");
+    if (kind === "root") {
+      badge.dataset.level = "0";
+      badge.textContent = "#";
+      badge.title = "全部可见标签";
+    } else if (kind === "untagged") {
+      badge.dataset.level = "0";
+      badge.textContent = "#0";
+      badge.title = "未分类：没有任何可见标签";
+    } else {
+      const d = Math.max(1, depth);
+      badge.dataset.level = String(Math.min(4, d));
+      badge.dataset.depth = String(Math.min(9, d));
+      badge.textContent = d <= 9 ? `#${d}` : "#9+";
+      badge.title = `第 ${d} 级标签`;
+    }
+    return badge;
+  }
+
   private renderRootSummary(body: HTMLElement, m: TagTreeModel): void {
     const row = body.createDiv({
       cls: "wtt-rootsum",
       attr: { title: "全部可见标签汇总；把标签拖到这里会提升回顶层" },
     });
+    row.dataset.key = "root-summary";
+    row.dataset.tagKey = "__root__";
     this.bindDropTarget(row, "__root__", "tag");
     const line1 = row.createDiv({ cls: "wtt-line1" });
-    const ico = line1.createSpan({ cls: "wtt-folder-ico" });
-    setIcon(ico, "tags");
+    this.addTagBadge(line1, 0, "root");
     line1.createSpan({ cls: "wtt-name wtt-rootsum-name", text: "全部标签" });
     line1.createSpan({
       cls: "wtt-ratio",
@@ -829,6 +978,9 @@ export class TagTreeView extends ItemView {
 
     const row = parent.createDiv({ cls: "wtt-folder" });
     row.dataset.tag = target.full;
+    row.dataset.tagKey = target.full;
+    row.dataset.key = `tag:${target.full}`;
+    row.dataset.branch = node.full;
     row.dataset.depth = dAttr;
     row.dataset.collapsed = isCollapsed ? "1" : "0";
     if (this.batchMode) row.addClass("is-batch");
@@ -864,30 +1016,13 @@ export class TagTreeView extends ItemView {
       line1.createSpan({ cls: "wtt-toggle wtt-toggle-spacer", attr: { "aria-hidden": "true" } });
     }
 
-    const folderIco = line1.createSpan({ cls: "wtt-folder-ico" });
-    setIcon(folderIco, hasChildren ? (isCollapsed ? "folder" : "folder-open") : "tag");
+    this.addTagBadge(line1, depth, "tag");
 
     line1.createSpan({
       cls: "wtt-name" + (this.highlightTag === target.full ? " is-hit" : ""),
       text: label,
       attr: { title: target.full },
     });
-
-    if (!this.batchMode) {
-      const rel = line1.createEl("button", {
-        cls: "wtt-rel-btn",
-        attr: {
-          type: "button",
-          title: `查看 #${target.full} 的局部关系`,
-          "aria-label": `查看 #${target.full} 的局部关系`,
-        },
-      });
-      setIcon(rel, "waypoints");
-      rel.addEventListener("click", (e) => {
-        e.stopPropagation();
-        this.enterLocalTag(target.full);
-      });
-    }
 
     line1.createSpan({
       cls: "wtt-ratio",
@@ -1001,6 +1136,9 @@ export class TagTreeView extends ItemView {
     const expanded = this.isDirectExpanded(node, depth);
     const row = parent.createDiv({ cls: "wtt-folder wtt-direct" });
     row.dataset.tag = `direct:${node.full}`;
+    row.dataset.tagKey = `direct:${node.full}`;
+    row.dataset.key = `direct:${node.full}`;
+    row.dataset.branch = node.full;
     row.dataset.depth = String(Math.min(3, depth));
     row.dataset.collapsed = expanded ? "0" : "1";
     row.setAttribute("tabindex", "0");
@@ -1068,6 +1206,9 @@ export class TagTreeView extends ItemView {
     const row = parent.createDiv({ cls: "wtt-file" });
     row.dataset.depth = String(Math.min(3, depth));
     row.dataset.path = file.path;
+    row.dataset.branch = branchFull || "__untagged__";
+    row.dataset.tagKey = branchFull;
+    row.dataset.key = `file:${branchFull}:${file.path}`;
     row.setAttribute("tabindex", "0");
     row.setAttribute("role", "link");
     row.setAttribute("title", file.path);
@@ -1075,40 +1216,39 @@ export class TagTreeView extends ItemView {
 
     const l1 = row.createDiv({ cls: "wtt-file-line1" });
     l1.createSpan({ cls: "wtt-file-title", text: file.basename });
+
+    const others = outsideTags(file, branchFull, this.ignoreRoots);
+    if (others.length > 0) {
+      const infoBtn = l1.createEl("button", {
+        cls: "wtt-file-info-btn",
+        attr: {
+          type: "button",
+          "aria-expanded": "false",
+          "aria-label": `查看其他 ${others.length} 个标签`,
+          title: `还属于其他 ${others.length} 个标签；点击查看`,
+        },
+      });
+      const ico = infoBtn.createSpan({ cls: "wtt-file-info-ico" });
+      setIcon(ico, "info");
+      infoBtn.createSpan({ cls: "wtt-file-info-n", text: String(others.length) });
+      const chipsRow = row.createDiv({ cls: "wtt-file-tags" });
+      chipsRow.hidden = true;
+      for (const t of others) this.mkTagChip(chipsRow, t);
+      infoBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = chipsRow.hidden;
+        chipsRow.hidden = !open;
+        infoBtn.setAttribute("aria-expanded", String(open));
+        infoBtn.dataset.on = open ? "1" : "0";
+      });
+    }
+
     const info = row.createDiv({ cls: "wtt-info wtt-file-info" });
     info.createSpan({
       cls: "wtt-words",
       text: formatWordCount(file.words),
       attr: { title: `字数 ${file.words}（正文含标题行，非空白字符数）` },
     });
-
-    const others = outsideTags(file, branchFull, this.ignoreRoots);
-    if (others.length === 1) {
-      const l3 = row.createDiv({ cls: "wtt-file-tags" });
-      this.mkTagChip(l3, others[0]);
-    } else if (others.length > 1) {
-      const l3 = row.createDiv({ cls: "wtt-file-tags" });
-      const btn = l3.createEl("button", {
-        cls: "wtt-tag-more",
-        attr: {
-          type: "button",
-          "aria-expanded": "false",
-          title: `还属于其他 ${others.length} 个标签，点击展开`,
-        },
-      });
-      const ico = btn.createSpan({ cls: "wtt-tag-more-ico" });
-      setIcon(ico, "info");
-      btn.createSpan({ text: String(others.length) });
-      const chips = l3.createDiv({ cls: "wtt-tag-chips" });
-      chips.hidden = true;
-      for (const t of others) this.mkTagChip(chips, t);
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const open = chips.hidden;
-        chips.hidden = !open;
-        btn.setAttribute("aria-expanded", String(open));
-      });
-    }
 
     const open = (): void => {
       if (Date.now() - this.lastDragEndAt < 250) return;
@@ -1144,8 +1284,9 @@ export class TagTreeView extends ItemView {
         title: `跳到标签 #${tag}`,
         "aria-label": `跳到标签 ${tag}`,
       },
-      text: tag,
     });
+    chip.createSpan({ cls: "wtt-chip-hash", text: "#" });
+    chip.createSpan({ cls: "wtt-chip-text", text: tag });
     chip.addEventListener("click", (e) => {
       e.stopPropagation();
       this.revealTag(tag);
@@ -1177,6 +1318,8 @@ export class TagTreeView extends ItemView {
       attr: { title: "没有任何可见标签的笔记（含只带被忽略标签的笔记）；把文件拖到这里会清除它的全部标签" },
     });
     row.dataset.tag = "__untagged__";
+    row.dataset.tagKey = "__untagged__";
+    row.dataset.key = "untagged";
     row.dataset.depth = "1";
     row.dataset.collapsed = expanded ? "0" : "1";
     row.setAttribute("tabindex", "0");
@@ -1191,8 +1334,7 @@ export class TagTreeView extends ItemView {
       e.stopPropagation();
       this.toggleUntagged();
     });
-    const ico = line1.createSpan({ cls: "wtt-folder-ico" });
-    setIcon(ico, "circle-slash");
+    this.addTagBadge(line1, 0, "untagged");
     line1.createSpan({ cls: "wtt-name wtt-untagged-name", text: "未分类" });
     line1.createSpan({
       cls: "wtt-ratio",
@@ -1235,15 +1377,6 @@ export class TagTreeView extends ItemView {
 
   // ───────────────────────────── 局部关系模式 ─────────────────────────────
 
-  private enterLocalTag(full: string): void {
-    this.selectedTag = normalizeTag(full);
-    this.localScope = "tag";
-    this.mode = "local";
-    this.forceNext = true;
-    this.persistUi();
-    this.refresh(0);
-  }
-
   private activeTargetFile(): TFile | null {
     if (this.pinnedPath) {
       const f = this.app.vault.getAbstractFileByPath(this.pinnedPath);
@@ -1256,121 +1389,96 @@ export class TagTreeView extends ItemView {
   private renderLocalMode(body: HTMLElement): void {
     const m = this.model;
     if (!m) return;
-    const head = body.createDiv({ cls: "wtt-local-head" });
-    const back = head.createEl("button", {
-      cls: "wtt-backbtn",
-      attr: { type: "button", title: "回到标签树" },
-    });
-    setIcon(back.createSpan({ cls: "wtt-backico" }), "arrow-left");
-    back.createSpan({ text: "标签树" });
-    back.addEventListener("click", () => {
-      this.mode = "tree";
-      this.forceNext = true;
-      this.persistUi();
-      this.refresh(0);
-    });
-    const scopeSeg = head.createDiv({ cls: "wtt-seg wtt-seg-sm", attr: { role: "tablist", "aria-label": "局部关系范围" } });
-    const mkScope = (scope: LocalScope, label: string) => {
-      const b = scopeSeg.createEl("button", {
-        cls: "wtt-seg-btn",
-        attr: { type: "button", role: "tab", "aria-selected": String(this.localScope === scope) },
-        text: label,
-      });
-      b.dataset.on = this.localScope === scope ? "1" : "0";
-      b.addEventListener("click", () => {
-        if (scope === "tag" && !this.selectedTag) {
-          new Notice("先在标签树里点一个标签的「局部关系」按钮。");
-          return;
-        }
-        this.localScope = scope;
-        this.forceNext = true;
-        this.persistUi();
-        this.refresh(0);
-      });
-    };
-    mkScope("tag", "当前标签");
-    mkScope("file", "当前文件");
-
-    if (this.localScope === "tag") this.renderLocalTag(body, m);
-    else this.renderLocalFile(body);
-  }
-
-  private renderLocalTag(body: HTMLElement, m: TagTreeModel): void {
-    const node = this.selectedTag ? m.allNodes.get(this.selectedTag) : null;
-    if (!node) {
+    const file = this.activeTargetFile();
+    if (!file) {
       body.appendChild(
         buildEmptyState({
           icon: "waypoints",
-          text: this.selectedTag
-            ? `标签 #${this.selectedTag} 已不在当前标签树里（可能被忽略或已删除）；回到标签树重新选择。`
-            : "还没有选择标签。回到标签树，点某个标签行右侧的关系按钮进入。",
+          text: "打开一篇笔记后，这里会按它的标签分组，列出每个标签下的同标签笔记。",
         }),
       );
       return;
     }
     const head = body.createDiv({ cls: "wtt-local-title" });
     const ico = head.createSpan({ cls: "wtt-folder-ico" });
-    setIcon(ico, "tag");
-    head.createSpan({ cls: "wtt-local-name", text: `#${node.full}` });
-    head.createSpan({ cls: "wtt-ratio", text: formatRatio(node.x, node.z) });
-    const meta = body.createDiv({ cls: "wtt-local-meta" });
-    meta.setText(
-      `${formatWordCount(node.words)}${node.direct > 0 ? ` · 直属 ${formatCount(node.direct)}` : ""}`,
-    );
-
-    this.renderSection(body, "直属文件", node.directFiles.length, (list) => {
-      if (!node.directFiles.length) {
-        list.createDiv({ cls: "wtt-hint", text: "本标签没有直属文件；文件都在子标签里。" });
-        return;
-      }
-      for (const f of [...node.directFiles].sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"))) {
-        this.renderFileRow(list, f, node.full, 1, "");
-      }
+    setIcon(ico, "file-text");
+    head.createSpan({ cls: "wtt-local-name", text: file.basename, attr: { title: file.path } });
+    const pin = head.createEl("button", {
+      cls: "wtt-pinbtn wtt-pinbtn--inline",
+      attr: {
+        type: "button",
+        title: this.pinnedPath ? "已锁定：切换笔记不跟随" : "跟随当前打开的笔记",
+      },
+      text: this.pinnedPath ? "已锁定" : "跟随",
+    });
+    pin.addEventListener("click", () => {
+      this.pinnedPath = this.pinnedPath ? null : file.path;
+      this.forceNext = true;
+      this.refresh(0);
     });
 
-    const kids = sortTagNodes(Array.from(node.children.values()), this.sortMode);
-    if (kids.length) {
-      this.renderSection(body, "子标签", kids.length, (list) => {
-        for (const k of kids) {
-          const row = list.createDiv({ cls: "wtt-local-tag-row" });
-          row.setAttribute("tabindex", "0");
-          row.setAttribute("role", "button");
-          const ico2 = row.createSpan({ cls: "wtt-folder-ico" });
-          setIcon(ico2, k.children.size ? "folder" : "tag");
-          row.createSpan({ cls: "wtt-local-tag-name", text: k.name });
-          row.createSpan({ cls: "wtt-local-tag-words", text: formatWordCount(k.words) });
-          row.createSpan({ cls: "wtt-ratio", text: formatRatio(k.x, k.z) });
-          const go = (): void => this.enterLocalTag(k.full);
-          row.addEventListener("click", go);
-          row.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              go();
-            }
-          });
+    const rawTags = Array.from(
+      new Set(getNoteTags(this.app, file).map((t) => normalizeTag(t)).filter(Boolean)),
+    );
+    const tags = rawTags.filter((t) => !isIgnoredTag(t, this.ignoreRoots));
+    const filter = this.filterText.trim().toLowerCase();
+    if (!tags.length) {
+      body.createDiv({
+        cls: "wtt-hint",
+        text:
+          rawTags.length > 0
+            ? "「" + file.basename + "」的标签都在忽略列表里；可在 ⋯ → 特殊标签管理里调整忽略规则。"
+            : "「" + file.basename + "」还没有标签：可在 frontmatter 加 tags，或在正文写 #标签。",
+      });
+      return;
+    }
+
+    const chips = body.createDiv({ cls: "wtt-local-chips" });
+    for (const t of tags) {
+      const chip = this.mkTagChip(chips, t);
+      chip.title = `在标签树中查看 #${t}`;
+      chip.setAttribute("aria-label", `在标签树中查看 ${t}`);
+    }
+
+    let shown = 0;
+    let matchedFiles = 0;
+    for (const t of tags) {
+      const node = m.allNodes.get(t);
+      const tagHit = !filter || t.toLowerCase().includes(filter);
+      const all = node
+        ? [...node.subtreeFiles.values()].filter((f) => f.path !== file.path)
+        : [];
+      const files = filter && !tagHit
+        ? all.filter((f) => f.basename.toLowerCase().includes(filter))
+        : all;
+      if (filter && !tagHit && !files.length) continue;
+      shown += 1;
+      matchedFiles += files.length;
+      files.sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"));
+      this.renderSection(body, `#${t}`, files.length, (list) => {
+        if (!node) {
+          list.createDiv({ cls: "wtt-hint", text: "当前标签树里暂未找到这个标签（可能被忽略或尚未统计）。" });
+          return;
+        }
+        if (!files.length) {
+          list.createDiv({ cls: "wtt-hint", text: "这个标签下暂时没有其他笔记。" });
+          return;
+        }
+        const limit = 60;
+        for (const f of files.slice(0, limit)) {
+          this.renderLocalLink(list, f.path, f.basename, formatWordCount(f.words));
+        }
+        if (files.length > limit) {
+          list.createDiv({ cls: "wtt-hint", text: `这个标签下还有 ${files.length - limit} 篇未显示。` });
         }
       });
     }
-
-    const cross = [...node.subtreeFiles.values()]
-      .filter((f) => outsideTags(f, node.full, this.ignoreRoots).length > 0)
-      .sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"));
-    this.renderSection(body, "跨标签笔记", cross.length, (list) => {
-      if (!cross.length) {
-        list.createDiv({
-          cls: "wtt-hint",
-          text: "这个分支里的笔记没有挂到分支外的其他标签；跨主题的文件会出现在这里。",
-        });
-        return;
-      }
-      const limit = 60;
-      for (const f of cross.slice(0, limit)) {
-        this.renderFileRow(list, f, node.full, 1, "");
-      }
-      if (cross.length > limit) {
-        list.createDiv({ cls: "wtt-hint", text: `还有 ${cross.length - limit} 篇跨标签笔记未显示。` });
-      }
-    });
+    if (!shown || (filter && matchedFiles === 0 && !tags.some((t) => t.toLowerCase().includes(filter)))) {
+      body.createDiv({
+        cls: "wtt-hint wtt-empty-filter",
+        text: `没有匹配「${this.filterText.trim()}」的标签或同标签笔记。`,
+      });
+    }
   }
 
   private renderSection(
@@ -1385,107 +1493,6 @@ export class TagTreeView extends ItemView {
     h.createSpan({ cls: "wtt-sec-count", text: String(count) });
     const list = sec.createDiv({ cls: "wtt-sec-body" });
     build(list);
-  }
-
-  private renderLocalFile(body: HTMLElement): void {
-    const file = this.activeTargetFile();
-    if (!file) {
-      body.appendChild(
-        buildEmptyState({
-          icon: "crosshair",
-          text: "打开一篇笔记后，这里会显示它的标签、同标签笔记和出链 / 反链。",
-        }),
-      );
-      return;
-    }
-    const head = body.createDiv({ cls: "wtt-local-title" });
-    const ico = head.createSpan({ cls: "wtt-folder-ico" });
-    setIcon(ico, "file-text");
-    head.createSpan({ cls: "wtt-local-name", text: file.basename });
-    const pin = body.createEl("button", {
-      cls: "wtt-pinbtn",
-      attr: { type: "button", title: this.pinnedPath ? "已锁定：切换笔记不跟随" : "跟随当前笔记" },
-      text: this.pinnedPath ? "已锁定" : "跟随",
-    });
-    pin.addEventListener("click", () => {
-      this.pinnedPath = this.pinnedPath ? null : file.path;
-      this.forceNext = true;
-      this.refresh(0);
-    });
-
-    const rawTags = Array.from(
-      new Set(getNoteTags(this.app, file).map((t) => normalizeTag(t)).filter(Boolean)),
-    );
-    const tags = rawTags.filter((t) => !isIgnoredTag(t, this.ignoreRoots));
-    if (!tags.length) {
-      body.createDiv({
-        cls: "wtt-hint",
-        text:
-          rawTags.length > 0
-            ? "「" + file.basename + "」的标签都在忽略列表里；可在 ⋯ → 特殊标签管理里调整忽略规则。"
-            : "「" + file.basename + "」还没有标签：可在 frontmatter 加 tags，或在正文写 #标签。",
-      });
-    } else {
-      const chips = body.createDiv({ cls: "wtt-local-chips" });
-      for (const t of tags) {
-        const chip = chips.createEl("button", {
-          cls: "wtt-chip",
-          attr: { type: "button", title: `查看 #${t} 的局部关系`, text: t },
-        });
-        chip.addEventListener("click", () => this.enterLocalTag(t));
-      }
-    }
-
-    // 同标签的其他笔记（去重，最多 40）
-    const seen = new Set<string>([file.path]);
-    const siblings: TagFileInput[] = [];
-    for (const t of tags) {
-      const node = this.model?.allNodes.get(t);
-      if (!node) continue;
-      for (const f of node.subtreeFiles.values()) {
-        if (seen.has(f.path)) continue;
-        seen.add(f.path);
-        siblings.push(f);
-      }
-    }
-    siblings.sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"));
-    this.renderSection(body, "同标签的其他笔记", siblings.length, (list) => {
-      if (!siblings.length) {
-        list.createDiv({ cls: "wtt-hint", text: "这些标签下目前没有其他笔记。" });
-        return;
-      }
-      for (const f of siblings.slice(0, 40)) this.renderLocalLink(list, f.path, f.basename, formatWordCount(f.words));
-      if (siblings.length > 40) {
-        list.createDiv({ cls: "wtt-hint", text: `还有 ${siblings.length - 40} 篇未显示。` });
-      }
-    });
-
-    const resolved = this.app.metadataCache.resolvedLinks as Record<string, Record<string, unknown>>;
-    const outgoing = Object.keys(resolved?.[file.path] ?? {}).filter((p) => {
-      return this.app.vault.getAbstractFileByPath(p) instanceof TFile;
-    });
-    const incoming = (this.inboundIndex().get(file.path) ?? []).slice();
-    this.renderSection(body, "出链", outgoing.length, (list) => {
-      if (!outgoing.length) {
-        list.createDiv({ cls: "wtt-hint", text: "这篇笔记没有引用其他笔记。" });
-        return;
-      }
-      for (const p of outgoing.slice(0, 30)) this.renderLocalLink(list, p, this.labelOfPath(p), "");
-      if (outgoing.length > 30) list.createDiv({ cls: "wtt-hint", text: `还有 ${outgoing.length - 30} 条出链。` });
-    });
-    this.renderSection(body, "反链", incoming.length, (list) => {
-      if (!incoming.length) {
-        list.createDiv({ cls: "wtt-hint", text: "还没有其他笔记引用它。" });
-        return;
-      }
-      for (const p of incoming.slice(0, 30)) this.renderLocalLink(list, p, this.labelOfPath(p), "");
-      if (incoming.length > 30) list.createDiv({ cls: "wtt-hint", text: `还有 ${incoming.length - 30} 条反链。` });
-    });
-  }
-
-  private labelOfPath(path: string): string {
-    const tf = this.app.vault.getAbstractFileByPath(path);
-    return tf instanceof TFile ? tf.basename : path.replace(/\.md$/, "");
   }
 
   private renderLocalLink(parent: HTMLElement, path: string, label: string, words: string): void {
@@ -1507,24 +1514,6 @@ export class TagTreeView extends ItemView {
         open();
       }
     });
-  }
-
-  private inboundIndex(): Map<string, string[]> {
-    if (this.inboundCache) return this.inboundCache;
-    const resolved = this.app.metadataCache.resolvedLinks as Record<string, Record<string, unknown>>;
-    const map = new Map<string, string[]>();
-    for (const [src, targets] of Object.entries(resolved ?? {})) {
-      for (const tgt of Object.keys(targets ?? {})) {
-        let arr = map.get(tgt);
-        if (!arr) {
-          arr = [];
-          map.set(tgt, arr);
-        }
-        arr.push(src);
-      }
-    }
-    this.inboundCache = map;
-    return map;
   }
 
   // ───────────────────────────── 拖拽：文件 / 标签 ─────────────────────────────
@@ -2033,12 +2022,6 @@ export class TagTreeView extends ItemView {
     const allFiles = this.collectSubtreeFiles(node, true);
     const exactFiles = this.collectSubtreeFiles(node, false);
     menu.addItem((i) => i.setTitle(`标签 #${node.full} · ${node.x} 篇 / ${node.z} 次归属`).setIcon("tag").setDisabled(true));
-    menu.addItem((i) =>
-      i
-        .setTitle("查看局部关系")
-        .setIcon("waypoints")
-        .onClick(() => this.enterLocalTag(node.full)),
-    );
     const root = tagRootOf(node.full);
     const rootNode = this.model?.allNodes.get(root);
     const skipped = this.skipRoots.has(root);

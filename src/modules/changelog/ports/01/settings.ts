@@ -50,6 +50,8 @@ export interface NoteGroup {
 /** 未完成笔记视图的配置（逐字段抄自旧 settings.ts:112） */export interface IncompleteNotesSettings {
   /** 单篇目标字数（默认 20000），低于此值的笔记视为「未完成」 */
   targetWords: number;
+  /** 仅监测的文件夹（白名单，相对 vault 根）；非空时范围外笔记不进入统计、列表与文件树徽标，也不计入已排除 */
+  includeFolders: string[];
   /** 排除的文件夹（相对 vault 根），其下笔记不计入达标考核 */
   excludeFolders: string[];
   /** 排除的标签（不含 #） */
@@ -229,6 +231,7 @@ export const DEFAULT_SETTINGS: {
 } = {
   incompleteNotes: {
     targetWords: 20000,
+    includeFolders: [],
     excludeFolders: [],
     excludeTags: [],
     ignoredPaths: [],

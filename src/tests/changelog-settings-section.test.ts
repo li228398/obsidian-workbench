@@ -56,9 +56,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，104 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 属性治理 2 + 自动补全与词典 25 + 补全权重矩阵 17），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，105 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 4 + 属性治理 2 + 自动补全与词典 25 + 补全权重矩阵 17），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 104);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 105);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);

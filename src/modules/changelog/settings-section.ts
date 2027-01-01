@@ -658,6 +658,15 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       step: 500,
     },
     {
+      key: "incomplete-include-folders",
+      label: "未完成笔记 · 仅监测文件夹（白名单）",
+      kind: "textarea",
+      group: "未完成笔记",
+      desc: "留空 = 监测全库。每行一个相对路径；先按白名单限定范围，再扣除排除文件夹与标签。白名单外笔记不进统计、列表与文件树徽标，也不算「已排除」。",
+      placeholder: "A永久笔记",
+      default: "",
+    },
+    {
       key: "incomplete-exclude-folders",
       label: "未完成笔记 · 排除文件夹",
       kind: "textarea",
@@ -1323,6 +1332,7 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
       return {
         ...baseIncomplete,
         targetWords,
+        includeFolders: coerceList(readSetting("incomplete-include-folders", baseIncomplete.includeFolders ?? []), baseIncomplete.includeFolders ?? [], { stripSlashes: true }),
         excludeFolders: coerceList(readSetting("incomplete-exclude-folders", baseIncomplete.excludeFolders ?? []), baseIncomplete.excludeFolders ?? [], { stripSlashes: true }),
         excludeTags: coerceList(readSetting("incomplete-exclude-tags", baseIncomplete.excludeTags ?? []), baseIncomplete.excludeTags ?? [], { stripHash: true }),
       };

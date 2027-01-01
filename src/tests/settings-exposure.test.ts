@@ -75,6 +75,7 @@ test("设置区已暴露：自动补全与词典、标签根、扫描排除、�
     "ignore-folders",
     "excluded-tags",
     "incomplete-target-words",
+    "incomplete-include-folders",
     "incomplete-exclude-folders",
     "incomplete-exclude-tags",
   ]) {
@@ -126,9 +127,11 @@ test("投影：补全旧对象兜底 + 新设置覆盖，字典与前缀读时�
   // 列表 / 数字类设置：文本解析并投影
   await store.set("changelog", "km-tag-roots", "关键词, 文章\n#选题");
   await store.set("changelog", "ignore-folders", "/.obsidian/\n模板");
+  await store.set("changelog", "incomplete-include-folders", "/A永久笔记/\nB日常笔记");
   await store.set("changelog", "incomplete-exclude-folders", "模板\n归档");
   assert.deepEqual(host.settings.kmTagRoots, ["关键词", "文章", "选题"]);
   assert.deepEqual(host.settings.ignoreFolders, [".obsidian", "模板"]);
+  assert.deepEqual(host.settings.incompleteNotes.includeFolders, ["A永久笔记", "B日常笔记"]);
   assert.deepEqual(host.settings.incompleteNotes.excludeFolders, ["模板", "归档"]);
   assert.equal(host.settings.incompleteNotes.targetWords, 12345);
 });

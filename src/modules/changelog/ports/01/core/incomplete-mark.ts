@@ -24,6 +24,8 @@ export interface IncompleteMarkInput {
 /** 与 `IncompleteNotesSettings` 同构（只取判定用得到的字段，便于单测直接构造）。 */
 export interface IncompleteMarkCfg {
 	targetWords: number;
+	/** 仅监测文件夹白名单；非空时范围外文件直接出局，不算排除项也不打徽标 */
+	includeFolders?: string[];
 	excludeFolders: string[];
 	excludeTags: string[];
 	ignoredPaths: string[];
@@ -50,15 +52,29 @@ function tagExcluded(tags: string[], excludeTags: string[]): boolean {
 	return tags.some((t) => ex.has(String(t).replace(/^#/, "")));
 }
 
-/** 是否命中排除规则：手动忽略 > 文件夹前缀 > 标签。 */
+/** 归一化文件夹路径：去首尾斜杠、统一 /、去空项。 */
+function normFolderPaths(list: string[] | undefined): string[] {
+	return (list ?? []).map((s) => String(s ?? "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "")).filter(Boolean);
+}
+
+/** 是否落在「仅监测文件夹」白名单内；白名单为空 = 全库都在范围内。 */
+export function inIncompleteScope(path: string, cfg: Pick<IncompleteMarkCfg, "includeFolders">): boolean {
+	const inc = normFolderPaths(cfg.includeFolders);
+	if (!inc.length) return true;
+	const p = String(path ?? "").replace(/\\/g, "/");
+	return inc.some((f) => p === f || p.startsWith(f + "/"));
+}
+
+/** 是否命中排除规则：不在监测范围 > 手动忽略 > 文件夹前缀 > 标签。 */
 export function isExcluded(
 	path: string,
 	tags: string[],
 	cfg: IncompleteMarkCfg,
 ): boolean {
+	if (!inIncompleteScope(path, cfg)) return true;
 	if ((cfg.ignoredPaths ?? []).includes(path)) return true;
-	for (const f of cfg.excludeFolders ?? []) {
-		if (f && (path === f || path.startsWith(f + "/"))) return true;
+	for (const f of normFolderPaths(cfg.excludeFolders)) {
+		if (path === f || path.startsWith(f + "/")) return true;
 	}
 	return tagExcluded(tags ?? [], cfg.excludeTags ?? []);
 }

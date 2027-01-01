@@ -19,10 +19,10 @@ export function normalizeBody(raw: string): string {
 }
 
 /** frontmatter 轻量解析：只读整理判断用到的几个字段，不引第三套 YAML 依赖 */
-export function parseMeta(raw: string): { sourceFile?: string; suggested?: string; review?: string; title?: string } {
+export function parseMeta(raw: string): { sourceFile?: string; suggested?: string; rationale?: string; review?: string; title?: string } {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)
   if (!m) return {}
-  const out: { sourceFile?: string; suggested?: string; review?: string; title?: string } = {}
+  const out: { sourceFile?: string; suggested?: string; rationale?: string; review?: string; title?: string } = {}
   for (const line of m[1].split(/\r?\n/)) {
     const kv = line.match(/^([^:#][^:]*):\s*(.*)$/)
     if (!kv) continue
@@ -34,6 +34,7 @@ export function parseMeta(raw: string): { sourceFile?: string; suggested?: strin
     if (!val) continue
     if (key === '来源文件') out.sourceFile = val
     else if (key === '建议归属') out.suggested = val
+    else if (key === '判定依据') out.rationale = val
     else if (key === '审查状态') out.review = val
     else if (key === '标题') out.title = val
   }

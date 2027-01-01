@@ -1,6 +1,7 @@
-/* 标签树视图 v3（增强文件夹 + 局部关系）
+/* 标签树视图 v3（增强文件夹 + 文件维度的局部关系）
    全部使用语义令牌；无 !important；不写内联样式。
-   行结构：名称行 + 信息行（字数 · 直属 N）；文件第三行标签渐进披露。 */
+   行结构：名称行 + 信息行（字数 · 直属 N）；标签用 #层级 徽标；
+   文件其他标签收敛进 i 图标，点击才展开标签胶囊。 */
 
 .wtt-host {
   display: flex;
@@ -168,6 +169,30 @@
   height: var(--wb-sp-3);
 }
 
+.wtt-iconbtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.wtt-tree-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+  margin-left: auto;
+}
+
+.wtt-actbtn {
+  width: var(--wb-sp-7);
+  height: var(--wb-sp-7);
+  border-radius: var(--wb-r-chip);
+}
+
+.wtt-actbtn svg {
+  width: var(--wb-sp-4);
+  height: var(--wb-sp-4);
+}
+
 .wtt-seg-sm {
   padding: 0;
   border: 0;
@@ -236,9 +261,7 @@
 .wtt-local-link:focus-visible,
 .wtt-chip:focus-visible,
 .wtt-toggle:focus-visible,
-.wtt-rel-btn:focus-visible,
-.wtt-tag-more:focus-visible,
-.wtt-backbtn:focus-visible,
+.wtt-file-info-btn:focus-visible,
 .wtt-pinbtn:focus-visible,
 .wtt-iconbtn:focus-visible,
 .wtt-seg-btn:focus-visible,
@@ -318,6 +341,50 @@
   height: var(--wb-sp-4);
 }
 
+/* 标签徽标：一眼区分「标签」与「文件」，数字表示可见层级 */
+.wtt-tag-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--wb-sp-6) + var(--wb-sp-1));
+  height: var(--wb-sp-5);
+  padding: 0 var(--wb-sp-1);
+  border-radius: var(--wb-r-chip);
+  background: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
+  color: var(--wb-c-ink-2);
+  font-family: var(--wb-f-mono);
+  font-size: var(--wb-fs-11);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.wtt-tag-badge[data-level="1"] {
+  background: color-mix(in srgb, var(--wb-c-accent) 13%, transparent);
+  color: var(--wb-c-accent-deep);
+}
+
+.wtt-tag-badge[data-level="2"] {
+  background: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+}
+
+.wtt-tag-badge[data-level="3"] {
+  background: color-mix(in srgb, var(--wb-c-ink) 4%, transparent);
+  color: var(--wb-c-ink-3);
+}
+
+.wtt-tag-badge[data-level="4"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--wb-c-line);
+  color: var(--wb-c-ink-3);
+}
+
+.wtt-tag-badge[data-level="0"] {
+  background: color-mix(in srgb, var(--wb-c-ink) 4%, transparent);
+  color: var(--wb-c-ink-3);
+}
+
 .wtt-direct-ico {
   color: var(--wb-c-ink-3);
 }
@@ -353,40 +420,11 @@
   white-space: nowrap;
 }
 
-.wtt-rel-btn {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(var(--wb-sp-6) + var(--wb-sp-1));
-  height: calc(var(--wb-sp-6) + var(--wb-sp-1));
-  padding: 0;
-  border: 0;
-  border-radius: var(--wb-r-chip);
-  background: transparent;
-  color: var(--wb-c-ink-3);
-  opacity: 0.55;
-  cursor: pointer;
-}
-
-.wtt-folder:hover .wtt-rel-btn,
-.wtt-folder:focus-within .wtt-rel-btn,
-.wtt-rel-btn:hover {
-  opacity: 1;
-  color: var(--wb-c-accent-deep);
-  background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent);
-}
-
-.wtt-rel-btn svg {
-  width: var(--wb-sp-4);
-  height: var(--wb-sp-4);
-}
-
 .wtt-info {
   display: flex;
   align-items: center;
   gap: var(--wb-sp-1);
-  padding-left: calc(var(--wb-sp-5) + var(--wb-sp-4) + var(--wb-sp-2));
+  padding-left: calc(var(--wb-sp-5) + var(--wb-sp-6) + var(--wb-sp-3));
   color: var(--wb-c-ink-2);
   font-size: var(--wb-fs-12);
   line-height: 1.4;
@@ -394,7 +432,11 @@
 }
 
 .wtt-rootsum > .wtt-info {
-  padding-left: var(--wb-sp-5);
+  padding-left: calc(var(--wb-sp-6) + var(--wb-sp-1));
+}
+
+.wtt-direct > .wtt-info {
+  padding-left: calc(var(--wb-sp-5) + var(--wb-sp-4) + var(--wb-sp-2));
 }
 
 .wtt-words {
@@ -436,7 +478,7 @@
   cursor: pointer;
 }
 
-/* ── 文件行：两行实 + 第三行标签 ── */
+/* ── 文件行：两行常态；其他标签收进 i 图标，点开才展开胶囊 ── */
 .wtt-file {
   padding: var(--wb-sp-1) var(--wb-sp-2);
   cursor: pointer;
@@ -446,10 +488,12 @@
 .wtt-file-line1 {
   display: flex;
   align-items: flex-start;
+  gap: var(--wb-sp-1);
   min-width: 0;
 }
 
 .wtt-file-title {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   display: -webkit-box;
@@ -459,6 +503,48 @@
   font-size: var(--wb-fs-13);
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.wtt-file-info-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: calc(var(--wb-sp-6) + var(--wb-sp-1));
+  height: calc(var(--wb-sp-6) + var(--wb-sp-1));
+  margin-left: auto;
+  padding: 0 var(--wb-sp-1);
+  border: 0;
+  border-radius: var(--wb-r-pill);
+  background: transparent;
+  color: var(--wb-c-ink-3);
+  font-family: var(--wb-f-mono);
+  font-size: var(--wb-fs-11);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wtt-file-info-btn:hover,
+.wtt-file-info-btn[data-on="1"] {
+  background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent);
+  color: var(--wb-c-accent-deep);
+}
+
+.wtt-file-info-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wtt-file-info-ico svg {
+  width: var(--wb-sp-4);
+  height: var(--wb-sp-4);
+}
+
+.wtt-file-info-n {
+  line-height: 1;
 }
 
 .wtt-file-info {
@@ -473,116 +559,52 @@
   align-items: center;
   gap: var(--wb-sp-1);
   margin-top: var(--wb-sp-1);
+  padding-left: var(--wb-sp-1);
 }
 
-.wtt-tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wb-sp-1);
-  flex-basis: 100%;
-}
-
-.wtt-tag-chips[hidden] {
+.wtt-file-tags[hidden] {
   display: none;
 }
 
 .wtt-chip {
   display: inline-flex;
   align-items: center;
-  min-height: var(--wb-sp-6);
+  gap: 1px;
+  min-height: calc(var(--wb-sp-6) + var(--wb-sp-1));
   max-width: 100%;
   padding: 0 var(--wb-sp-2);
-  border: 1px solid var(--wb-c-line);
+  border: 0;
   border-radius: var(--wb-r-pill);
-  background: transparent;
+  background: color-mix(in srgb, var(--wb-c-ink) 5%, transparent);
   color: var(--wb-c-ink-2);
   font: inherit;
   font-size: var(--wb-fs-11);
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
+}
+
+.wtt-chip-hash {
+  flex: 0 0 auto;
+  color: var(--wb-c-accent-deep);
+  font-family: var(--wb-f-mono);
+  font-weight: 600;
+}
+
+.wtt-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wtt-chip:hover {
-  border-color: color-mix(in srgb, var(--wb-c-accent) 55%, var(--wb-c-line));
-  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+  background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent);
   color: var(--wb-c-ink);
 }
 
-.wtt-tag-more {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wb-sp-1);
-  min-height: var(--wb-sp-6);
-  padding: 0 var(--wb-sp-2);
-  border: 0;
-  border-radius: var(--wb-r-pill);
-  background: transparent;
-  color: var(--wb-c-ink-3);
-  font: inherit;
-  font-size: var(--wb-fs-11);
-  cursor: pointer;
-}
-
-.wtt-tag-more:hover {
-  background: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
-  color: var(--wb-c-ink-2);
-}
-
-.wtt-tag-more-ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.wtt-tag-more-ico svg {
-  width: var(--wb-sp-3);
-  height: var(--wb-sp-3);
-}
-
-/* ── 局部关系 ── */
-.wtt-local-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--wb-sp-2);
-  margin-bottom: var(--wb-sp-2);
-}
-
-.wtt-backbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wb-sp-1);
-  min-height: calc(var(--wb-sp-6) + var(--wb-sp-1));
-  padding: 0 var(--wb-sp-2);
-  border: 0;
-  border-radius: var(--wb-r-chip);
-  background: transparent;
-  color: var(--wb-c-ink-2);
-  font: inherit;
-  font-size: var(--wb-fs-12);
-  cursor: pointer;
-}
-
-.wtt-backbtn:hover {
-  background: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
-  color: var(--wb-c-ink);
-}
-
-.wtt-backico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.wtt-backico svg {
-  width: var(--wb-sp-4);
-  height: var(--wb-sp-4);
-}
-
+/* ── 局部关系（文件维度）：当前笔记的标签 → 各标签下的同标签笔记 ── */
 .wtt-local-title {
   display: flex;
   align-items: center;
@@ -601,16 +623,9 @@
   font-weight: 600;
 }
 
-.wtt-local-meta {
-  padding: var(--wb-sp-1) var(--wb-sp-2) var(--wb-sp-2);
-  color: var(--wb-c-ink-2);
-  font-size: var(--wb-fs-12);
-  font-variant-numeric: tabular-nums;
-}
-
 .wtt-pinbtn {
   flex: 0 0 auto;
-  margin: 0 var(--wb-sp-2) var(--wb-sp-2);
+  margin: 0;
   min-height: calc(var(--wb-sp-6) + var(--wb-sp-1));
   padding: 0 var(--wb-sp-2);
   border: 1px solid var(--wb-c-line);
@@ -668,32 +683,6 @@
 .wtt-empty-filter {
   padding: var(--wb-sp-5) var(--wb-sp-2);
   text-align: center;
-}
-
-.wtt-local-tag-row {
-  display: flex;
-  align-items: center;
-  gap: var(--wb-sp-1);
-  padding: var(--wb-sp-1) var(--wb-sp-2);
-  cursor: pointer;
-  outline: none;
-}
-
-.wtt-local-tag-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--wb-fs-13);
-}
-
-.wtt-local-tag-words {
-  flex: 0 0 auto;
-  color: var(--wb-c-ink-3);
-  font-family: var(--wb-f-mono);
-  font-size: var(--wb-fs-11);
-  font-variant-numeric: tabular-nums;
 }
 
 .wtt-local-link {
@@ -1025,8 +1014,8 @@
     flex: 1 1 100%;
     order: 3;
   }
-  .wtt-rel-btn {
-    opacity: 0.85;
+  .wtt-tree-actions {
+    margin-left: 0;
   }
   .wtt-folder[data-depth="2"],
   .wtt-file[data-depth="2"] {

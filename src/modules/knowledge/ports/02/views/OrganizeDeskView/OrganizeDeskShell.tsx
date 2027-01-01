@@ -5,6 +5,8 @@ import { UiIcon } from '../../components/Icons'
 import { showEmbeddedToolsMenu } from '../../components/ShellHeader'
 import { ThemeManagementPanel } from '../../components/ThemeManagementPanel'
 import { OrganizeMode } from '../../components/writing-desk/organize/OrganizeMode'
+import { ClassificationPanel } from '../../components/writing-desk/organize/ClassificationPanel'
+import { PlacementPanel } from '../../components/writing-desk/organize/PlacementPanel'
 import { InboxPanel } from './InboxPanel'
 import { RecentBlocksPanel } from './RecentBlocksPanel'
 
@@ -26,6 +28,7 @@ export function OrganizeDeskShell({
   isMobile,
 }: OrganizeDeskShellProps) {
   const [surface, setSurface] = useState<'main' | 'rail'>('main')
+  const [deskTab, setDeskTab] = useState<'records' | 'classify' | 'place'>('records')
   const [showThemeManagement, setShowThemeManagement] = useState(false)
   const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
     try {
@@ -173,24 +176,65 @@ export function OrganizeDeskShell({
         <div
           className="wb-wd-shell-guide"
           data-mode="organize"
-          title="① 选一批笔记拍 A/B/C/D 快照 → ② 在「整理笔记」里逐条处理 → ③ 点「立即刷新」看变动结果；「大纲收集」会把 C 区大纲归到 D 区。"
+          title="整理台三个工作区：① 整理记录（A/B/C/D 快照对比、收件箱、近 7 天新块）② 分类参考（只读看 A 区长期分类、编号冲突与修正记录）③ D→A 落位（按建议归属生成草案，预览确认后移动，可撤销）。"
         >
           <UiIcon name="layers" size={14} />
-          <span>整理台：拍快照 → 逐条整理 → 立即刷新看结果</span>
+          <span>整理台：整理记录 · 分类参考 · D→A 落位</span>
         </div>
       )}
       <div className="wb-wd-shell-body">
-        <div className="wb-od-top">
-          <InboxPanel app={app} plugin={plugin} />
-          <RecentBlocksPanel plugin={plugin} />
+        <div className="wb-od-worktabs" role="tablist" aria-label="整理台工作区">
+          <button
+            type="button"
+            role="tab"
+            className="wb-od-worktab"
+            aria-selected={deskTab === 'records'}
+            data-on={deskTab === 'records' ? '1' : '0'}
+            onClick={() => setDeskTab('records')}
+          >
+            <UiIcon name="layers" size={14} />
+            <span>整理记录</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="wb-od-worktab"
+            aria-selected={deskTab === 'classify'}
+            data-on={deskTab === 'classify' ? '1' : '0'}
+            onClick={() => setDeskTab('classify')}
+          >
+            <UiIcon name="folder" size={14} />
+            <span>分类参考</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="wb-od-worktab"
+            aria-selected={deskTab === 'place'}
+            data-on={deskTab === 'place' ? '1' : '0'}
+            onClick={() => setDeskTab('place')}
+          >
+            <UiIcon name="file-text" size={14} />
+            <span>D→A 落位</span>
+          </button>
         </div>
-        <OrganizeMode
-          app={app}
-          plugin={plugin}
-          surface={surface}
-          onOpenMain={openInMain}
-          onOpenNote={openNote}
-        />
+        {deskTab === 'records' && (
+          <>
+            <div className="wb-od-top">
+              <InboxPanel app={app} plugin={plugin} />
+              <RecentBlocksPanel plugin={plugin} />
+            </div>
+            <OrganizeMode
+              app={app}
+              plugin={plugin}
+              surface={surface}
+              onOpenMain={openInMain}
+              onOpenNote={openNote}
+            />
+          </>
+        )}
+        {deskTab === 'classify' && <ClassificationPanel app={app} onOpenNote={openNote} />}
+        {deskTab === 'place' && <PlacementPanel app={app} plugin={plugin} onOpenNote={openNote} />}
       </div>
       {showThemeManagement && (
         <ThemeManagementPanel

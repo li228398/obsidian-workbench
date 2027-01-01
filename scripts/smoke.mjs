@@ -1000,8 +1000,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 104) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 104：旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 属性治理 2 + 自动补全与词典 25 + 补全权重矩阵 17）`);
+    else if ((sec.items ?? []).length !== 105) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 105：旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 4 + 属性治理 2 + 自动补全与词典 25 + 补全权重矩阵 17）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -1025,7 +1025,7 @@ async function main() {
       navBtn?.click?.();
       // 2026-12-27 重构：单栏 + 分组折叠卡片；更硬的一条是数真正画出的 Setting（替身会 append 到 DOM）
       const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-      if (settingsDrawn < 104) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 104）`);
+      if (settingsDrawn < 105) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 105）`);
       const groups = [...(tab?.containerEl?.querySelectorAll?.(".wb-settings-group-name") ?? [])].map((n) => (n.textContent ?? "").trim());
       for (const g of ["变更总览条", "块操作", "排版整理", "文档整理卡", "频道视图", "标签与领域", "扫描与排除", "未完成笔记", "属性治理", "自动补全与词典", "补全权重 · 评分公式", "补全权重 · 各范围"]) {
         if (!groups.includes(g)) errors.push(`设置页没有「${g}」分组（实有：${groups.join(" / ")}）`);

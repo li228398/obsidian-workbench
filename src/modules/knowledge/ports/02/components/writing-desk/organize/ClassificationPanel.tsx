@@ -1,0 +1,242 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { App } from 'obsidian'
+import { UiIcon } from '../../Icons'
+import { scanClassificationReference } from './classification-scan'
+import type { ClassificationFolderNode, ClassificationReference } from './classification'
+
+interface ClassificationPanelProps {
+  app: App
+  onOpenNote?: (path: string) => void
+}
+
+function countFiles(node: ClassificationFolderNode): number {
+  let n = node.files.length
+  for (const c of node.children) n += countFiles(c)
+  return n
+}
+
+/**
+ * 整理台 · 分类参考：只读查看 A 区长期分类结构、编号冲突与修正记录。
+ * 不写任何文件；分类树只做浏览与定位。
+ */
+export function ClassificationPanel({ app, onOpenNote }: ClassificationPanelProps) {
+  const [ref, setRef] = useState<ClassificationReference | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const mounted = useRef(true)
+
+  const load = useCallback(async () => {
+    if (loading) return
+    setLoading(true)
+    setError('')
+    try {
+      const r = await scanClassificationReference(app)
+      if (!mounted.current) return
+      setRef(r)
+      setExpanded((prev) => {
+        if (prev.size > 0) return prev
+        // 默认展开 A 根下的第一层分类，更深层由用户点开
+        return new Set(r.tree.children.map((c) => c.relPath))
+      })
+    } catch (err) {
+      if (mounted.current) setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      if (mounted.current) setLoading(false)
+    }
+  }, [app, loading])
+
+  useEffect(() => {
+    mounted.current = true
+    void load()
+    return () => { mounted.current = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app])
+
+  const q = query.trim().toLowerCase()
+
+  const nodeMatches = useCallback((node: ClassificationFolderNode): boolean => {
+    if (!q) return true
+    if (node.name.toLowerCase().includes(q) || node.relPath.toLowerCase().includes(q) || (node.number || '').includes(q)) return true
+    if (node.files.some((f) => f.toLowerCase().includes(q))) return true
+    return node.children.some((c) => nodeMatches(c))
+  }, [q])
+
+  const toggle = useCallback((rel: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(rel)) next.delete(rel)
+      else next.add(rel)
+      return next
+    })
+  }, [])
+
+  const renderNode = useCallback((node: ClassificationFolderNode, depth: number): React.ReactNode => {
+    if (!nodeMatches(node)) return null
+    const hasKids = node.children.length > 0 || node.files.length > 0
+    const open = !!q || expanded.has(node.relPath)
+    const visibleFiles = q
+      ? node.files.filter((f) => f.toLowerCase().includes(q) || node.name.toLowerCase().includes(q) || (node.number || '').includes(q))
+      : node.files
+    const visibleChildren = node.children.filter((c) => nodeMatches(c))
+    return (
+      <div key={`folder:${node.relPath}`} className="wb-od-cls-branch" data-depth={Math.min(3, depth)}>
+        <button
+          type="button"
+          className="wb-od-cls-row"
+          data-open={open ? '1' : '0'}
+          data-depth={Math.min(3, depth)}
+          onClick={() => hasKids && toggle(node.relPath)}
+          aria-expanded={hasKids ? open : undefined}
+          title={node.relPath}
+        >
+          <span className="wb-od-cls-toggle" aria-hidden="true">
+            {hasKids ? <UiIcon name={open ? 'chevron-down' : 'chevron-right'} size={13} /> : <span className="wb-od-cls-dot" />}
+          </span>
+          {node.number && <span className="wb-od-cls-num">#{node.number}</span>}
+          <span className="wb-od-cls-name">{node.name}</span>
+          <span className="wb-od-cls-meta">{countFiles(node)} 篇</span>
+        </button>
+        {open && (visibleChildren.length > 0 || visibleFiles.length > 0) && (
+          <div className="wb-od-cls-children">
+            {visibleChildren.map((c) => renderNode(c, depth + 1))}
+            {visibleFiles.length > 0 && (
+              <div className="wb-od-cls-files">
+                {visibleFiles.slice(0, 120).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className="wb-od-cls-file"
+                    title={f}
+                    onClick={() => onOpenNote?.(`${ref?.root}/${f}`)}
+                  >
+                    <UiIcon name="file-text" size={13} />
+                    <span>{f.split('/').pop()}</span>
+                  </button>
+                ))}
+                {visibleFiles.length > 120 && (
+                  <div className="wb-od-cls-hint">该分类直属文件较多，仅显示前 120 篇。</div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }, [expanded, nodeMatches, onOpenNote, q, ref?.root, toggle])
+
+  const rootChildren = useMemo(
+    () => (ref ? ref.tree.children.filter((c) => nodeMatches(c)) : []),
+    [nodeMatches, ref],
+  )
+
+  return (
+    <div className="wb-od-desk" data-surface="main">
+      <div className="wb-od-bar">
+        <div className="wb-od-bar-status">
+          {loading ? (
+            <span><UiIcon name="refresh-cw" size={14} className="wb-wd-org-spin" /><span>正在扫描 A 区分类…</span></span>
+          ) : ref ? (
+            <span><UiIcon name="folder" size={14} /><span>{ref.root} · {ref.folderCount} 个分类 · {ref.fileCount} 篇笔记</span></span>
+          ) : (
+            <span>尚未读取分类参考</span>
+          )}
+        </div>
+        <div className="wb-od-bar-actions">
+          <button type="button" className="wb-wd-btn" onClick={() => void load()} disabled={loading}>
+            <UiIcon name="refresh-cw" size={14} className={loading ? 'wb-wd-org-spin' : undefined} />
+            <span>{loading ? '扫描中…' : '重新扫描'}</span>
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="wb-wd-org-error">
+          <UiIcon name="alert-triangle" size={14} />
+          <span>读取分类参考失败：{error}</span>
+        </div>
+      )}
+
+      {ref && !loading && ref.folderCount === 0 && ref.fileCount === 0 && (
+        <div className="wb-od-card wb-od-panel-empty">
+          <UiIcon name="folder" size={20} />
+          <div className="wb-od-panel-empty-title">没有找到 {ref.root} 文件夹</div>
+          <div className="wb-od-panel-empty-desc">先在仓库根目录建立 A永久笔记 及其分类文件夹，再回来重新扫描。</div>
+        </div>
+      )}
+
+      {ref && (ref.folderCount > 0 || ref.fileCount > 0) && (
+        <>
+          <div className="wb-od-card">
+            <div className="wb-od-card-head">
+              <div className="wb-od-card-title">
+                <UiIcon name="layers" size={14} />
+                <span>长期分类树</span>
+                <span className="wb-od-card-count">{ref.folderCount + 1} 个节点</span>
+              </div>
+              <div className="wb-od-search">
+                <UiIcon name="search" size={13} />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="筛选分类或笔记…"
+                  aria-label="筛选分类或笔记"
+                />
+              </div>
+            </div>
+            {rootChildren.length === 0 ? (
+              <div className="wb-od-cls-hint">{q ? `没有匹配「${query.trim()}」的分类或笔记。` : 'A 区暂时没有子分类。'}</div>
+            ) : (
+              <div className="wb-od-cls-tree" role="tree" aria-label="A 区长期分类树">
+                {rootChildren.map((c) => renderNode(c, 1))}
+              </div>
+            )}
+          </div>
+
+          <div className="wb-od-card">
+            <div className="wb-od-card-head">
+              <div className="wb-od-card-title">
+                <UiIcon name="alert-triangle" size={14} />
+                <span>编号检查</span>
+                <span className="wb-od-card-count">{ref.issues.length} 个问题</span>
+              </div>
+            </div>
+            {ref.issues.length === 0 ? (
+              <div className="wb-od-okline">
+                <UiIcon name="check-circle-2" size={14} />
+                <span>未发现同号冲突或编号漂移。</span>
+              </div>
+            ) : (
+              <div className="wb-od-cls-issues">
+                {ref.issues.map((it, idx) => (
+                  <div key={`${it.kind}:${it.parentRel}:${it.number}:${idx}`} className="wb-od-cls-issue" data-kind={it.kind}>
+                    <span className="wb-od-tag" data-tone={it.kind === 'duplicate-number' ? 'warn' : 'info'}>
+                      {it.kind === 'duplicate-number' ? '同号冲突' : '编号漂移'}
+                    </span>
+                    <span className="wb-od-cls-issue-text">{it.message}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {ref.corrections.length > 0 && (
+              <div className="wb-od-cls-corrections">
+                <div className="wb-od-subhead">编号修正记录（{ref.corrections.length} 条）</div>
+                {ref.corrections.map((c, idx) => (
+                  <div key={`${c.raw}:${idx}`} className="wb-od-cls-correction">
+                    {c.from && c.to ? (
+                      <span><code>{c.from}</code> → <code>{c.to}</code>{c.note ? `（${c.note}）` : ''}</span>
+                    ) : (
+                      <span>{c.raw}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
