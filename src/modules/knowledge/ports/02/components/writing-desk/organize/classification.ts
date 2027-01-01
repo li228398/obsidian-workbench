@@ -35,6 +35,10 @@ export interface ClassificationCorrection {
   from?: string
   to?: string
   note?: string
+  /** 记录内部分节标题，如「A 命名瑕疵修正 (19 项)」 */
+  section?: string
+  /** 仅 A 区命名修正会核对：新名是否已能在 A 区找到（true/false）；B 目录重排等不核对为 undefined */
+  applied?: boolean
 }
 
 export interface ClassificationReference {
@@ -79,23 +83,40 @@ export function parseNumberPrefix(name: string): string | undefined {
 /** 去掉开头编号后的标题；文件名顺带去掉 .md。 */
 export function stripNumberPrefix(name: string): string {
   const base = String(name ?? '').replace(/\.md$/i, '').trim()
-  return base.replace(/^\d+(?:\.\d+)*[.\s、_-]*/, '').trim() || base
+  // 只剥「点分编号（12.1中国行政 / 12.1.2 秦汉）」或「数字后带分隔符（12 历史）」；
+  // 不剥「1980年代的国力」这类年份开头标题。
+  const stripped = base.replace(/^(?:\d+(?:\.\s*\d+)+|\d+(?=[.\s、_-]))[.\s、_-]*/, '').trim()
+  return stripped || base
 }
 
+/** 编号修正记录：按 `-- 分节标题 --` 分段，跳过装饰线 / 同步说明，识别箭头改名。 */
 export function parseCorrections(text: string): ClassificationCorrection[] {
   const out: ClassificationCorrection[] = []
+  let section: string | undefined
   for (const rawLine of String(text ?? '').split(/\r?\n/)) {
     const raw = rawLine.trim()
     if (!raw || raw.startsWith('#')) continue
-    const m = raw.match(/^(.+?)\s*(?:->|=>|→|改为|修正为)\s*(.+?)(?:\s*[（(]([^）)]*)[）)])?$/)
+    const sec = raw.match(/^--\s*(.+?)\s*--$/)
+    if (sec) {
+      section = sec[1].trim()
+      continue
+    }
+    if (/^=+\s*.*\s*=+$/.test(raw)) continue
+    if (/^wikilink\s*同步受影响文件数/i.test(raw)) continue
+    const m = raw.match(/^(.+?)\s*(?:->|=>|→|改为|修正为)\s*(.+?)\s*$/)
     if (m) {
-      const from = normRelPath(m[1])
-      let to = normRelPath(m[2])
-      // 去掉尾部说明括号（若正则没吃到）
-      to = to.replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim()
-      out.push({ raw, from: from || undefined, to: to || undefined, note: m[3]?.trim() || undefined })
+      const from = m[1].trim().replace(/^\/+|\/+$/g, '')
+      let toRaw = m[2].trim().replace(/^\/+|\/+$/g, '')
+      let note: string | undefined
+      // 仅把常见说明性尾括号当备注，避免误吃文件名里自带的（A）/（B）等级
+      const tail = toRaw.match(/^(.*?)\s*[（(]([^（()）]{1,12})[）)]\s*$/)
+      if (tail && /^(更名|重命名|改名|合并|拆分|移动|删除|修正|归档)/.test(tail[2].trim())) {
+        toRaw = tail[1].trim()
+        note = tail[2].trim()
+      }
+      out.push({ raw, from: from || undefined, to: toRaw || undefined, note, section })
     } else {
-      out.push({ raw })
+      out.push({ raw, section })
     }
   }
   return out
@@ -232,6 +253,23 @@ export function buildClassificationReference(
 
   issues.sort((a, b) => a.kind.localeCompare(b.kind) || a.parentRel.localeCompare(b.parentRel, 'zh-CN') || a.number.localeCompare(b.number, 'zh-CN', { numeric: true }))
 
+  const corrections = parseCorrections(correctionsText)
+  // 只核对 A 区命名修正（或没有分节的旧记录）：新名是否已存在于 A 区目录/文件基名中
+  const knownNames = new Set<string>()
+  for (const rel of [...folderPaths, ...filePaths]) {
+    knownNames.add(rel)
+    const base = baseName(rel).replace(/\.md$/i, '')
+    knownNames.add(base)
+  }
+  for (const c of corrections) {
+    if (!c.to) continue
+    const sec = c.section || ''
+    const isANaming = !sec || /^A(?:\s|区|永久|命名|文件|$)/i.test(sec) || sec.includes('命名')
+    if (!isANaming) continue
+    const to = c.to.replace(/^.*\//, '').replace(/\.md$/i, '')
+    c.applied = knownNames.has(c.to) || knownNames.has(to)
+  }
+
   return {
     root: cleanRoot,
     tree: rootNode,
@@ -240,34 +278,76 @@ export function buildClassificationReference(
     folderCount: folderPaths.length,
     fileCount: filePaths.length,
     issues,
-    corrections: parseCorrections(correctionsText),
+    corrections,
     generatedAt,
   }
 }
 
-/** 把「建议归属」清理成相对 A 根的候选路径；兼容 A永久笔记/、A/ 前缀。 */
+/** 把「建议归属」清理成相对 A 根的候选路径；兼容 A永久笔记/、A/ 前缀与（建议新建）标记。 */
 export function normalizeSuggestion(raw: string | undefined | null, aRoot = CLASSIFICATION_A_ROOT): string {
   let s = normRelPath(raw).replace(/^["'“”]+|["'“”]+$/g, '')
   const root = normRelPath(aRoot)
   if (s === root) return ''
-  if (s.startsWith(root + '/')) s = s.slice(root.length + 1)
+  if (root && s.startsWith(root + '/')) s = s.slice(root.length + 1)
   else if (s.startsWith('A/')) s = s.slice(2)
+  // classify_c 的特殊返回值「（建议新建）大航天与科幻」→ 目标目录名 大航天与科幻
+  s = s.replace(/^[（(]?\s*建议新建\s*[）)]?\s*/, '')
   if (s.toLowerCase().endsWith('.md')) {
     s = s.includes('/') ? s.slice(0, s.lastIndexOf('/')) : ''
   }
   return normRelPath(s)
 }
 
+export interface SuggestionOptions {
+  /** 新建目录未带编号且父目录带编号时，按父级续号（默认 true） */
+  autoNumberNewFolders?: boolean
+}
+
+/** 新建分类在带编号父级下自动补编号：10央地…/疆域观… → 10.5疆域观… */
+function autoNumberNewFolder(
+  folders: string[],
+  suggested: string,
+): { targetRel: string; message: string } {
+  const parts = suggested.split('/').filter(Boolean)
+  if (parts.length < 2) return { targetRel: suggested, message: 'A 中暂无此分类，落位时按建议新建' }
+  const leaf = parts[parts.length - 1]
+  if (parseNumberPrefix(leaf)) return { targetRel: suggested, message: 'A 中暂无此分类，落位时按建议新建' }
+  const parentRel = parts.slice(0, -1).join('/')
+  if (!folders.includes(parentRel)) return { targetRel: suggested, message: 'A 中暂无此分类，落位时按建议新建' }
+  const parentName = parentRel.split('/').pop() || ''
+  const parentNum = parseNumberPrefix(parentName)
+  if (!parentNum) return { targetRel: suggested, message: 'A 中暂无此分类，落位时按建议新建' }
+  const prefix = parentRel + '/'
+  let max = 0
+  for (const p of folders) {
+    if (!p.startsWith(prefix)) continue
+    const rest = p.slice(prefix.length)
+    if (!rest || rest.includes('/')) continue
+    const n = parseNumberPrefix(rest)
+    if (!n || !n.startsWith(parentNum + '.')) continue
+    const tail = n.slice(parentNum.length + 1)
+    if (/^\d+$/.test(tail)) max = Math.max(max, Number(tail))
+  }
+  const next = `${parentNum}.${max + 1}`
+  const numberedLeaf = `${next}${leaf}`
+  const targetRel = `${parentRel}/${numberedLeaf}`
+  return {
+    targetRel,
+    message: `A 中暂无此分类；按父级 #${parentNum} 续号新建 #${next}（${numberedLeaf}）`,
+  }
+}
+
 /**
  * 匹配 D 区「建议归属」到 A 区真实文件夹：
  *   - 精确路径存在 → existing
  *   - 精确不存在，但 basename 在 A 中唯一命中另一个路径 → existing（按名称兜底）
- *   - 无匹配但候选非空 → new（落位时按该路径建议新建）
+ *   - 无匹配但候选非空 → new（落位时按该路径建议新建；可自动按父级补编号）
  *   - 候选为空 → empty
  */
 export function resolveSuggestion(
   ref: Pick<ClassificationReference, 'root' | 'folderPaths'>,
   rawSuggestion: string | undefined | null,
+  options: SuggestionOptions = {},
 ): SuggestionResolution {
   const root = normRelPath(ref.root) || CLASSIFICATION_A_ROOT
   const suggested = normalizeSuggestion(rawSuggestion, root)
@@ -310,12 +390,16 @@ export function resolveSuggestion(
       message: `A 中有 ${byBase.length} 个同名分类，无法唯一匹配；请按完整路径落位或新建`,
     }
   }
+  const autoNumber = options.autoNumberNewFolders !== false
+  const neu = autoNumber
+    ? autoNumberNewFolder(folders, suggested)
+    : { targetRel: suggested, message: 'A 中暂无此分类，落位时按建议新建' }
   return {
     suggested,
     status: 'new',
-    targetRel: suggested,
-    targetFolder: `${root}/${suggested}`,
-    message: 'A 中暂无此分类，落位时按建议新建',
+    targetRel: neu.targetRel,
+    targetFolder: `${root}/${neu.targetRel}`,
+    message: neu.message,
   }
 }
 

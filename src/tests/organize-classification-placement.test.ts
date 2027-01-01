@@ -27,6 +27,25 @@ import {
   markIncomplete,
   type IncompleteMarkCfg,
 } from '../modules/changelog/ports/01/core/incomplete-mark.ts'
+import {
+  DEFAULT_ORGANIZE_CONFIG,
+  normalizeOrganizeConfig,
+  parseBlockedZonesInput,
+} from '../modules/knowledge/ports/02/components/writing-desk/organize/organize-config.ts'
+import {
+  normalizeExtractedEntryContent,
+  parseCollectionDocument,
+  removeCollectionEntries,
+} from '../modules/knowledge/ports/02/components/writing-desk/organize/collection.ts'
+import {
+  blockedSuggestionZone,
+  formatDraftBase,
+  sanitizeFilenameBase,
+} from '../modules/knowledge/ports/02/components/writing-desk/organize/placement.ts'
+import {
+  applyPlacementMoves,
+  undoPlacementRecord,
+} from '../modules/knowledge/ports/02/components/writing-desk/organize/placement-executor.ts'
 
 function makeRef() {
   return buildClassificationReference(
@@ -341,4 +360,456 @@ test('incomplete: markIncomplete 在白名单内/外与取消白名单后的行�
   const free = markIncomplete({ path: 'D待审查中转/x.md', words: 10, tags: [] }, cfg({ includeFolders: [] }))
   assert.equal(free.incomplete, true)
   assert.equal(free.reason, 'incomplete')
+})
+
+test('organize-config: 默认贴合真实库、归一化与清空阻断区', () => {
+  const d = DEFAULT_ORGANIZE_CONFIG
+  assert.equal(d.aRoot, 'A永久笔记')
+  assert.equal(d.dRoot, 'D待审查中转')
+  assert.equal(d.collectionMarker, '原文件')
+  assert.equal(d.parseCollections, true)
+  assert.equal(d.autoNumberNewFolders, true)
+  assert.deepEqual(d.blockedZones, ['待人工判定', '架空创作（不进A）', '架空创作(不进A)', 'AI生成文档'])
+
+  const custom = normalizeOrganizeConfig({
+    aRoot: '/长期笔记/',
+    dRoot: '收件箱//待审',
+    correctionFile: '记录.txt',
+    parseCollections: false,
+    collectionMarker: '## 原文件：',
+    autoNumberNewFolders: false,
+    filenameTemplate: '{number}-{title}',
+    maxFilenameLength: 999,
+    blockedZones: '待判定, 草稿\n待判定',
+  })
+  assert.equal(custom.aRoot, '长期笔记')
+  assert.equal(custom.dRoot, '收件箱/待审')
+  assert.equal(custom.correctionFile, '记录.txt')
+  assert.equal(custom.parseCollections, false)
+  assert.equal(custom.collectionMarker, '原文件')
+  assert.equal(custom.autoNumberNewFolders, false)
+  assert.equal(custom.filenameTemplate, '{number}-{title}')
+  assert.equal(custom.maxFilenameLength, 120)
+  assert.deepEqual(custom.blockedZones, ['待判定', '草稿'])
+
+  assert.deepEqual(parseBlockedZonesInput('甲，乙\n丙\n\n甲'), ['甲', '乙', '丙'])
+  const cleared = normalizeOrganizeConfig({ blockedZones: [] })
+  assert.deepEqual(cleared.blockedZones, [])
+  const fallback = normalizeOrganizeConfig(null)
+  assert.equal(fallback.aRoot, 'A永久笔记')
+  assert.equal(fallback.dRoot, 'D待审查中转')
+})
+
+test('classification: 年份标题不误剥编号；修正记录分节、保留空白差异并核对已应用', () => {
+  assert.equal(stripNumberPrefix('1980年代的国力、州资源主权与联邦制'), '1980年代的国力、州资源主权与联邦制')
+  assert.equal(stripNumberPrefix('2.1. 3暴力冲突与长期政治发展'), '暴力冲突与长期政治发展')
+  assert.equal(stripNumberPrefix('12.1.2 秦汉'), '秦汉')
+
+  const text = [
+    '===== 编号修正记录 =====',
+    '',
+    '-- A 命名瑕疵修正 (2 项) --',
+    '10.4.13央地统治风险&  ->  10.4.13央地统治风险',
+    '（B）《美国行政法  上  王名扬著》  ->  （B）《美国行政法 上 王名扬著》',
+    '',
+    '-- B 目录重排 (1 项) --',
+    '0dataview  ->  B0 dataview',
+    '',
+    'wikilink 同步受影响文件数: 16',
+  ].join('\n')
+  const parsed = parseCorrections(text)
+  assert.equal(parsed.length, 3)
+  assert.equal(parsed[0].section, 'A 命名瑕疵修正 (2 项)')
+  assert.equal(parsed[0].from, '10.4.13央地统治风险&')
+  assert.equal(parsed[0].to, '10.4.13央地统治风险')
+  assert.equal(parsed[1].to, '（B）《美国行政法 上 王名扬著》')
+  assert.equal(parsed[2].section, 'B 目录重排 (1 项)')
+
+  const ref = buildClassificationReference(
+    'A永久笔记',
+    ['A永久笔记/10央地/10.4.13央地统治风险.md', 'A永久笔记/10央地/（B）《美国行政法 上 王名扬著》.md'],
+    ['A永久笔记', 'A永久笔记/10央地'],
+    text,
+    1,
+  )
+  assert.equal(ref.corrections[0].applied, true)
+  assert.equal(ref.corrections[1].applied, true)
+  assert.equal(ref.corrections[2].applied, undefined)
+})
+
+test('classification: 建议新建分类自动按父级续号，可关闭；禁区别名与建议新建标记', () => {
+  const ref = makeRef()
+  const auto = resolveSuggestion(ref, '12 历史/新分类')
+  assert.equal(auto.status, 'new')
+  assert.equal(auto.targetRel, '12 历史/12.4新分类')
+  assert.ok(auto.message.includes('续号'))
+  const off = resolveSuggestion(ref, '12 历史/新分类', { autoNumberNewFolders: false })
+  assert.equal(off.targetRel, '12 历史/新分类')
+
+  assert.equal(normalizeSuggestion('（建议新建）大航天与科幻'), '大航天与科幻')
+  const special = resolveSuggestion(ref, 'A永久笔记/（待人工判定）')
+  assert.equal(special.status, 'new')
+  assert.equal(blockedSuggestionZone(special.suggested, DEFAULT_ORGANIZE_CONFIG.blockedZones), '待人工判定')
+  assert.equal(blockedSuggestionZone('（架空创作（不进A））', DEFAULT_ORGANIZE_CONFIG.blockedZones), '架空创作（不进A）')
+})
+
+test('collection: 解析合集条目、保留正文与原顺序，精确移除单条 / 全部移除', () => {
+  const raw = [
+    '# 5联邦制 合集 01',
+    '',
+    '> 引用列表',
+    '',
+    '## 原文件：甲文',
+    '',
+    '---',
+    '标题: 甲:文|题?',
+    '建议归属: A永久笔记/12 历史/12.1 中国行政',
+    '来源文件: C/a.md',
+    '字数: 123',
+    '判定依据: 关键词甲',
+    '审查状态: 待审查',
+    '---',
+    '',
+    '# 甲:文|题?',
+    '',
+    '正文甲',
+    '',
+    '---',
+    '',
+    '## 原文件：乙文',
+    '',
+    '---',
+    '标题: 1980年代的国力',
+    '建议归属: A永久笔记/12 历史/12.1 中国行政',
+    '审查状态: 待审查',
+    '---',
+    '',
+    '# 1980年代的国力',
+    '',
+    '正文乙',
+    '',
+    '---',
+    '',
+  ].join('\n')
+  const parsed = parseCollectionDocument(raw)
+  assert.equal(parsed.isCollection, true)
+  assert.equal(parsed.entries.length, 2)
+  const [a, b] = parsed.entries
+  assert.equal(a.index, 1)
+  assert.equal(a.originalFile, '甲文')
+  assert.equal(a.title, '甲:文|题?')
+  assert.equal(a.suggested, 'A永久笔记/12 历史/12.1 中国行政')
+  assert.equal(a.rationale, '关键词甲')
+  assert.equal(a.words, 123)
+  assert.ok(a.content.startsWith('---\n标题:'))
+  assert.ok(a.content.includes('正文甲'))
+  assert.ok(!a.content.includes('## 原文件：'))
+  assert.ok(!a.content.includes('正文乙'))
+  assert.ok(a.line >= 5)
+  assert.ok(b.line > a.line)
+  assert.equal(b.title, '1980年代的国力')
+  assert.equal(b.words, b.bodyChars)
+  assert.equal(normalizeExtractedEntryContent(a.content).endsWith('\n'), true)
+
+  const one = removeCollectionEntries(raw, [1])
+  assert.equal(one.removed, 1)
+  assert.equal(one.remaining, 1)
+  assert.equal(one.allRemoved, false)
+  assert.ok(!one.content.includes('## 原文件：甲文'))
+  assert.ok(one.content.includes('## 原文件：乙文'))
+  const reparsed = parseCollectionDocument(one.content)
+  assert.equal(reparsed.entries.length, 1)
+  assert.equal(reparsed.entries[0].title, '1980年代的国力')
+
+  const mid = removeCollectionEntries(raw, [2])
+  assert.equal(mid.remaining, 1)
+  assert.equal(parseCollectionDocument(mid.content).entries.length, 1)
+  assert.equal(parseCollectionDocument(mid.content).entries[0].title, '甲:文|题?')
+
+  const all = removeCollectionEntries(raw, [1, 2])
+  assert.equal(all.allRemoved, true)
+  assert.equal(all.content, '')
+})
+
+test('placement: 合集条目批量连续续号、非法文件名清洗、数字开头标题留空格', () => {
+  const ref = makeRef()
+  const items = buildPlacementItems(ref, [
+    {
+      id: '合集01.md::1', sourceKind: 'collection', path: 'D待审查中转/合集01.md', line: 5,
+      entryIndex: 1, originalFile: '甲文', basename: '合集01', title: '甲:文|题?',
+      suggested: 'A永久笔记/12 历史/12.1 中国行政', review: '待审查', words: 123,
+    },
+    {
+      id: '合集01.md::2', sourceKind: 'collection', path: 'D待审查中转/合集01.md', line: 20,
+      entryIndex: 2, originalFile: '乙文', basename: '合集01', title: '1980年代的国力',
+      suggested: 'A永久笔记/12 历史/12.1 中国行政',
+    },
+    {
+      id: '合集01.md::3', sourceKind: 'collection', path: 'D待审查中转/合集01.md', line: 40,
+      entryIndex: 3, originalFile: '丙文', basename: '合集01', title: '同题',
+      suggested: 'A永久笔记/12 历史/12.1 中国行政',
+    },
+  ])
+  assert.equal(items.length, 3)
+  assert.equal(items[0].number, '12.1.4')
+  assert.equal(items[0].draftName, '12.1.4甲：文｜题？.md')
+  assert.equal(items[1].number, '12.1.5')
+  assert.equal(items[1].draftName, '12.1.5 1980年代的国力.md')
+  assert.equal(items[2].number, '12.1.6')
+  assert.equal(items[2].draftName, '12.1.6同题.md')
+  for (const it of items) {
+    assert.equal(it.conflict, '')
+    assert.equal(it.selectable, true)
+    assert.equal(it.sourceKind, 'collection')
+    assert.equal(it.id.startsWith('合集01.md::'), true)
+  }
+  const moves = buildMovePlan(items, ['合集01.md::2'])
+  assert.equal(moves.length, 1)
+  assert.equal(moves[0].kind, 'collection')
+  assert.equal(moves[0].entryIndex, 2)
+  assert.equal(moves[0].from, 'D待审查中转/合集01.md')
+  assert.equal(moves[0].to, 'A永久笔记/12 历史/12.1 中国行政/12.1.5 1980年代的国力.md')
+
+  assert.equal(sanitizeFilenameBase('a'.repeat(200), 80).length, 80)
+  assert.equal(formatDraftBase('{number}-{title}', '12.1.4', '明清'), '12.1.4-明清.md')
+  assert.equal(formatDraftBase('{number}{title}', undefined, '随便2'), '随便2.md')
+})
+
+test('placement: 建议归属指向禁区也阻断；未编号目录同名仍判批内冲突', () => {
+  const ref = makeRef()
+  const blocked = buildPlacementItem(ref, {
+    path: 'D待审查中转/正常/某文.md', basename: '某文', title: '某文',
+    suggested: 'A永久笔记/（待人工判定）',
+  })
+  assert.equal(blocked.blocked, true)
+  assert.ok(blocked.blockedReason.includes('禁区'))
+  assert.equal(blocked.selectable, false)
+
+  const allowed = buildPlacementItem(ref, {
+    path: 'D待审查中转/正常/某文.md', basename: '某文', title: '某文',
+    suggested: 'A永久笔记/12 历史/12.1 中国行政',
+  }, {
+    ...DEFAULT_ORGANIZE_CONFIG,
+    blockedZones: ['自定义禁区'],
+  })
+  assert.equal(allowed.selectable, true)
+
+  const dups = buildPlacementItems(ref, [
+    { path: 'D待审查中转/甲.md', basename: '甲', title: '同名', suggested: '无编号分类' },
+    { path: 'D待审查中转/乙.md', basename: '乙', title: '同名', suggested: '无编号分类' },
+  ])
+  for (const it of dups) {
+    assert.ok(it.conflict.includes('同批次'), it.id)
+    assert.equal(it.selectable, false)
+  }
+})
+
+/** 内存版 Obsidian vault + adapter（仅实现落位执行器用到的最小接口） */
+function makeMemoryApp(initialFiles: Record<string, string>) {
+  const files = new Map<string, string>(Object.entries(initialFiles))
+  const folders = new Set<string>()
+  const adapterFiles = new Map<string, string>()
+  const adapterFolders = new Set<string>()
+  const failModify = { value: false }
+  const app: any = {
+    vault: {
+      getAbstractFileByPath(p: string) {
+        if (folders.has(p)) return { path: p, children: [] }
+        if (files.has(p)) return { path: p }
+        return null
+      },
+      async createFolder(p: string) {
+        folders.add(p)
+      },
+      async create(p: string, data: string) {
+        if (files.has(p)) throw new Error('File already exists')
+        files.set(p, data)
+        return { path: p }
+      },
+      async read(f: any) {
+        return files.get(f.path) ?? ''
+      },
+      async modify(f: any, data: string) {
+        if (failModify.value) throw new Error('模拟写入失败')
+        files.set(f.path, data)
+      },
+      async delete(f: any) {
+        files.delete(f.path)
+      },
+      async rename(f: any, to: string) {
+        const data = files.get(f.path)
+        files.delete(f.path)
+        files.set(to, data ?? '')
+      },
+      adapter: {
+        async exists(p: string) {
+          return adapterFiles.has(p) || adapterFolders.has(p)
+        },
+        async mkdir(p: string) {
+          adapterFolders.add(p)
+        },
+        async write(p: string, data: string) {
+          const parent = p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : ''
+          if (parent && !adapterFolders.has(parent)) throw new Error('parent missing')
+          adapterFiles.set(p, data)
+        },
+        async read(p: string) {
+          return adapterFiles.get(p) ?? ''
+        },
+        async remove(p: string) {
+          adapterFiles.delete(p)
+        },
+      },
+    },
+  }
+  return { app, files, adapterFiles, failModify }
+}
+
+const EXEC_COLLECTION = [
+  '# 合集 01',
+  '',
+  '## 原文件：甲文',
+  '',
+  '---',
+  '标题: 甲文',
+  '建议归属: A永久笔记/12 历史/12.1 中国行政',
+  '审查状态: 待审查',
+  '---',
+  '',
+  '# 甲文',
+  '',
+  '正文甲',
+  '',
+  '---',
+  '',
+  '## 原文件：乙文',
+  '',
+  '---',
+  '标题: 乙文',
+  '建议归属: A永久笔记/12 历史/12.1 中国行政',
+  '审查状态: 待审查',
+  '---',
+  '',
+  '# 乙文',
+  '',
+  '正文乙',
+  '',
+  '---',
+  '',
+].join('\n')
+
+function execItems(ref: ReturnType<typeof makeRef>, path = 'D待审查中转/合集01.md') {
+  return buildPlacementItems(ref, [
+    { id: `${path}::1`, sourceKind: 'collection', path, line: 1, entryIndex: 1, originalFile: '甲文', basename: '合集01', title: '甲文', suggested: 'A永久笔记/12 历史/12.1 中国行政' },
+    { id: `${path}::2`, sourceKind: 'collection', path, line: 14, entryIndex: 2, originalFile: '乙文', basename: '合集01', title: '乙文', suggested: 'A永久笔记/12 历史/12.1 中国行政' },
+  ])
+}
+
+test('executor: 合集全部抽取后删除源、写快照；撤销恢复合集并删除 A 文件', async () => {
+  const ref = makeRef()
+  const files = { 'D待审查中转/合集01.md': EXEC_COLLECTION }
+  const mem = makeMemoryApp(files)
+  const plugin = { manifest: { dir: '.obsidian/plugins/obsidian-workbench' } }
+  const items = execItems(ref)
+  const moves = buildMovePlan(items, [items[0].id, items[1].id])
+  const res = await applyPlacementMoves(mem.app, plugin, DEFAULT_ORGANIZE_CONFIG, moves)
+  assert.equal(res.errors.length, 0)
+  assert.ok(res.record)
+  assert.equal(res.record!.moves.length, 2)
+  assert.equal(res.record!.backups!.length, 1)
+  assert.equal(res.record!.backups![0]!.deletedSource, true)
+  assert.equal(mem.files.has('D待审查中转/合集01.md'), false)
+  const a1 = `A永久笔记/12 历史/12.1 中国行政/${items[0].draftName}`
+  const a2 = `A永久笔记/12 历史/12.1 中国行政/${items[1].draftName}`
+  assert.ok(mem.files.get(a1)?.includes('正文甲'))
+  assert.ok(!mem.files.get(a1)?.includes('正文乙'))
+  assert.ok(mem.files.get(a2)?.includes('正文乙'))
+  assert.equal(mem.files.get(a1)!.endsWith('\n'), true)
+  const backupKey = res.record!.backups![0]!.backupKey
+  assert.ok(backupKey.startsWith('.obsidian/plugins/obsidian-workbench/backups/placements/'))
+  assert.equal(mem.adapterFiles.get(backupKey), EXEC_COLLECTION)
+
+  const undone = await undoPlacementRecord(mem.app, res.record!)
+  assert.equal(undone.errors.length, 0)
+  assert.equal(undone.undone, 2)
+  assert.equal(undone.remainingRecord, null)
+  assert.equal(mem.files.get('D待审查中转/合集01.md'), EXEC_COLLECTION)
+  assert.equal(mem.files.has(a1), false)
+  assert.equal(mem.files.has(a2), false)
+  assert.equal(mem.adapterFiles.has(backupKey), false)
+})
+
+test('executor: 合集抽取单条保留其余条目；A 文件被编辑后拒绝撤销且不覆盖', async () => {
+  const ref = makeRef()
+  const mem = makeMemoryApp({ 'D待审查中转/合集01.md': EXEC_COLLECTION })
+  const plugin = { manifest: { dir: '.obsidian/plugins/obsidian-workbench' } }
+  const items = execItems(ref)
+  const moves = buildMovePlan(items, [items[1].id])
+  const res = await applyPlacementMoves(mem.app, plugin, DEFAULT_ORGANIZE_CONFIG, moves)
+  assert.equal(res.errors.length, 0)
+  assert.ok(res.record)
+  const remain = mem.files.get('D待审查中转/合集01.md')!
+  assert.ok(remain.includes('甲文'))
+  assert.ok(!remain.includes('乙文'))
+  const a2 = `A永久笔记/12 历史/12.1 中国行政/${items[1].draftName}`
+  // 落位后用户编辑了 A 文件 → 撤销应整组跳过
+  mem.files.set(a2, `${mem.files.get(a2)}追加修改`)
+  const blockedUndo = await undoPlacementRecord(mem.app, res.record!)
+  assert.equal(blockedUndo.undone, 0)
+  assert.ok(blockedUndo.errors.some((e) => e.includes('已编辑')))
+  assert.notEqual(blockedUndo.remainingRecord, null)
+  assert.equal(mem.files.get('D待审查中转/合集01.md'), remain)
+  // 还原 A 文件后再撤销可恢复原合集
+  mem.files.set(a2, mem.files.get(a2)!.replace('追加修改', ''))
+  const okUndo = await undoPlacementRecord(mem.app, blockedUndo.remainingRecord!)
+  assert.equal(okUndo.errors.length, 0)
+  assert.equal(okUndo.undone, 1)
+  assert.equal(mem.files.get('D待审查中转/合集01.md'), EXEC_COLLECTION)
+  assert.equal(mem.files.has(a2), false)
+})
+
+test('executor: 合集移除条目写回失败会回滚已建 A 文件并清理快照', async () => {
+  const ref = makeRef()
+  const mem = makeMemoryApp({ 'D待审查中转/合集01.md': EXEC_COLLECTION })
+  mem.failModify.value = true
+  const plugin = { manifest: { dir: '.obsidian/plugins/obsidian-workbench' } }
+  const items = execItems(ref)
+  const moves = buildMovePlan(items, [items[0].id])
+  const res = await applyPlacementMoves(mem.app, plugin, DEFAULT_ORGANIZE_CONFIG, moves)
+  assert.equal(res.record, null)
+  assert.ok(res.errors.some((e) => e.includes('更新合集失败')))
+  assert.equal(mem.files.get('D待审查中转/合集01.md'), EXEC_COLLECTION)
+  assert.equal(mem.files.size, 1)
+  assert.equal(mem.adapterFiles.size, 0)
+})
+
+test('executor: 独立文件落位用 rename，撤销遇到 D 原路径已占用不覆盖', async () => {
+  const ref = makeRef()
+  const mem = makeMemoryApp({ 'D待审查中转/待人工判定/某文.md': '---\n标题: 某文\n建议归属: A永久笔记/12 历史/12.1 中国行政\n---\n\n正文' })
+  const plugin = { manifest: { dir: '.obsidian/plugins/obsidian-workbench' } }
+  const item = buildPlacementItem(ref, {
+    path: 'D待审查中转/待人工判定/某文.md', basename: '某文', title: '某文',
+    suggested: 'A永久笔记/12 历史/12.1 中国行政',
+  }, { ...DEFAULT_ORGANIZE_CONFIG, blockedZones: [] })
+  assert.equal(item.selectable, true)
+  const res = await applyPlacementMoves(mem.app, plugin, DEFAULT_ORGANIZE_CONFIG, buildMovePlan([item], [item.id]))
+  assert.equal(res.errors.length, 0)
+  assert.ok(res.record)
+  assert.equal(mem.files.has('D待审查中转/待人工判定/某文.md'), false)
+  const toPath = `A永久笔记/12 历史/12.1 中国行政/${item.draftName}`
+  assert.ok(mem.files.has(toPath))
+  // D 原路径被别的文件占用 → 不覆盖
+  mem.files.set('D待审查中转/待人工判定/某文.md', '新占位')
+  const badUndo = await undoPlacementRecord(mem.app, res.record!)
+  assert.equal(badUndo.undone, 0)
+  assert.ok(badUndo.errors.some((e) => e.includes('保留不覆盖')))
+  assert.equal(mem.files.get('D待审查中转/待人工判定/某文.md'), '新占位')
+  assert.ok(mem.files.has(toPath))
+  // 清掉占位后撤销成功
+  mem.files.delete('D待审查中转/待人工判定/某文.md')
+  const goodUndo = await undoPlacementRecord(mem.app, badUndo.remainingRecord!)
+  assert.equal(goodUndo.errors.length, 0)
+  assert.equal(goodUndo.undone, 1)
+  assert.ok(mem.files.has('D待审查中转/待人工判定/某文.md'))
+  assert.equal(mem.files.has(toPath), false)
 })

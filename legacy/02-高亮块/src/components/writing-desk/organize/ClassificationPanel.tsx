@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { App } from 'obsidian'
 import { UiIcon } from '../../Icons'
 import { scanClassificationReference } from './classification-scan'
-import type { ClassificationFolderNode, ClassificationReference } from './classification'
+import type { ClassificationCorrection, ClassificationFolderNode, ClassificationReference } from './classification'
+import type { OrganizeDeskConfig } from './organize-config'
 
 interface ClassificationPanelProps {
   app: App
-  onOpenNote?: (path: string) => void
+  config: OrganizeDeskConfig
+  onOpenNote?: (path: string, line?: number) => void
 }
 
 function countFiles(node: ClassificationFolderNode): number {
@@ -15,44 +17,71 @@ function countFiles(node: ClassificationFolderNode): number {
   return n
 }
 
+interface CorrectionGroup {
+  title: string
+  items: ClassificationCorrection[]
+}
+
+function groupCorrections(list: ClassificationCorrection[]): CorrectionGroup[] {
+  const map = new Map<string, CorrectionGroup>()
+  for (const c of list) {
+    const title = c.section || '未分节'
+    let g = map.get(title)
+    if (!g) {
+      g = { title, items: [] }
+      map.set(title, g)
+    }
+    g.items.push(c)
+  }
+  return Array.from(map.values())
+}
+
 /**
  * 整理台 · 分类参考：只读查看 A 区长期分类结构、编号冲突与修正记录。
  * 不写任何文件；分类树只做浏览与定位。
  */
-export function ClassificationPanel({ app, onOpenNote }: ClassificationPanelProps) {
+export function ClassificationPanel({ app, config, onOpenNote }: ClassificationPanelProps) {
   const [ref, setRef] = useState<ClassificationReference | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const mounted = useRef(true)
+  const loadedRoot = useRef('')
+  const loadingRef = useRef(false)
 
   const load = useCallback(async () => {
-    if (loading) return
+    if (loadingRef.current) return
+    loadingRef.current = true
     setLoading(true)
     setError('')
     try {
-      const r = await scanClassificationReference(app)
+      const r = await scanClassificationReference(app, config)
       if (!mounted.current) return
+      const sameRoot = loadedRoot.current === r.root
+      loadedRoot.current = r.root
       setRef(r)
       setExpanded((prev) => {
-        if (prev.size > 0) return prev
+        if (sameRoot && prev.size > 0) {
+          const valid = new Set([...prev].filter((rel) => rel === '' || r.folderPaths.includes(rel)))
+          if (valid.size > 0) return valid
+        }
         // 默认展开 A 根下的第一层分类，更深层由用户点开
         return new Set(r.tree.children.map((c) => c.relPath))
       })
     } catch (err) {
       if (mounted.current) setError(err instanceof Error ? err.message : String(err))
     } finally {
+      loadingRef.current = false
       if (mounted.current) setLoading(false)
     }
-  }, [app, loading])
+  }, [app, config])
 
   useEffect(() => {
     mounted.current = true
     void load()
     return () => { mounted.current = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app])
+  }, [load])
 
   const q = query.trim().toLowerCase()
 
@@ -109,7 +138,7 @@ export function ClassificationPanel({ app, onOpenNote }: ClassificationPanelProp
                     type="button"
                     className="wb-od-cls-file"
                     title={f}
-                    onClick={() => onOpenNote?.(`${ref?.root}/${f}`)}
+                    onClick={() => onOpenNote?.(`${ref?.root}/${f}`, 1)}
                   >
                     <UiIcon name="file-text" size={13} />
                     <span>{f.split('/').pop()}</span>
@@ -129,6 +158,16 @@ export function ClassificationPanel({ app, onOpenNote }: ClassificationPanelProp
   const rootChildren = useMemo(
     () => (ref ? ref.tree.children.filter((c) => nodeMatches(c)) : []),
     [nodeMatches, ref],
+  )
+
+  const correctionGroups = useMemo(() => groupCorrections(ref?.corrections || []), [ref?.corrections])
+  const checkedCorrections = useMemo(
+    () => (ref?.corrections || []).filter((c) => c.applied !== undefined),
+    [ref?.corrections],
+  )
+  const appliedCount = useMemo(
+    () => checkedCorrections.filter((c) => c.applied === true).length,
+    [checkedCorrections],
   )
 
   return (
@@ -162,7 +201,7 @@ export function ClassificationPanel({ app, onOpenNote }: ClassificationPanelProp
         <div className="wb-od-card wb-od-panel-empty">
           <UiIcon name="folder" size={20} />
           <div className="wb-od-panel-empty-title">没有找到 {ref.root} 文件夹</div>
-          <div className="wb-od-panel-empty-desc">先在仓库根目录建立 A永久笔记 及其分类文件夹，再回来重新扫描。</div>
+          <div className="wb-od-panel-empty-desc">先在仓库根目录建立 {ref.root} 及其分类文件夹，或到「规则」里调整 A 区根目录，再回来重新扫描。</div>
         </div>
       )}
 
@@ -221,18 +260,38 @@ export function ClassificationPanel({ app, onOpenNote }: ClassificationPanelProp
               </div>
             )}
             {ref.corrections.length > 0 && (
-              <div className="wb-od-cls-corrections">
-                <div className="wb-od-subhead">编号修正记录（{ref.corrections.length} 条）</div>
-                {ref.corrections.map((c, idx) => (
-                  <div key={`${c.raw}:${idx}`} className="wb-od-cls-correction">
-                    {c.from && c.to ? (
-                      <span><code>{c.from}</code> → <code>{c.to}</code>{c.note ? `（${c.note}）` : ''}</span>
-                    ) : (
-                      <span>{c.raw}</span>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <details className="wb-od-cls-fold">
+                <summary>
+                  <span>编号修正记录</span>
+                  <span className="wb-od-card-count">
+                    {ref.corrections.length} 条
+                    {checkedCorrections.length > 0 ? ` · 已核对 ${appliedCount}/${checkedCorrections.length}` : ''}
+                  </span>
+                </summary>
+                <div className="wb-od-cls-corrections">
+                  {correctionGroups.map((g) => (
+                    <div key={g.title} className="wb-od-cls-corrgroup">
+                      <div className="wb-od-subhead">{g.title}（{g.items.length}）</div>
+                      {g.items.map((c, idx) => (
+                        <div key={`${c.raw}:${idx}`} className="wb-od-cls-correction">
+                          {c.from && c.to ? (
+                            <span className="wb-od-cls-corrline">
+                              <span><code>{c.from}</code> → <code>{c.to}</code>{c.note ? `（${c.note}）` : ''}</span>
+                              {c.applied !== undefined && (
+                                <span className="wb-od-tag" data-tone={c.applied ? 'ok' : 'muted'}>
+                                  {c.applied ? '已应用' : '未找到'}
+                                </span>
+                              )}
+                            </span>
+                          ) : (
+                            <span>{c.raw}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </details>
             )}
           </div>
         </>

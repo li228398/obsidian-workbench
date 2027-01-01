@@ -12,8 +12,16 @@ import {
   type PlacementSource,
 } from './placement'
 import {
+  applyPlacementMoves,
+  cleanupBackupKeys,
+  undoPlacementRecord,
+} from './placement-executor'
+import type { OrganizeDeskConfig } from './organize-config'
+import {
+  collectBackupKeys,
   emptyPlacementLog,
   loadPlacementLog,
+  MAX_PLACEMENT_RECORDS,
   savePlacementLog,
   type PlacementLog,
   type PlacementRecord,
@@ -23,13 +31,17 @@ import type { ClassificationReference } from './classification'
 interface PlacementPanelProps {
   app: App
   plugin: IHighlightBlocksPlugin
-  onOpenNote?: (path: string) => void
+  config: OrganizeDeskConfig
+  onOpenNote?: (path: string, line?: number) => void
 }
 
 type FilterKey = 'all' | 'ready' | 'existing' | 'new' | 'blocked' | 'conflict'
 
-function isFolderLike(f: any): boolean {
-  return !!f && typeof f === 'object' && Array.isArray(f.children)
+const PAGE_SIZE = 60
+const PREVIEW_LIMIT = 200
+
+function errText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
 }
 
 function fmtTime(iso: string): string {
@@ -40,28 +52,14 @@ function fmtTime(iso: string): string {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-async function ensureFolder(app: App, folderPath: string): Promise<void> {
-  const clean = String(folderPath || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
-  if (!clean) return
-  const segs = clean.split('/').filter(Boolean)
-  let cur = ''
-  for (const seg of segs) {
-    cur = cur ? `${cur}/${seg}` : seg
-    const existing = app.vault.getAbstractFileByPath(cur)
-    if (existing) continue
-    try {
-      await app.vault.createFolder(cur)
-    } catch (err) {
-      if (!app.vault.getAbstractFileByPath(cur)) throw err
-    }
-  }
-}
-
 /**
- * 整理台 · D→A 落位：只读预览每条建议归属与编号草案，用户勾选并二次预览确认后才移动。
- * 禁区（待人工判定 / 架空创作 / AI生成文档）、冲突、重名/重号一律拦截；每批落位记日志可撤销。
+ * 整理台 · D→A 落位：
+ *   - 兼容「独立文件」与「合集内条目」两种来源；预览每条目标与草案
+ *   - 用户勾选并二次确认后才写入 A：独立文件移动/重命名；合集条目抽取为 A 单文件并从合集移除
+ *   - 合集抽取前先把整份原合集写入插件目录快照；撤销时校验未被改动后恢复合集并删除新建的 A 文件
+ *   - 禁区、冲突、重名/重号一律拦截；每批记日志
  */
-export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps) {
+export function PlacementPanel({ app, plugin, config, onOpenNote }: PlacementPanelProps) {
   const [ref, setRef] = useState<ClassificationReference | null>(null)
   const [sources, setSources] = useState<PlacementSource[]>([])
   const [items, setItems] = useState<PlacementItem[]>([])
@@ -76,6 +74,7 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
   const [undoPreview, setUndoPreview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<PlacementLog>(() => emptyPlacementLog())
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
   const mounted = useRef(true)
 
   const rescan = useCallback(async () => {
@@ -83,32 +82,39 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
     setError('')
     try {
       const [r, src] = await Promise.all([
-        scanClassificationReference(app),
-        scanPlacementSources(app),
+        scanClassificationReference(app, config),
+        scanPlacementSources(app, config),
       ])
       if (!mounted.current) return
-      const built = buildPlacementItems(r, src)
+      const built = buildPlacementItems(r, src, config)
       setRef(r)
       setSources(src)
       setItems(built)
-      setSelected((prev) => new Set([...prev].filter((p) => built.some((it) => it.path === p && it.selectable))))
+      setSelected((prev) => new Set([...prev].filter((id) => built.some((it) => it.id === id && it.selectable))))
       setPreview(false)
     } catch (err) {
-      if (mounted.current) setError(err instanceof Error ? err.message : String(err))
+      if (mounted.current) setError(errText(err))
     } finally {
       if (mounted.current) setLoading(false)
     }
-  }, [app])
+  }, [app, config])
 
   useEffect(() => {
     mounted.current = true
     void rescan()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rescan])
+
+  useEffect(() => {
     void loadPlacementLog(plugin as any).then((l) => {
       if (mounted.current) setLog(l)
     })
     return () => { mounted.current = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [plugin])
+
+  useEffect(() => {
+    setVisibleLimit(PAGE_SIZE)
+  }, [catFilter, config, filter, query])
 
   const summary = useMemo(() => summarizePlacement(items), [items])
   const categories = useMemo(() => {
@@ -127,28 +133,33 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
     return items.filter((it) => {
       if (filter === 'ready' && !it.selectable) return false
       if (filter === 'existing' && it.status !== 'existing') return false
-      if (filter === 'new' && it.status !== 'new') return false
+      if (filter === 'new' && (it.status !== 'new' || it.blocked)) return false
       if (filter === 'blocked' && !it.blocked) return false
       if (filter === 'conflict' && !it.conflict) return false
       if (activeCat === '__empty__' && it.targetRel) return false
       if (activeCat !== 'all' && activeCat !== '__empty__' && it.targetRel !== activeCat) return false
       if (q) {
-        const hay = `${it.path} ${it.title} ${it.suggested} ${it.targetRel} ${it.rationale}`.toLowerCase()
+        const hay = `${it.id} ${it.path} ${it.originalFile || ''} ${it.title} ${it.originalTitle || ''} ${it.suggested} ${it.targetRel} ${it.rationale} ${it.sourceFile}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
     })
   }, [activeCat, filter, items, q])
+  const visibleItems = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit])
 
   const selectedMoves = useMemo(() => buildMovePlan(items, selected), [items, selected])
   const allReadySelected = summary.selectable > 0 && selectedMoves.length === summary.selectable
   const latestRecord: PlacementRecord | undefined = log.records[0]
+  const selectedCollectionMoves = useMemo(
+    () => selectedMoves.filter((m) => m.kind === 'collection').length,
+    [selectedMoves],
+  )
 
-  const toggleSelect = useCallback((path: string) => {
+  const toggleSelect = useCallback((id: string) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
     setPreview(false)
@@ -158,7 +169,7 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
     if (allReadySelected) {
       setSelected(new Set())
     } else {
-      setSelected(new Set(items.filter((it) => it.selectable).map((it) => it.path)))
+      setSelected(new Set(items.filter((it) => it.selectable).map((it) => it.id)))
     }
     setPreview(false)
   }, [allReadySelected, items])
@@ -168,89 +179,59 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
     setBusy(true)
     setError('')
     setMessage('')
-    const moved: { from: string; to: string }[] = []
     const errors: string[] = []
-    for (const mv of selectedMoves) {
-      try {
-        const af = app.vault.getAbstractFileByPath(mv.from)
-        if (!af || isFolderLike(af)) {
-          errors.push(`${mv.from}：源文件不存在`)
-          continue
-        }
-        if (app.vault.getAbstractFileByPath(mv.to)) {
-          errors.push(`${mv.to}：目标位置已存在，跳过`)
-          continue
-        }
-        const dir = mv.to.includes('/') ? mv.to.slice(0, mv.to.lastIndexOf('/')) : ''
-        await ensureFolder(app, dir)
-        await app.vault.rename(af as any, mv.to)
-        moved.push({ from: mv.from, to: mv.to })
-      } catch (err) {
-        errors.push(`${mv.from}：${err instanceof Error ? err.message : String(err)}`)
-      }
-    }
-    if (moved.length > 0) {
-      const rec: PlacementRecord = { id: `pl-${Date.now()}`, at: new Date().toISOString(), moves: moved }
-      const nextLog: PlacementLog = { version: 1, records: [rec, ...log.records].slice(0, 20) }
+    const result = await applyPlacementMoves(app, plugin, config, selectedMoves)
+    errors.push(...result.errors)
+    const rec = result.record
+    if (rec) {
+      const combined = [rec, ...log.records]
+      const kept = combined.slice(0, MAX_PLACEMENT_RECORDS)
+      const dropped = combined.slice(MAX_PLACEMENT_RECORDS)
+      const nextLog: PlacementLog = { version: 2, records: kept }
       try {
         await savePlacementLog(plugin as any, nextLog)
         if (mounted.current) setLog(nextLog)
+        const droppedKeys: string[] = []
+        for (const old of dropped) droppedKeys.push(...collectBackupKeys(old))
+        if (droppedKeys.length > 0) await cleanupBackupKeys(app, droppedKeys)
       } catch (err) {
-        errors.push(`落位日志保存失败：${err instanceof Error ? err.message : String(err)}`)
+        errors.push(`落位日志保存失败：${errText(err)}`)
       }
     }
     if (mounted.current) {
-      setMessage(`已落位 ${moved.length} 篇${errors.length ? `，${errors.length} 条未移动` : ''}`)
+      const moved = rec?.moves || []
+      const colCount = moved.filter((m) => m.kind === 'collection').length
+      const fileCount = moved.length - colCount
+      const parts: string[] = []
+      if (colCount > 0) parts.push(`合集抽取 ${colCount} 条`)
+      if (fileCount > 0) parts.push(`独立文件 ${fileCount} 篇`)
+      setMessage(`已落位 ${moved.length} 篇${parts.length ? `（${parts.join(' · ')}）` : ''}${errors.length ? `，${errors.length} 条未完成` : ''}`)
       if (errors.length) setError(errors.slice(0, 6).join('；') + (errors.length > 6 ? ` 等 ${errors.length} 条` : ''))
       setPreview(false)
       setSelected(new Set())
     }
     await rescan()
     if (mounted.current) setBusy(false)
-  }, [app, busy, log.records, plugin, rescan, selectedMoves])
+  }, [app, busy, config, log.records, plugin, rescan, selectedMoves])
 
   const undoLast = useCallback(async () => {
     if (busy || !latestRecord) return
     setBusy(true)
     setError('')
     setMessage('')
-    const remaining: { from: string; to: string }[] = []
-    const errors: string[] = []
-    let undone = 0
-    for (const mv of [...latestRecord.moves].reverse()) {
-      try {
-        if (app.vault.getAbstractFileByPath(mv.from)) {
-          errors.push(`${mv.from}：D 区原路径已存在，保留不覆盖`)
-          remaining.push(mv)
-          continue
-        }
-        const af = app.vault.getAbstractFileByPath(mv.to)
-        if (!af || isFolderLike(af)) {
-          errors.push(`${mv.to}：A 区文件不存在，无法撤销`)
-          remaining.push(mv)
-          continue
-        }
-        const dir = mv.from.includes('/') ? mv.from.slice(0, mv.from.lastIndexOf('/')) : ''
-        await ensureFolder(app, dir)
-        await app.vault.rename(af as any, mv.from)
-        undone += 1
-      } catch (err) {
-        errors.push(`${mv.to}：${err instanceof Error ? err.message : String(err)}`)
-        remaining.push(mv)
-      }
-    }
-    const records = remaining.length > 0
-      ? [{ ...latestRecord, moves: remaining }, ...log.records.slice(1)]
-      : log.records.slice(1)
-    const nextLog: PlacementLog = { version: 1, records }
+    const result = await undoPlacementRecord(app, latestRecord)
+    const errors = [...result.errors]
+    const remaining = result.remainingRecord
+    const records = remaining ? [remaining, ...log.records.slice(1)] : log.records.slice(1)
+    const nextLog: PlacementLog = { version: 2, records }
     try {
       await savePlacementLog(plugin as any, nextLog)
       if (mounted.current) setLog(nextLog)
     } catch (err) {
-      errors.push(`撤销日志保存失败：${err instanceof Error ? err.message : String(err)}`)
+      errors.push(`撤销日志保存失败：${errText(err)}`)
     }
     if (mounted.current) {
-      setMessage(`已撤销 ${undone} 篇${errors.length ? `，${errors.length} 条未撤销` : ''}`)
+      setMessage(`已撤销 ${result.undone} 篇${errors.length ? `，${errors.length} 条未撤销` : ''}`)
       if (errors.length) setError(errors.slice(0, 6).join('；') + (errors.length > 6 ? ` 等 ${errors.length} 条` : ''))
       setUndoPreview(false)
     }
@@ -262,7 +243,7 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
     ['all', '全部', summary.total],
     ['ready', '可落位', summary.selectable],
     ['existing', '已有分类', summary.existing],
-    ['new', '建议新建', summary.neu],
+    ['new', '建议新建', summary.newSelectable],
     ['blocked', '阻断', summary.blocked],
     ['conflict', '冲突', summary.conflict],
   ]
@@ -274,7 +255,12 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
           {loading ? (
             <span><UiIcon name="refresh-cw" size={14} className="wb-wd-org-spin" /><span>正在扫描 D 区待审条目…</span></span>
           ) : (
-            <span><UiIcon name="layers" size={14} /><span>D 区 {summary.total} 条 · 可落位 {summary.selectable} · 建议新建 {summary.neu} · 冲突 {summary.conflict}</span></span>
+            <span>
+              <UiIcon name="layers" size={14} />
+              <span>
+                D 区 {summary.total} 条（合集 {summary.collectionEntries} · 独立 {summary.fileEntries}）· 可落位 {summary.selectable} · 建议新建 {summary.newSelectable} · 阻断 {summary.blocked} · 冲突 {summary.conflict}
+              </span>
+            </span>
           )}
           {message && <span className="wb-wd-org-msg">{message}</span>}
         </div>
@@ -305,7 +291,9 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
             <UiIcon name="undo-2" size={14} />
             <span>确认撤销 {fmtTime(latestRecord.at)} 的落位？</span>
           </div>
-          <div className="wb-od-confirm-desc">将把 {latestRecord.moves.length} 篇文件从 A 区移回 D 区原路径；已存在同名的位置会跳过并说明。</div>
+          <div className="wb-od-confirm-desc">
+            将删除本次新建的 A 文件，并按落位前快照恢复被抽取的原合集；独立文件移回 D 区原路径。落位后被编辑过的合集或 A 文件会跳过并说明，不会覆盖。
+          </div>
           <div className="wb-od-confirm-actions">
             <button type="button" className="wb-wd-btn" onClick={() => setUndoPreview(false)} disabled={busy}>取消</button>
             <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void undoLast()} disabled={busy}>
@@ -318,8 +306,10 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
       {!loading && sources.length === 0 ? (
         <div className="wb-od-card wb-od-panel-empty">
           <UiIcon name="layers" size={20} />
-          <div className="wb-od-panel-empty-title">D待审查中转 里没有待落位笔记</div>
-          <div className="wb-od-panel-empty-desc">在 D 区放入带「建议归属 / 判定依据 / 审查状态」frontmatter 的笔记后，再点重新扫描。</div>
+          <div className="wb-od-panel-empty-title">{config.dRoot} 里没有待落位条目</div>
+          <div className="wb-od-panel-empty-desc">
+            在 D 区放入带「建议归属 / 判定依据 / 审查状态」的笔记或合集（## {config.collectionMarker}：分段）后，再点重新扫描；也可以到「规则」里调整 D 区根目录。
+          </div>
         </div>
       ) : (
         <>
@@ -335,7 +325,7 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="筛选标题、建议归属或依据…"
+                  placeholder="筛选标题、原文件、建议归属或依据…"
                   aria-label="筛选落位条目"
                 />
               </div>
@@ -390,17 +380,29 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
                 </div>
               </div>
               <div className="wb-od-preview-desc">
-                确认后才写入 A 区：只按草案移动/重命名文件，不改写笔记正文，也不会改动 D 条目的审查状态；标有「新建文件夹」的会把对应分类目录建出来。本次操作会记入撤销日志。
+                {selectedCollectionMoves > 0
+                  ? `确认后才写入 A 区：独立文件按草案移动/重命名；合集条目会从原合集抽取为 A 单文件并从合集移除（原合集先写快照备份，可撤销）。不改写条目正文；标有「新建文件夹」的会先把分类目录建出来。`
+                  : '确认后才写入 A 区：只按草案移动/重命名文件，不改写笔记正文，也不会改动 D 条目的审查状态；标有「新建文件夹」的会把对应分类目录建出来。本次操作会记入撤销日志。'}
               </div>
               <div className="wb-od-preview-list">
-                {selectedMoves.map((mv: PlacementMove) => (
-                  <div key={mv.from} className="wb-od-preview-row">
-                    <div className="wb-od-preview-from" title={mv.from}><UiIcon name="file-text" size={13} /><span>{mv.from}</span></div>
+                {selectedMoves.slice(0, PREVIEW_LIMIT).map((mv: PlacementMove) => (
+                  <div key={mv.id} className="wb-od-preview-row">
+                    <div className="wb-od-preview-from" title={mv.from}>
+                      <UiIcon name={mv.kind === 'collection' ? 'layers' : 'file-text'} size={13} />
+                      <span>
+                        {mv.from}
+                        {mv.kind === 'collection' && mv.entryIndex ? ` · 第 ${mv.entryIndex} 条` : ''}
+                      </span>
+                    </div>
                     <div className="wb-od-preview-arrow"><UiIcon name="chevron-right" size={13} /></div>
                     <div className="wb-od-preview-to" title={mv.to}><UiIcon name="folder" size={13} /><span>{mv.to}</span></div>
                     {mv.item.createsFolder && <span className="wb-od-tag" data-tone="info">新建文件夹</span>}
+                    {mv.kind === 'collection' && <span className="wb-od-tag" data-tone="muted">抽取</span>}
                   </div>
                 ))}
+                {selectedMoves.length > PREVIEW_LIMIT && (
+                  <div className="wb-od-cls-hint">预览仅展示前 {PREVIEW_LIMIT} 条，确认时会执行全部 {selectedMoves.length} 条。</div>
+                )}
               </div>
               <div className="wb-od-confirm-actions">
                 <button type="button" className="wb-wd-btn" onClick={() => setPreview(false)} disabled={busy}>返回调整</button>
@@ -418,88 +420,110 @@ export function PlacementPanel({ app, plugin, onOpenNote }: PlacementPanelProps)
               <div className="wb-od-panel-empty-desc">可以切换上方筛选或清空搜索词。</div>
             </div>
           ) : (
-            <div className="wb-od-place-list" role="list">
-              {filtered.map((it) => (
-                <div
-                  key={it.path}
-                  className="wb-od-place-item"
-                  data-disabled={!it.selectable ? '1' : '0'}
-                  data-selected={selected.has(it.path) ? '1' : '0'}
-                  role="listitem"
-                >
-                  <div className="wb-od-place-main">
-                    <label className="wb-od-place-check">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(it.path)}
-                        disabled={!it.selectable || busy}
-                        onChange={() => toggleSelect(it.path)}
-                      />
-                    </label>
-                    <div className="wb-od-place-body">
-                      <div className="wb-od-place-titleline">
-                        <button
-                          type="button"
-                          className="wb-od-place-title"
-                          title={`打开 ${it.path}`}
-                          onClick={() => onOpenNote?.(it.path)}
-                        >
-                          {it.title || it.basename}
-                        </button>
-                        <span className="wb-od-tag" data-tone={it.status === 'existing' ? 'ok' : it.status === 'new' ? 'info' : 'muted'}>
-                          {it.status === 'existing' ? '已有分类' : it.status === 'new' ? '建议新建' : '缺少归属'}
-                        </span>
-                        <span className="wb-od-tag" data-tone={it.review === '已审查' || it.review === '已确认' ? 'ok' : 'muted'}>
-                          {it.review}
-                        </span>
-                        {it.createsFolder && <span className="wb-od-tag" data-tone="info">将新建文件夹</span>}
+            <>
+              <div className="wb-od-place-list" role="list">
+                {visibleItems.map((it) => (
+                  <div
+                    key={it.id}
+                    className="wb-od-place-item"
+                    data-disabled={!it.selectable ? '1' : '0'}
+                    data-selected={selected.has(it.id) ? '1' : '0'}
+                    data-source={it.sourceKind}
+                    role="listitem"
+                  >
+                    <div className="wb-od-place-main">
+                      <label className="wb-od-place-check">
+                        <input
+                          type="checkbox"
+                          checked={selected.has(it.id)}
+                          disabled={!it.selectable || busy}
+                          onChange={() => toggleSelect(it.id)}
+                          aria-label={`选择 ${it.title}`}
+                        />
+                      </label>
+                      <div className="wb-od-place-body">
+                        <div className="wb-od-place-titleline">
+                          <button
+                            type="button"
+                            className="wb-od-place-title"
+                            title={`打开 ${it.path}${it.line ? ` 第 ${it.line} 行` : ''}`}
+                            onClick={() => onOpenNote?.(it.path, it.line ?? 1)}
+                          >
+                            {it.title || it.basename}
+                          </button>
+                          <span className="wb-od-tag" data-tone={it.status === 'existing' ? 'ok' : it.status === 'new' ? 'info' : 'muted'}>
+                            {it.status === 'existing' ? '已有分类' : it.status === 'new' ? '建议新建' : '缺少归属'}
+                          </span>
+                          <span className="wb-od-tag" data-tone={it.review === '已审查' || it.review === '已确认' ? 'ok' : 'muted'}>
+                            {it.review}
+                          </span>
+                          {it.sourceKind === 'collection' && (
+                            <span
+                              className="wb-od-tag"
+                              data-tone="info"
+                              title={`${it.originalFile ? `原文件：${it.originalFile}；` : ''}${it.sourceFile ? `来源：${it.sourceFile}` : ''}`}
+                            >
+                              合集 · 第 {it.entryIndex} 条
+                            </span>
+                          )}
+                          {it.createsFolder && <span className="wb-od-tag" data-tone="info">将新建文件夹</span>}
+                        </div>
+                        <div className="wb-od-place-path" title={it.path}>
+                          {it.path}
+                          {it.sourceKind === 'collection' && it.entryIndex ? ` · 第 ${it.entryIndex} 条` : ''}
+                        </div>
+                        {it.draftPath ? (
+                          <div className="wb-od-place-line">
+                            <span className="wb-od-place-k">落位草案</span>
+                            <span className="wb-od-place-draft" title={it.draftPath}>{it.draftPath}</span>
+                          </div>
+                        ) : null}
+                        {it.targetRel && (it.status === 'new' || it.resolutionMessage.includes('按名称匹配') || it.resolutionMessage.includes('无法唯一')) && (
+                          <div className="wb-od-place-line">
+                            <span className="wb-od-place-k">目标分类</span>
+                            <span>{it.targetRel}</span>
+                            <span className="wb-od-place-hint">（{it.resolutionMessage}）</span>
+                          </div>
+                        )}
+                        {it.rationale && (
+                          <div className="wb-od-place-line wb-od-place-rationale">
+                            <span className="wb-od-place-k">判定依据</span>
+                            <span>{it.rationale}</span>
+                          </div>
+                        )}
+                        {it.blocked && (
+                          <div className="wb-od-place-warn" data-tone="warn">
+                            <UiIcon name="alert-triangle" size={13} /><span>阻断：{it.blockedReason}</span>
+                          </div>
+                        )}
+                        {it.conflict && (
+                          <div className="wb-od-place-warn" data-tone="danger">
+                            <UiIcon name="alert-triangle" size={13} /><span>冲突：{it.conflict}</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="wb-od-place-path" title={it.path}>{it.path}</div>
-                      <div className="wb-od-place-line">
-                        <span className="wb-od-place-k">建议归属</span>
-                        <span>{it.suggested || '未填写'}</span>
-                        <UiIcon name="chevron-right" size={12} />
-                        <span>{it.targetRel || '—'}</span>
-                        <span className="wb-od-place-hint">（{it.resolutionMessage}）</span>
-                      </div>
-                      {it.draftPath && (
-                        <div className="wb-od-place-line">
-                          <span className="wb-od-place-k">落位草案</span>
-                          <span className="wb-od-place-draft" title={it.draftPath}>{it.draftPath}</span>
-                        </div>
-                      )}
-                      {it.rationale && (
-                        <div className="wb-od-place-line wb-od-place-rationale">
-                          <span className="wb-od-place-k">判定依据</span>
-                          <span>{it.rationale}</span>
-                        </div>
-                      )}
-                      {it.sourceFile && (
-                        <div className="wb-od-place-line">
-                          <span className="wb-od-place-k">来源文件</span>
-                          <span className="wb-od-place-source">{it.sourceFile}</span>
-                        </div>
-                      )}
-                      {it.blocked && (
-                        <div className="wb-od-place-warn" data-tone="warn">
-                          <UiIcon name="alert-triangle" size={13} /><span>阻断：{it.blockedReason}</span>
-                        </div>
-                      )}
-                      {it.conflict && (
-                        <div className="wb-od-place-warn" data-tone="danger">
-                          <UiIcon name="alert-triangle" size={13} /><span>冲突：{it.conflict}</span>
-                        </div>
-                      )}
                     </div>
                   </div>
+                ))}
+              </div>
+              {filtered.length > visibleItems.length && (
+                <div className="wb-od-place-more">
+                  <button
+                    type="button"
+                    className="wb-wd-btn"
+                    onClick={() => setVisibleLimit((v) => v + PAGE_SIZE)}
+                  >
+                    <UiIcon name="chevron-down" size={14} />
+                    <span>显示更多（剩余 {filtered.length - visibleItems.length} 条）</span>
+                  </button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
 
           {selectedMoves.length > 0 && (
             <div className="wb-od-place-foot">
-              <span>已选 {selectedMoves.length} 篇待落位</span>
+              <span>已选 {selectedMoves.length} 篇待落位{selectedCollectionMoves > 0 ? `（合集抽取 ${selectedCollectionMoves}）` : ''}</span>
               <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => setPreview(true)} disabled={busy}>
                 <UiIcon name="layers" size={14} />
                 <span>预览落位（{selectedMoves.length}）</span>

@@ -7,6 +7,9 @@ import { ThemeManagementPanel } from '../../components/ThemeManagementPanel'
 import { OrganizeMode } from '../../components/writing-desk/organize/OrganizeMode'
 import { ClassificationPanel } from '../../components/writing-desk/organize/ClassificationPanel'
 import { PlacementPanel } from '../../components/writing-desk/organize/PlacementPanel'
+import { OrganizeRulesPanel } from '../../components/writing-desk/organize/OrganizeRulesPanel'
+import { loadOrganizeConfig, saveOrganizeConfig } from '../../components/writing-desk/organize/organize-config-store'
+import { DEFAULT_ORGANIZE_CONFIG, type OrganizeDeskConfig } from '../../components/writing-desk/organize/organize-config'
 import { InboxPanel } from './InboxPanel'
 import { RecentBlocksPanel } from './RecentBlocksPanel'
 
@@ -30,6 +33,33 @@ export function OrganizeDeskShell({
   const [surface, setSurface] = useState<'main' | 'rail'>('main')
   const [deskTab, setDeskTab] = useState<'records' | 'classify' | 'place'>('records')
   const [showThemeManagement, setShowThemeManagement] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const [rulesBusy, setRulesBusy] = useState(false)
+  const [organizeConfig, setOrganizeConfig] = useState<OrganizeDeskConfig>(() => ({
+    ...DEFAULT_ORGANIZE_CONFIG,
+    blockedZones: [...DEFAULT_ORGANIZE_CONFIG.blockedZones],
+  }))
+
+  useEffect(() => {
+    let alive = true
+    void loadOrganizeConfig(plugin as any).then((cfg) => {
+      if (alive) setOrganizeConfig(cfg)
+    }).catch(() => { /* 读取失败沿用默认值 */ })
+    return () => { alive = false }
+  }, [plugin])
+
+  const saveRules = useCallback(async (next: OrganizeDeskConfig) => {
+    setRulesBusy(true)
+    try {
+      const saved = await saveOrganizeConfig(plugin as any, next)
+      setOrganizeConfig(saved)
+      setRulesOpen(false)
+    } catch (err) {
+      console.warn('[organize-desk] 保存整理规则失败', err)
+    } finally {
+      setRulesBusy(false)
+    }
+  }, [plugin])
   const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('wb:ui:head-collapsed:organize-desk') === '1'
@@ -217,7 +247,26 @@ export function OrganizeDeskShell({
             <UiIcon name="file-text" size={14} />
             <span>D→A 落位</span>
           </button>
+          <button
+            type="button"
+            className="wb-od-worktab wb-od-rulesbtn"
+            data-on={rulesOpen ? '1' : '0'}
+            aria-expanded={rulesOpen}
+            onClick={() => setRulesOpen((v) => !v)}
+            title="调整 A/D 根目录、合集标记、阻断区与命名模板"
+          >
+            <UiIcon name="settings" size={14} />
+            <span>规则</span>
+          </button>
         </div>
+        {rulesOpen && (
+          <OrganizeRulesPanel
+            config={organizeConfig}
+            busy={rulesBusy}
+            onSave={saveRules}
+            onCancel={() => setRulesOpen(false)}
+          />
+        )}
         {deskTab === 'records' && (
           <>
             <div className="wb-od-top">
@@ -233,8 +282,8 @@ export function OrganizeDeskShell({
             />
           </>
         )}
-        {deskTab === 'classify' && <ClassificationPanel app={app} onOpenNote={openNote} />}
-        {deskTab === 'place' && <PlacementPanel app={app} plugin={plugin} onOpenNote={openNote} />}
+        {deskTab === 'classify' && <ClassificationPanel app={app} config={organizeConfig} onOpenNote={openNote} />}
+        {deskTab === 'place' && <PlacementPanel app={app} plugin={plugin} config={organizeConfig} onOpenNote={openNote} />}
       </div>
       {showThemeManagement && (
         <ThemeManagementPanel
