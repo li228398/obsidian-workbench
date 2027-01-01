@@ -46,6 +46,7 @@ import {
   applyPlacementMoves,
   undoPlacementRecord,
 } from '../modules/knowledge/ports/02/components/writing-desk/organize/placement-executor.ts'
+import { scanClassificationReference } from '../modules/knowledge/ports/02/components/writing-desk/organize/classification-scan.ts'
 
 function makeRef() {
   return buildClassificationReference(
@@ -791,8 +792,7 @@ test('executor: 合集移除条目写回失败会回滚已建 A 文件并清理�
   assert.equal(mem.adapterFiles.size, 0)
 })
 
-test('executor: 独立文件落位用 rename，撤销遇到 D 原路径已占用不覆盖', async () => {
-  const ref = makeRef()
+test('executor: 独立文件落位用 rename，撤销遇到 D 原路径已占用不覆盖', async () => {  const ref = makeRef()
   const mem = makeMemoryApp({ 'D待审查中转/待人工判定/某文.md': '---\n标题: 某文\n建议归属: A永久笔记/12 历史/12.1 中国行政\n---\n\n正文' })
   const plugin = { manifest: { dir: '.obsidian/plugins/obsidian-workbench' } }
   const item = buildPlacementItem(ref, {
@@ -820,4 +820,22 @@ test('executor: 独立文件落位用 rename，撤销遇到 D 原路径已占用
   assert.equal(goodUndo.undone, 1)
   assert.ok(mem.files.has('D待审查中转/待人工判定/某文.md'))
   assert.equal(mem.files.has(toPath), false)
+})
+
+test('classification-scan: 根目录编号修正记录不在 vault 索引时用 adapter 直读兜底', async () => {
+  const app: any = {
+    vault: {
+      getMarkdownFiles: () => [{ path: 'A永久笔记/12 历史/12.1 中国行政/12.1 甲类.md' }],
+      getAllLoadedFiles: () => [],
+      getAbstractFileByPath: () => null,
+      cachedRead: async () => '',
+      adapter: {
+        read: async (p: string) => (p === '编号修正记录.txt' ? '-- A 命名瑕疵修正 --\n12.1 甲 -> 12.1 甲类（更名）\n' : ''),
+      },
+    },
+  }
+  const ref = await scanClassificationReference(app, DEFAULT_ORGANIZE_CONFIG)
+  assert.equal(ref.corrections.length, 1)
+  assert.equal(ref.corrections[0]!.to, '12.1 甲类')
+  assert.equal(ref.corrections[0]!.applied, true)
 })

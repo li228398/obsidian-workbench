@@ -42,6 +42,10 @@ export class OrganizeDeskViewWrapper extends ItemView {
       this.container.empty()
       this.container = null
     }
+    try {
+      const parent = this.containerEl.children[1] as HTMLElement | undefined
+      parent?.removeClass('wb-od-view-host')
+    } catch { /* 视图已销毁 */ }
   }
 
   async refresh() {
@@ -52,12 +56,8 @@ export class OrganizeDeskViewWrapper extends ItemView {
     if (!this.container) {
       const parent = this.containerEl.children[1] as HTMLElement
       parent.empty()
-      parent.style.display = 'flex'
-      parent.style.flexDirection = 'column'
-      parent.style.height = '100%'
-      parent.style.overflow = 'hidden'
-      this.container = parent.createDiv({ cls: 'writing-desk-wrapper hb-view-scroll' })
-      this.container.style.height = '100%'
+      parent.addClass('wb-od-view-host')
+      this.container = parent.createDiv({ cls: 'wb-od-view-host-inner writing-desk-wrapper hb-view-scroll' })
     }
     if (!this.root && this.container) {
       this.root = ReactDOM.createRoot(this.container)

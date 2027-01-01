@@ -23,6 +23,8 @@ interface OrganizeModeProps {
   surface: 'main' | 'rail'
   onOpenMain: () => void
   onOpenNote: (path: string, line?: number) => void
+  /** 外部请求打开「大纲收集」子视图（如整理台当前文档条对 C 区文档的操作） */
+  openCollectSeq?: number
 }
 
 const REORG_KINDS: OrganizeEventKind[] = ['collect', 'move', 'split', 'merge', 'composite', 'suspect', 'out']
@@ -171,7 +173,7 @@ function EventRow({ e, expanded, onToggle, onOpenNote }: {
   )
 }
 
-export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeProps) {
+export function OrganizeMode({ app, plugin, surface, onOpenNote, openCollectSeq }: OrganizeModeProps) {
   const [ledger, setLedger] = useState<OrganizeLedger | null>(null)
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState<ScanProgress | null>(null)
@@ -183,6 +185,10 @@ export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeP
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [subview, setSubview] = useState<'records' | 'collect'>('records')
+
+  useEffect(() => {
+    if (openCollectSeq && openCollectSeq > 0) setSubview('collect')
+  }, [openCollectSeq])
   const mountedRef = useRef(true)
   const scanningRef = useRef(false)
 
@@ -412,9 +418,15 @@ export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeP
       </div>
 
       {scanning && progress && progress.total > 0 && (
-        <div className="wb-wd-org-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
-          <div className="wb-wd-org-progress-fill" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
-        </div>
+        <progress
+          className="wb-wd-org-progress"
+          max={Math.max(1, progress.total)}
+          value={Math.min(progress.done, progress.total)}
+          aria-label="整理扫描进度"
+          aria-valuemin={0}
+          aria-valuemax={progress.total}
+          aria-valuenow={progress.done}
+        />
       )}
 
       {error && (

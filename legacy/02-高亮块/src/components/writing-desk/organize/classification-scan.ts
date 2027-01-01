@@ -21,11 +21,23 @@ function isFolderLike(f: any): boolean {
 async function readTextFile(app: App, path: string): Promise<string> {
   try {
     const af = app.vault.getAbstractFileByPath(path)
-    if (!af || isFolderLike(af)) return ''
-    return await app.vault.cachedRead(af as any)
+    if (af && !isFolderLike(af)) {
+      const text = await app.vault.cachedRead(af as any)
+      if (text) return text
+    }
   } catch {
-    return ''
+    /* 索引不可读时尝试 adapter 直读 */
   }
+  try {
+    const adapter = (app.vault as any).adapter
+    if (adapter && typeof adapter.read === 'function') {
+      const text = await adapter.read(path)
+      if (typeof text === 'string') return text
+    }
+  } catch {
+    /* 文件不存在或不可读 */
+  }
+  return ''
 }
 
 function cleanRel(raw: string): string {
@@ -63,11 +75,8 @@ export async function scanClassificationReference(
   const candidates = [relCorrection]
   if (!relCorrection.includes('/')) candidates.push(`${cleanRel(cfg.aRoot)}/${relCorrection}`)
   for (const path of candidates) {
-    const af = app.vault.getAbstractFileByPath(path)
-    if (af && !isFolderLike(af)) {
-      correctionsText = await readTextFile(app, path)
-      if (correctionsText) break
-    }
+    correctionsText = await readTextFile(app, path)
+    if (correctionsText) break
   }
   return buildClassificationReference(cfg.aRoot, allFiles, allFolders, correctionsText, Date.now())
 }

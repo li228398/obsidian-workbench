@@ -115,6 +115,8 @@ const NEW_WRITTEN = new Set([
   // 2026-12-24 豆包工作 · V6.B 整理台独立视图（手写件，不源自 legacy 搬迁；复用 02 OrganizeMode）
   "02/views/OrganizeDeskView/index.tsx",
   "02/views/OrganizeDeskView/OrganizeDeskShell.tsx",
+  // 2027-01-01 豆包工作 · 1.1.5 整理台当前文档条（手写件，不源自 legacy 搬迁）
+  "02/views/OrganizeDeskView/CurrentNoteBar.tsx",
   "02/views/OrganizeDeskView/InboxPanel.tsx",
   "02/views/OrganizeDeskView/RecentBlocksPanel.tsx",
   // 2026-12-24 豆包工作 · V6.C 写作稿件分支（手写件，不源自 legacy 搬迁）

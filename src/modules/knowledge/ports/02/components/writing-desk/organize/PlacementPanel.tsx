@@ -35,6 +35,8 @@ interface PlacementPanelProps {
   onOpenNote?: (path: string, line?: number) => void
   /** 跳转到「分类参考」并定位某个目标分类（A 根下相对路径） */
   onInspectCategory?: (targetRel: string) => void
+  /** 外部预置筛选（如整理台侧边栏「当前文档」对 D 区文档点「筛选落位」） */
+  presetQuery?: { q: string; seq: number } | null
 }
 
 type FilterKey = 'all' | 'ready' | 'selected' | 'existing' | 'new' | 'blocked' | 'conflict'
@@ -61,7 +63,7 @@ function fmtTime(iso: string): string {
  *   - 合集抽取前先把整份原合集写入插件目录快照；撤销时校验未被改动后恢复合集并删除新建的 A 文件
  *   - 禁区、冲突、重名/重号一律拦截；每批记日志
  */
-export function PlacementPanel({ app, plugin, config, onOpenNote, onInspectCategory }: PlacementPanelProps) {
+export function PlacementPanel({ app, plugin, config, onOpenNote, onInspectCategory, presetQuery }: PlacementPanelProps) {
   const [ref, setRef] = useState<ClassificationReference | null>(null)
   const [sources, setSources] = useState<PlacementSource[]>([])
   const [items, setItems] = useState<PlacementItem[]>([])
@@ -116,6 +118,14 @@ export function PlacementPanel({ app, plugin, config, onOpenNote, onInspectCateg
     })
     return () => { mounted.current = false }
   }, [plugin])
+
+  useEffect(() => {
+    if (!presetQuery?.q) return
+    setQuery(presetQuery.q)
+    setFilter('all')
+    setCatFilter('all')
+    setPreview(false)
+  }, [presetQuery?.q, presetQuery?.seq])
 
   useEffect(() => {
     setVisibleLimit(PAGE_SIZE)

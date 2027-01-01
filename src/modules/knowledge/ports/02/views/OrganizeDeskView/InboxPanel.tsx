@@ -54,22 +54,25 @@ export function InboxPanel({ app, plugin }: InboxPanelProps) {
     const mc = app?.metadataCache
     const ev = app?.vault
     const onChange = () => refresh()
-    try {
-      mc?.on?.('changed', onChange)
-      mc?.on?.('resolved', onChange)
-      ev?.on?.('create', onChange)
-      ev?.on?.('delete', onChange)
-      ev?.on?.('rename', onChange)
-    } catch { /* 事件不可用时只靠手动刷新 */ }
-    return () => {
+    const refs: any[] = []
+    const bind = (emitter: any, event: string, fn: (...args: any[]) => void) => {
       try {
-        mc?.offref?.(onChange)
-        mc?.off?.('changed', onChange)
-        mc?.off?.('resolved', onChange)
-        ev?.off?.('create', onChange)
-        ev?.off?.('delete', onChange)
-        ev?.off?.('rename', onChange)
-      } catch { /* ignore */ }
+        const ref = emitter?.on?.(event, fn)
+        if (ref) refs.push(ref)
+      } catch { /* 事件不可用时只靠手动刷新 */ }
+    }
+    bind(mc, 'changed', onChange)
+    bind(mc, 'resolved', onChange)
+    bind(ev, 'create', onChange)
+    bind(ev, 'delete', onChange)
+    bind(ev, 'rename', onChange)
+    return () => {
+      for (const ref of refs) {
+        try {
+          if (typeof ref?.off === 'function') ref.off()
+          else if (typeof ref?.emitter?.offref === 'function') ref.emitter.offref(ref)
+        } catch { /* ignore */ }
+      }
     }
   }, [app, refresh])
 
