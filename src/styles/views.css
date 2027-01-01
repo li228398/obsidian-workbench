@@ -4639,6 +4639,27 @@ body.theme-dark .wb-hcard::before {
   max-width: 420px;
 }
 
+.wb-settings-browse {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 var(--wb-sp-3);
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-accent-deep);
+  font-size: var(--wb-fs-12);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wb-settings-browse:hover {
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+}
+
+.wb-settings .wb-setting--text .setting-item-control input[type="text"] {
+  min-width: 180px;
+}
+
 .wb-settings-multi-item {
   min-height: 28px;
   padding: 0 10px;

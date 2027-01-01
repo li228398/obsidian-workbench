@@ -110,8 +110,8 @@ export function resolveChapterFile(app: App, folderPath: string, linkTarget: str
   return null
 }
 
-export async function listProjects(app: App): Promise<ProjectListResult> {
-  const root = normFolder(LONGFORM_ROOT)
+export async function listProjects(app: App, rootPath: string = LONGFORM_ROOT): Promise<ProjectListResult> {
+  const root = normFolder(rootPath || LONGFORM_ROOT)
   const rootFolder = asFolder(app, root)
   if (!rootFolder) return { projects: [], unrecognized: [], rootExists: false }
   const projects: ProjectSummary[] = []
@@ -156,11 +156,11 @@ export interface LegacyFolderSuggestion {
 
 export function suggestLegacyFolders(
   app: App,
-  opts: { minNotes?: number; max?: number } = {}
+  opts: { minNotes?: number; max?: number; root?: string } = {}
 ): LegacyFolderSuggestion[] {
   const minNotes = opts.minNotes ?? 5
   const max = opts.max ?? 6
-  const root = normFolder(LONGFORM_ROOT)
+  const root = normFolder(opts.root || LONGFORM_ROOT)
   const out: LegacyFolderSuggestion[] = []
   for (const f of app.vault.getAllLoadedFiles()) {
     if (!(f instanceof TFolder)) continue
@@ -403,10 +403,12 @@ async function uniquePath(app: App, folder: string, base: string, ext: string): 
 export async function createProject(
   app: App,
   input: { name: string; coreQuestion?: string; targetWords?: number | null; settingKind?: SettingTemplateKind },
+  rootPath: string = LONGFORM_ROOT,
 ): Promise<{ folderPath: string; name: string }> {
   const cleanName = sanitizeFileName(input.name)
-  await ensureFolderRecursive(app, LONGFORM_ROOT)
-  const { path: folderPath, basename: folderName } = await uniquePath(app, normFolder(LONGFORM_ROOT), cleanName, '')
+  const root = normFolder(rootPath || LONGFORM_ROOT)
+  await ensureFolderRecursive(app, root)
+  const { path: folderPath, basename: folderName } = await uniquePath(app, root, cleanName, '')
   await ensureFolderRecursive(app, folderPath)
   const date = todayStamp()
   await app.vault.create(`${folderPath}/${PROJECT_FILE}`, defaultProjectContent({

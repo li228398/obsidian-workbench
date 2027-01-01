@@ -203,6 +203,15 @@ async function toggleHeadingBookmarkAt(services: OutlineServices, filePath: stri
 }
 
 export function createOutlineModule(services: OutlineServices): WorkbenchModule {
+  /** onload 时记下模块上下文：设置页改了工具栏开关后要立刻回写并刷新已挂载工具条。 */
+  let activeCtx: ModuleContext | null = null;
+  const openToolbarCustomizer = (): void => {
+    if (toolbarHandle) {
+      toolbarHandle.customize();
+      return;
+    }
+    new Notice("编辑工具栏还没加载完成，请稍后再试。", 3000);
+  };
   const openBookmarkImportJson = (): void => {
     if (services.openBookmarkBackupImport) {
       services.openBookmarkBackupImport();
@@ -219,9 +228,43 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
       return {
         id: "outline",
         title: "大纲与质量",
-        desc: "搬迁视图的偏好；键名与旧插件一一对应。",
+        desc: "搬迁视图的偏好；键名与旧插件一一对应。编辑工具栏的启停与排序入口也在这里。",
         order: MODULE_ORDER.outline,
         items: [
+          // 编辑工具栏放最前：之前只藏在命令面板，设置页里看不到开关与排序入口。
+          {
+            key: "toolbar-enabled",
+            label: "启用编辑工具栏",
+            kind: "toggle",
+            group: "编辑工具栏",
+            desc: "只在笔记页顶部显示一排编辑命令；插件视图不显示。打开时会一并清掉桌面收起 / 移动端隐藏态，避免「开了却看不到」。",
+            default: true,
+          },
+          {
+            key: "toolbar-collapsed",
+            label: "桌面端默认收起",
+            kind: "toggle",
+            group: "编辑工具栏",
+            desc: "收起后工具条从布局中完全消失；可用命令「编辑工具栏：收起 / 展开」或下面按钮唤回，状态跨重启保留。",
+            default: false,
+          },
+          {
+            key: "toolbar-mobile-visible",
+            label: "移动端默认显示",
+            kind: "toggle",
+            group: "编辑工具栏",
+            desc: "开启时手机上也以完整工具条打开；关闭则移动端始终收起，需手动展开。",
+            default: true,
+          },
+          {
+            key: "customize-editor-toolbar",
+            label: "添加命令与排序",
+            kind: "button",
+            group: "编辑工具栏",
+            buttonText: "打开自定义面板…",
+            desc: "从全部 Obsidian 命令（含其它插件）里添加按钮、生成子命令合集，拖动或按 ↑↓ 调整顺序，也能改显示名 / 图标、删除或恢复默认。",
+            action: openToolbarCustomizer,
+          },
           ...outlineSettingsItems(),
           {
             key: "open-bookmark-backup-import",
@@ -235,7 +278,19 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         ],
       };
     },
+    async onSettingsChanged(key: string, value: unknown): Promise<void> {
+      if (!activeCtx || !key.startsWith("toolbar-")) return;
+      // 设置页里重新启用工具栏时，一并清掉桌面收起 / 移动端隐藏态（与自定义面板同口径）。
+      if (key === "toolbar-enabled" && value === true) {
+        await Promise.allSettled([
+          activeCtx.settings.set("toolbar-collapsed", false),
+          activeCtx.settings.set("toolbar-mobile-visible", true),
+        ]);
+      }
+      toolbarHandle?.refresh();
+    },
     onload(ctx: ModuleContext): void {
+      activeCtx = ctx;
       disposers = [];
       disposers.push(ctx.events.on("file-changed", () => {}));
 
@@ -931,33 +986,40 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         ctx.log("已补注册编辑器/书库/撤销命令（迁移 P1b+P1c）");
       }
 
-      // P2-1 编辑工具栏：只挂 Markdown 笔记页。开关/折叠/移动端可见/命令序列都属于
-      // 「界面状态」，走 state 桶而不是设置注册表；自定义排序面板在 P2-1b 再接。
+      // P2-1 编辑工具栏：只挂 Markdown 笔记页。开关 / 折叠 / 移动端可见已升为设置区声明项
+      // （设置页可见可改）；命令序列仍是可变数组，继续留在 state 桶，由自定义面板维护。
       if (services.startEditorToolbar) {
         const toolbarWrites = new Set<Promise<void>>();
         const rememberWrite = (p: Promise<void>): void => {
           toolbarWrites.add(p);
           p.catch(() => undefined).finally(() => toolbarWrites.delete(p));
         };
+        // 旧版把三个开关存在 state 桶；首次加载若无新设置键就静默搬过来，避免升级后丢状态。
+        for (const key of ["toolbar-enabled", "toolbar-collapsed", "toolbar-mobile-visible"] as const) {
+          const persisted = ctx.settings.has ? ctx.settings.has(key) : true;
+          if (persisted) continue;
+          const legacy = ctx.settings.state.get<boolean | undefined>(key, undefined);
+          if (typeof legacy === "boolean") rememberWrite(ctx.settings.set(key, legacy));
+        }
         const toolbarHost: EditorToolbarSettingsHost = {
           settings: {
             get editorToolbarEnabled() {
-              return ctx.settings.state.get<boolean>("toolbar-enabled", true);
+              return ctx.settings.get<boolean>("toolbar-enabled") === true;
             },
             set editorToolbarEnabled(v) {
-              rememberWrite(ctx.settings.state.set("toolbar-enabled", v));
+              rememberWrite(ctx.settings.set("toolbar-enabled", v));
             },
             get editorToolbarCollapsed() {
-              return ctx.settings.state.get<boolean>("toolbar-collapsed", false);
+              return ctx.settings.get<boolean>("toolbar-collapsed") === true;
             },
             set editorToolbarCollapsed(v) {
-              rememberWrite(ctx.settings.state.set("toolbar-collapsed", v));
+              rememberWrite(ctx.settings.set("toolbar-collapsed", v));
             },
             get editorToolbarMobileVisible() {
-              return ctx.settings.state.get<boolean>("toolbar-mobile-visible", true);
+              return ctx.settings.get<boolean>("toolbar-mobile-visible") === true;
             },
             set editorToolbarMobileVisible(v) {
-              rememberWrite(ctx.settings.state.set("toolbar-mobile-visible", v));
+              rememberWrite(ctx.settings.set("toolbar-mobile-visible", v));
             },
             get editorToolbarCommands() {
               return sanitizeToolbarCommands(ctx.settings.state.get<unknown>("toolbar-commands", []));
@@ -1091,6 +1153,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
       ctx.log("模块壳就位 · 03 的 12 个视图已全部注册（含 M2-11 重复大纲与任务板）");
     },
     onunload(): void {
+      activeCtx = null;
       for (const off of disposers) off();
       disposers = [];
       // 两个库都有写盘防抖，卸载时不 flush 会丢掉最后几秒的改动

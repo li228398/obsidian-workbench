@@ -81,6 +81,20 @@ export class ToolbarCustomizeModal extends Modal {
         this.items = sanitizeToolbarCommands(host.settings.editorToolbarCommands);
     }
 
+    /** 没设自定义显示名时，从命令注册表取原名（比直接显示 editor:xxx 好认）。 */
+    private commandName(id: string): string {
+        try {
+            const registry = (
+                this.app as unknown as { commands?: { commands?: Record<string, { name?: string }> } }
+            ).commands?.commands;
+            const name = registry?.[id]?.name;
+            if (typeof name === "string" && name.trim()) return name.trim();
+        } catch {
+            /* 命令注册表不可用就退回 id */
+        }
+        return id;
+    }
+
     onOpen(): void {
         applyModalLanguage(this, { size: "lg" });
         const { contentEl, modalEl } = this;
@@ -153,16 +167,18 @@ export class ToolbarCustomizeModal extends Modal {
                 setIcon(grip, "grip-vertical");
 
                 const nameWrap = row.createDiv({ cls: "hdd-toolbar-row-main" });
-                const display = item.name || item.id;
+                const display = item.name || this.commandName(item.id);
                 const nameEl = nameWrap.createSpan({ cls: "hdd-toolbar-row-name", text: display });
                 nameEl.setAttribute("title", display);
                 nameWrap.createSpan({ cls: "hdd-toolbar-row-id", text: item.id });
 
                 for (const [ci, child] of (item.children ?? []).entries()) {
-                    const chip = nameWrap.createSpan({ cls: "hdd-toolbar-child", text: child.name ?? child.id });
+                    const childLabel = child.name || this.commandName(child.id);
+                    const chip = nameWrap.createSpan({ cls: "hdd-toolbar-child", text: childLabel });
                     const remove = chip.createEl("button", { cls: "hdd-toolbar-child-del" });
                     setIcon(remove, "x");
-                    remove.setAttribute("aria-label", `移除子命令 ${child.name ?? child.id}`);
+                    remove.setAttribute("aria-label", `移除子命令 ${childLabel}`);
+                    remove.setAttribute("title", `移除子命令 ${childLabel}`);
                     remove.addEventListener("click", (ev) => {
                         ev.stopPropagation();
                         item.children = item.children?.filter((_, i) => i !== ci);
@@ -174,7 +190,7 @@ export class ToolbarCustomizeModal extends Modal {
                 const nameInput = row.createEl("input", {
                     type: "text",
                     cls: "hdd-toolbar-row-name-input",
-                    attr: { placeholder: "显示名（留空用命令原名）" },
+                    attr: { placeholder: `显示名（留空用：${this.commandName(item.id)}）` },
                 }) as HTMLInputElement;
                 nameInput.value = item.name ?? "";
                 nameInput.addEventListener("change", () => {
@@ -197,6 +213,7 @@ export class ToolbarCustomizeModal extends Modal {
                 const up = row.createEl("button", { cls: "hdd-toolbar-row-btn" });
                 setIcon(up, "chevron-up");
                 up.setAttribute("aria-label", `上移 ${display}`);
+                up.setAttribute("title", "上移（手机上用这两个箭头排序，不必拖拽）");
                 up.addEventListener("click", () => {
                     this.items = moveToolbarItem(this.items, index, -1);
                     persist();
@@ -206,6 +223,7 @@ export class ToolbarCustomizeModal extends Modal {
                 const down = row.createEl("button", { cls: "hdd-toolbar-row-btn" });
                 setIcon(down, "chevron-down");
                 down.setAttribute("aria-label", `下移 ${display}`);
+                down.setAttribute("title", "下移（手机上用这两个箭头排序，不必拖拽）");
                 down.addEventListener("click", () => {
                     this.items = moveToolbarItem(this.items, index, 1);
                     persist();
@@ -225,6 +243,7 @@ export class ToolbarCustomizeModal extends Modal {
                 const del = row.createEl("button", { cls: "hdd-toolbar-row-btn hdd-toolbar-row-danger" });
                 setIcon(del, "trash-2");
                 del.setAttribute("aria-label", `删除 ${display}`);
+                del.setAttribute("title", `删除 ${display}`);
                 del.addEventListener("click", () => {
                     this.items = this.items.filter((_, i) => i !== index);
                     persist();

@@ -961,7 +961,7 @@ const [menuOpen, setMenuOpen] = useState(false)
                 try {
                   const d = new Date();
                   const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                  const folder = '闪念';
+                  const folder = String((plugin as any)?.settings?.memoriaFolder || '闪念');
                   const path = `${folder}/体检-${key}.md`;
                   const facts = summaryItems.map(item => item.text).join(' · ') || '暂无体检摘要';
                   const extra = `${cache?.communityCount ?? 0} 个社区 · 待助 ${cache?.distressedResidents?.length || 0} 位`;

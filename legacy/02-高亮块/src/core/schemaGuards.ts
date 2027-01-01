@@ -156,6 +156,7 @@ export function normalizePluginSettings(raw: Partial<PluginSettings>): PluginSet
     pastureHealthThreshold: typeof raw.pastureHealthThreshold === 'number' ? raw.pastureHealthThreshold : (meta.pastureHealthThreshold ?? undefined),
     starMaxCount: asNumber(raw.starMaxCount, 100),
     workshopFolder: typeof raw.workshopFolder === 'string' ? raw.workshopFolder : (meta.workshopFolder ?? undefined),
+    longformRoot: typeof raw.longformRoot === 'string' ? raw.longformRoot : (meta.longformRoot ?? 'E长文写作'),
     memoriaFolder: typeof raw.memoriaFolder === 'string' ? raw.memoriaFolder : (meta.memoriaFolder ?? '闪念'),
     memoriaSoftDelete: asBool(raw.memoriaSoftDelete, true),
     enableViewMemo: asBool(raw.enableViewMemo, !!meta.enableViewMemo),

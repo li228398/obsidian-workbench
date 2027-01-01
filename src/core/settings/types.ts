@@ -38,6 +38,8 @@ export interface TextSetting extends SettingBase {
   readonly kind: "text" | "textarea";
   readonly default: string;
   readonly placeholder?: string;
+  /** 文本是库内文件夹路径：旁边给「选择文件夹」按钮，点开从库内文件夹里挑 */
+  readonly browseFolder?: boolean;
 }
 
 export interface NumberSetting extends SettingBase {

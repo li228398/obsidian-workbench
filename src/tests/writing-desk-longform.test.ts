@@ -24,7 +24,12 @@ import {
 } from '../modules/knowledge/ports/02/components/writing-desk/longform/model.ts'
 import {
   defaultSettingContent,
+  filterSettingNoteCandidates,
+  includedNotesInSetting,
+  insertNotesIntoReviewSetting,
+  isReviewSettingDraft,
   parseSettingPreview,
+  removeNoteFromSetting,
   settingWordCount,
 } from '../modules/knowledge/ports/02/components/writing-desk/longform/setting-model.ts'
 
@@ -296,4 +301,52 @@ test('核心设定预览: 解析标题/列表/引用/段落，跳过空列表与
   const named = parseSettingPreview('# 圣山学院\n\n## 规则\n- 钟楼')
   assert.equal(named[0].kind, 'h1')
   assert.equal(named[0].text, '圣山学院')
+})
+
+test('综述核心设定: 选择笔记后写入「纳入哪些笔记」的嵌套 wikilink，可移除且幂等', () => {
+  const review = defaultSettingContent('review')
+  assert.equal(isReviewSettingDraft(review), true)
+  assert.equal(isReviewSettingDraft(defaultSettingContent('fiction')), false)
+
+  const next = insertNotesIntoReviewSetting(review, [
+    { path: '资料/目录树与高频工作台.md', title: '目录树与高频工作台' },
+    { path: '资料/黎明之前 设定.md' },
+  ])
+  assert.match(next, /- 纳入哪些笔记 \/ 时间 \/ 主题：\n  - \[\[资料\/目录树与高频工作台\|目录树与高频工作台\]\]\n  - \[\[资料\/黎明之前 设定\|黎明之前 设定\]\]/)
+  assert.deepEqual(includedNotesInSetting(next), [
+    { target: '资料/目录树与高频工作台', title: '目录树与高频工作台' },
+    { target: '资料/黎明之前 设定', title: '黎明之前 设定' },
+  ])
+  // 重复加入同一篇不重复写、不改动其他内容
+  assert.equal(insertNotesIntoReviewSetting(next, [{ path: '资料/目录树与高频工作台.md' }]), next)
+
+  const removed = removeNoteFromSetting(next, '资料/目录树与高频工作台')
+  assert.ok(!removed.includes('目录树与高频工作台'))
+  assert.ok(removed.includes('[[资料/黎明之前 设定|黎明之前 设定]]'))
+  assert.equal(removeNoteFromSetting(removed, '不存在/笔记'), removed)
+
+  // 用户删掉了占位行但还有「范围与边界」小节 → 自动补回占位行并写入
+  const withoutSlot = review.replace('- 纳入哪些笔记 / 时间 / 主题：\n', '')
+  const rebuilt = insertNotesIntoReviewSetting(withoutSlot, [{ path: '资料/A.md', title: 'A' }])
+  assert.match(rebuilt, /## 范围与边界\n\n- 纳入哪些笔记 \/ 时间 \/ 主题：\n  - \[\[资料\/A\|A\]\]/)
+  // 连小节都没有 → 文末补小节，不报错
+  const bare = insertNotesIntoReviewSetting('# 核心设定', [{ path: 'B.md', title: 'B' }])
+  assert.match(bare, /## 范围与边界\n- 纳入哪些笔记 \/ 时间 \/ 主题：\n  - \[\[B\|B\]\]/)
+})
+
+test('综述核心设定: 笔记候选跳过内部文件/本作品/已纳入，按关键词与修改时间排序', () => {
+  const files = [
+    { path: '资料/目录树.md', basename: '目录树', mtime: 100 },
+    { path: '资料/目录树进阶.md', basename: '目录树进阶', mtime: 300 },
+    { path: '方案/目录树方案.md', basename: '目录树方案', mtime: 500 },
+    { path: 'E长文写作/综述/_设定.md', basename: '_设定', mtime: 999 },
+    { path: '某作品/正文.md', basename: '正文', mtime: 999 },
+    { path: '.trash/旧.md', basename: '旧', mtime: 999 },
+  ]
+  const all = filterSettingNoteCandidates(files, '', { excludeUnder: '某作品' })
+  assert.deepEqual(all.map((n) => n.title), ['目录树方案', '目录树进阶', '目录树'])
+  const hits = filterSettingNoteCandidates(files, '目录树', { included: ['资料/目录树进阶.md'] })
+  assert.deepEqual(hits.map((n) => n.path), ['方案/目录树方案.md', '资料/目录树.md'])
+  const byPath = filterSettingNoteCandidates(files, '方案/')
+  assert.deepEqual(byPath.map((n) => n.title), ['目录树方案'])
 })

@@ -141,6 +141,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   pastureRuleStar: true,
   starMaxCount: 100,
   memoriaFolder: '闪念',
+  longformRoot: 'E长文写作',
   memoriaSoftDelete: true,
   enableViewMemo: false,
   plannedRefsLock: false,

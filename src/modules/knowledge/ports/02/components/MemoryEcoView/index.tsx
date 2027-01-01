@@ -1656,7 +1656,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
                   try {
                     const d = new Date();
                     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                    const folder = '闪念';
+                    const folder = String(pluginSettings?.memoriaFolder || '闪念');
                     const path = `${folder}/叶笺-${key}.md`;
                     const raw = String(dailyLeaf.content || '').replace(/\s+/g, ' ').trim();
                     const line = `- “${raw}”\n  - 出处：${dailyLeaf.filePath}`;

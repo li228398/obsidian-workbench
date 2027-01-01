@@ -3,7 +3,7 @@
 // 新版改为：顶部模块页签 + 搜索，正文单栏铺满；分区内按组折叠为卡片（首组展开，其余按需展开）。
 // 控件仍走 Obsidian Setting；多选（自动补全范围）用新的 multiselect 自绘药丸组，不依赖下拉多选。
 
-import { Setting, setIcon } from "obsidian";
+import { FuzzySuggestModal, Setting, TFolder, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import type { SettingItem, SettingsSection as FullSettingsSection } from "./types.ts";
 import type { SettingsRegistry } from "./registry.ts";
@@ -140,7 +140,7 @@ function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, d
     });
     const ti = toggleAll.createSpan({ cls: "wb-settings-reset-ico" });
     setIcon(ti, "chevrons-up-down");
-    const tl = toggleAll.createSpan({ text: "展开全部" });
+    const tl = toggleAll.createSpan({ text: "收起全部" });
     toggleAll.addEventListener("click", () => {
       const nodes = Array.from(containerEl.querySelectorAll<HTMLDetailsElement>("details.wb-settings-group"));
       const shouldOpen = nodes.some((d) => !d.open);
@@ -169,19 +169,57 @@ function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, d
     });
   }
 
-  groups.forEach((group, index) => {
+  groups.forEach((group) => {
     const details = containerEl.createEl("details", {
       cls: "wb-settings-group",
       attr: { "data-wb-group": group.name },
     });
-    // 首组默认展开：进来就能看到最常用的一两项；其余折叠成一张张组卡，避免整屏小字铺满
-    if (index === 0) details.open = true;
+    // 默认全部展开：设置页的组卡只是分类容器，不该把绝大多数设置折到看不见（否则像被删空了）；
+    // 想专注某一组时点右上角「收起全部」，再单独展开需要的组。
+    details.open = true;
     const summary = details.createEl("summary", { cls: "wb-settings-group-summary" });
     summary.createSpan({ cls: "wb-settings-group-name", text: group.name });
     summary.createSpan({ cls: "wb-settings-group-count", text: `${group.items.length} 项` });
     const list = details.createDiv({ cls: "wb-settings-group-items" });
     for (const item of group.items) renderItem(list, section.id, item, deps);
   });
+}
+
+interface SettingsFolderItem {
+  path: string;
+}
+
+/** 库内文件夹选择器：给文件夹类设置项用，支持输入过滤，选完回填相对库根路径。 */
+class FolderPickerModal extends FuzzySuggestModal<SettingsFolderItem> {
+  constructor(app: App, private readonly onPick: (path: string) => void) {
+    super(app);
+    this.setPlaceholder("选择库内文件夹（输入可过滤）…");
+  }
+
+  getItems(): SettingsFolderItem[] {
+    try {
+      const files = this.app.vault.getAllLoadedFiles() as unknown[];
+      const out: SettingsFolderItem[] = [];
+      for (const f of files) {
+        if (!(f instanceof TFolder)) continue;
+        const path = String(f.path ?? "");
+        if (!path || path === "/" || path.startsWith(".")) continue;
+        if (path.split("/").some((seg) => seg.startsWith("."))) continue;
+        out.push({ path });
+      }
+      return out.sort((a, b) => a.path.localeCompare(b.path));
+    } catch {
+      return [];
+    }
+  }
+
+  getItemText(item: SettingsFolderItem): string {
+    return item.path;
+  }
+
+  onChooseItem(item: SettingsFolderItem): void {
+    this.onPick(item.path);
+  }
 }
 
 function renderItem(row: HTMLElement, moduleId: string, item: SettingItem, deps: RenderDeps): void {
@@ -202,14 +240,30 @@ function renderItem(row: HTMLElement, moduleId: string, item: SettingItem, deps:
         t.setValue(deps.store.get<boolean>(moduleId, item.key)).onChange((v) => void commit(v)),
       );
       break;
-    case "text":
-      setting.addText((t) =>
-        t
+    case "text": {
+      let applyValue: ((value: string) => void) | null = null;
+      setting.addText((t) => {
+        applyValue = (value: string) => t.setValue(value);
+        return t
           .setPlaceholder(item.placeholder ?? "")
           .setValue(deps.store.get<string>(moduleId, item.key))
-          .onChange((v) => void commit(v)),
-      );
+          .onChange((v) => void commit(v));
+      });
+      if (item.browseFolder) {
+        const browse = setting.controlEl.createEl("button", {
+          cls: "wb-settings-browse",
+          text: "选择文件夹",
+          attr: { type: "button", "aria-label": `从库内文件夹选择：${item.label}` },
+        });
+        browse.addEventListener("click", () => {
+          new FolderPickerModal(deps.app, (picked) => {
+            applyValue?.(picked);
+            void commit(picked);
+          }).open();
+        });
+      }
       break;
+    }
     case "textarea":
       setting.addTextArea((t) =>
         t

@@ -428,7 +428,10 @@ export interface PluginSettings {
   // 工坊文章库/写作台文档所在文件夹（文章产物与写作台管理），默认「田野牧场/文章库」
   workshopFolder?: string
 
-  // 闪念/灵感笔记（Memoria 纯文本）存放文件夹，默认「Memoria」
+  // 长文写作台根目录（其下直接子文件夹为专题作品），默认「E长文写作」
+  longformRoot?: string
+
+  // 闪念/灵感笔记（Memoria 纯文本）存放文件夹，默认「闪念」
   memoriaFolder?: string
   // 删除闪念是否进入回收站 _trash.md（软删除），默认 true
   memoriaSoftDelete?: boolean

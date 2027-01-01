@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import type { App } from 'obsidian'
 import { UiIcon } from '../../Icons'
-import { LONGFORM_ROOT, PROJECT_FILE, type PlannedRefMeta } from './types'
+import { PROJECT_FILE, type PlannedRefMeta } from './types'
 import { parseProjectDoc } from './model'
 import { resolveChapterFile } from './service'
 import {
@@ -14,13 +14,15 @@ import {
 
 async function findWritingBacklinks(app: App, target: WritingRefTarget): Promise<WritingRefHit[]> {
   if (!target.blockId && !target.docTitle) return []
-  const prefix = `${LONGFORM_ROOT}/`
-  const projectFiles = app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(prefix) && f.name === PROJECT_FILE)
+  // 不写死某个根目录：写作台根目录可在设置里改，作品靠文件夹里的 _项目.md 识别。
+  const projectFiles = app.vault.getMarkdownFiles().filter((f) => f.name === PROJECT_FILE && !f.path.startsWith('.'))
   const out: WritingRefHit[] = []
   for (const pf of projectFiles) {
-    const folder = pf.parent?.path ?? LONGFORM_ROOT
+    const folder = pf.parent?.path ?? ''
+    if (!folder) continue
     let parsed: ReturnType<typeof parseProjectDoc>
     try { parsed = parseProjectDoc(await app.vault.cachedRead(pf)) } catch { continue }
+    if (!parsed.hasType) continue
     const projectName = (folder.split('/').pop() || folder).trim()
     for (const ch of parsed.chapters) {
       if (!ch.valid) continue

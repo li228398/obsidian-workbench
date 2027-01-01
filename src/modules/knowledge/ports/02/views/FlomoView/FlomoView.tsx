@@ -718,7 +718,7 @@ export const FlomoView = memo(function FlomoView({
             const d = new Date();
             const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             if (days.length === 0) { new Notice('今天还没有闪念可成篇'); return; }
-            const folder = '闪念';
+            const folder = String(plugin?.settings?.memoriaFolder || '闪念');
             if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder).catch(() => {});
             const path = `${folder}/今日闪念-${dateKey}.md`;
             const md = `# 今日闪念 · ${dateKey}\n\n${days.map(b => `- ${(b.content || '').replace(/\r?\n+/g, ' ').trim()}`).join('\n')}\n`;

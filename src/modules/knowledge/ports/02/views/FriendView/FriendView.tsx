@@ -470,7 +470,7 @@ export function FriendView({ app, plugin, onClose }: FriendViewProps) {
     const d = new Date()
     const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     const stamp = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-    const folder = '闪念'
+    const folder = String(plugin?.settings?.memoriaFolder || '闪念')
     const path = `${folder}/居民手记-${dateKey}.md`
     const line = `- ${stamp} ${text.replace(/\r?\n+/g, ' ').trim()}`
     try {

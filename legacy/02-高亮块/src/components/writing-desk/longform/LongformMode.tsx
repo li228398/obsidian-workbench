@@ -133,6 +133,14 @@ function getActiveMarkdownEditor(app: App): any | null {
   return null
 }
 
+function resolveLongformRoot(plugin: IHighlightBlocksPlugin): string {
+  const raw = String((plugin as unknown as { settings?: { longformRoot?: unknown } })?.settings?.longformRoot ?? '')
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '')
+    .trim()
+  return raw || LONGFORM_ROOT
+}
+
 function parseGoal(raw: string): number | null {
   const t = raw.trim()
   if (!t) return null
@@ -142,6 +150,8 @@ function parseGoal(raw: string): number | null {
 }
 
 export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeProps) {
+  const longformRoot = resolveLongformRoot(plugin)
+  const currentLongformRoot = () => resolveLongformRoot(plugin)
   const [initialized, setInitialized] = useState(false)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [unrecognized, setUnrecognized] = useState<Array<{ folderPath: string; name: string }>>([])
@@ -275,7 +285,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   // 旧文章库收编：只在"没有打开任何作品"时扫一次，用来在空态给建议
   useEffect(() => {
     if (!initialized || activeFolder) { setLegacySuggestions([]); return }
-    try { setLegacySuggestions(suggestLegacyFolders(app)) } catch { setLegacySuggestions([]) }
+    try { setLegacySuggestions(suggestLegacyFolders(app, { root: currentLongformRoot() })) } catch { setLegacySuggestions([]) }
   }, [initialized, activeFolder, app, projects.length])
   selectedIndexRef.current = selectedIndex
 
@@ -306,7 +316,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   }, [])
 
   const refreshProjects = useCallback(async (preferredFolder?: string) => {
-    const res = await listProjects(app)
+    const res = await listProjects(app, currentLongformRoot())
     setProjects(res.projects)
     setUnrecognized(res.unrecognized)
     setActiveFolder((prev) => {
@@ -329,7 +339,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     void (async () => {
       try {
         savedRef.current = await loadLongformState(plugin)
-        const res = await listProjects(app)
+        const res = await listProjects(app, currentLongformRoot())
         if (!alive) return
         setProjects(res.projects)
         setUnrecognized(res.unrecognized)
@@ -606,7 +616,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     await run(async () => {
       await updateProjectStatusField(app, activeFolder, status)
       await reloadProject(activeFolder, selectedIndex)
-      const res = await listProjects(app)
+      const res = await listProjects(app, currentLongformRoot())
       setProjects(res.projects)
       setMessage(`作品状态已改为「${status}」`)
     })
@@ -632,7 +642,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     await run(async () => {
       await updateProjectGoal(app, activeFolder, goal)
       await reloadProject(activeFolder, selectedIndex)
-      const res = await listProjects(app)
+      const res = await listProjects(app, currentLongformRoot())
       setProjects(res.projects)
       setMessage(goal ? `目标字数已设为 ${fmtWordCount(goal)} 字` : '已清空目标字数')
     })
@@ -752,7 +762,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       if (goal == null) { setError('目标字数请填正整数，或留空'); return }
     }
     await run(async () => {
-      const res = await createProject(app, { name, coreQuestion: npQuestion.trim(), targetWords: goal, settingKind: npKind })
+      const res = await createProject(app, { name, coreQuestion: npQuestion.trim(), targetWords: goal, settingKind: npKind }, currentLongformRoot())
       setNewProjectOpen(false)
       setNpName(''); setNpQuestion(''); setNpGoal(''); setNpKind('fiction')
       await refreshProjects(res.folderPath)
@@ -791,7 +801,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     const title = qsTitle.trim()
     if (!title) { setError('先写个标题就能开写，比如「联邦制怎么分权」'); return }
     await run(async () => {
-      const proj = await createProject(app, { name: title, coreQuestion: '', targetWords: null, settingKind: qsKind })
+      const proj = await createProject(app, { name: title, coreQuestion: '', targetWords: null, settingKind: qsKind }, currentLongformRoot())
       const res = await createChapter(app, proj.folderPath, { title, purpose: '', targetWords: null })
       setQsTitle('')
       await refreshProjects(proj.folderPath)
@@ -1237,7 +1247,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
         <div className="wb-wd-lf-empty-icon"><UiIcon name="pen-line" size={22} /></div>
         <div className="wb-wd-lf-empty-title">还没有长文作品 · 0 部</div>
         <div className="wb-wd-lf-empty-desc">
-          这里列的是「{LONGFORM_ROOT}」下的专题文件夹：篇目正文、资料与引用都放在同一个文件夹里。目前还没有这样的文件夹，所以列表是空的——起个标题就能直接开写，专题和第一篇会自动建好。
+          这里列的是「{longformRoot}」下的专题文件夹：篇目正文、资料与引用都放在同一个文件夹里。目前还没有这样的文件夹，所以列表是空的——起个标题就能直接开写，专题和第一篇会自动建好。
         </div>
         <div className="wb-wd-lf-kind-row">
           <span>核心设定骨架</span>
@@ -1304,7 +1314,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             <div className="wb-wd-lf-rail-emptycard">
               <span className="wb-wd-lf-rail-emptyico" aria-hidden="true"><UiIcon name="pen-line" size={22} /></span>
               <strong className="wb-wd-lf-rail-emptytitle">还没有长文作品 · 0 部</strong>
-              <p className="wb-wd-lf-rail-emptydesc">「{LONGFORM_ROOT}」下还没有专题文件夹，所以是空的。起个标题直接开写，专题和第一篇会自动建好。</p>
+              <p className="wb-wd-lf-rail-emptydesc">「{longformRoot}」下还没有专题文件夹，所以是空的。起个标题直接开写，专题和第一篇会自动建好。</p>
               <div className="wb-wd-lf-kind-row">
                 <span>核心设定骨架</span>
                 {renderKindPicker(qsKind, setQsKind)}
@@ -1385,6 +1395,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             {project && (
               <SettingPanel
                 key={project.folderPath}
+                app={app}
                 project={project}
                 busy={busy}
                 onSave={saveSetting}
@@ -2360,6 +2371,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             <aside className="wb-wd-lf-side" aria-label="核心设定、想法与支撑文档">
               <SettingPanel
                 key={project.folderPath}
+                app={app}
                 project={project}
                 busy={busy}
                 onSave={saveSetting}

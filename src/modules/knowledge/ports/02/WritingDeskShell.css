@@ -3410,6 +3410,279 @@
   gap: var(--wb-sp-2);
 }
 
+.wb-wd-lf-setting-edit {
+  overflow-y: auto;
+}
+
+/* 综述核心设定：从仓库选笔记写进「纳入哪些笔记」 */
+.wb-wd-lf-setting-notes {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-chip);
+  background: color-mix(in srgb, var(--wb-c-ink) 2%, transparent);
+}
+
+.wb-wd-lf-setting-notes[data-open="true"] {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 38%, var(--wb-c-line));
+}
+
+.wb-wd-lf-setting-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-sp-2);
+}
+
+.wb-wd-lf-setting-notes-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-11);
+  font-weight: 600;
+}
+
+.wb-wd-lf-setting-notes-pick {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  color: var(--wb-c-accent-deep);
+  font-size: var(--wb-fs-11);
+  cursor: pointer;
+}
+
+.wb-wd-lf-setting-notes-pick:hover {
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+}
+
+.wb-wd-lf-setting-notes-pick:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wb-wd-lf-setting-notes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-1);
+}
+
+.wb-wd-lf-setting-note-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-setting-note-open {
+  min-height: 28px;
+  max-width: 180px;
+  padding: 0 4px 0 var(--wb-sp-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-wd-lf-setting-note-open:hover {
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-wd-lf-setting-note-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wb-c-ink-3);
+  cursor: pointer;
+}
+
+.wb-wd-lf-setting-note-del:hover {
+  color: var(--wb-c-ink);
+  background: color-mix(in srgb, var(--wb-c-ink) 8%, transparent);
+}
+
+.wb-wd-lf-setting-notes-empty {
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  line-height: var(--wb-lh-reading);
+}
+
+.wb-wd-lf-setting-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  min-height: 0;
+}
+
+.wb-wd-lf-setting-picker-search {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+  min-height: 32px;
+  padding: 0 var(--wb-sp-2);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-chip);
+  background: var(--wb-c-paper);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-wd-lf-setting-picker-search:focus-within {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 55%, var(--wb-c-line));
+}
+
+.wb-wd-lf-setting-picker-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-12);
+  outline: none;
+  box-shadow: none;
+}
+
+.wb-wd-lf-setting-picker-list {
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-chip);
+  background: var(--wb-c-paper);
+}
+
+.wb-wd-lf-setting-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  width: 100%;
+  min-height: 34px;
+  padding: 4px var(--wb-sp-2);
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 65%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--wb-c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-wd-lf-setting-picker-row:last-child {
+  border-bottom: 0;
+}
+
+.wb-wd-lf-setting-picker-row:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 5%, transparent);
+}
+
+.wb-wd-lf-setting-picker-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--wb-c-accent) 11%, transparent);
+}
+
+.wb-wd-lf-setting-picker-check {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 5px;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-wd-lf-setting-picker-row[aria-pressed="true"] .wb-wd-lf-setting-picker-check {
+  border-color: transparent;
+  background: var(--wb-c-accent-deep);
+  color: var(--wb-c-paper);
+}
+
+.wb-wd-lf-setting-picker-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.wb-wd-lf-setting-picker-title {
+  font-size: var(--wb-fs-12);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-wd-lf-setting-picker-folder {
+  color: var(--wb-c-ink-3);
+  font-size: var(--wb-fs-11);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-wd-lf-setting-picker-empty {
+  padding: var(--wb-sp-3);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  line-height: var(--wb-lh-reading);
+}
+
+.wb-wd-lf-setting-picker-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+}
+
+.wb-wd-lf-setting-picker-count {
+  margin-right: auto;
+  min-width: 0;
+  color: var(--wb-c-ink-3);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-setting-picker-cancel {
+  min-height: 28px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  cursor: pointer;
+}
+
+.wb-wd-lf-setting-picker-cancel:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
+  color: var(--wb-c-ink);
+}
+
+.wb-wd-lf-setting-picker-foot .wb-wd-btn {
+  min-height: 30px;
+  padding-inline: var(--wb-sp-2);
+}
+
 .wb-wd-lf-setting-state {
   margin-right: auto;
   color: var(--wb-c-ink-2);
