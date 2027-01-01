@@ -173,7 +173,9 @@ const v27Clean = v27Css.replace(/\/\*[\s\S]*?\*\//g, '')
   ok('切近 12 周：12 列周柱 + 84 个日段', $$('.rh-wk').length === 12 && $$('.rh-wk .rh-seg').length === 84)
   ok('周柱带月份标签', $$('.rh-wk .rh-wn').length === 12 && $$('.rh-wk .rh-wn').some((s) => /月/.test(s.textContent)))
   const nums = $$('.rh-metric b').map((b) => Number(b.textContent))
-  ok('近 12 周指标有真实数据（块数/活跃天 > 0）', nums[0] > 0 && nums[1] > 0 && nums[2] >= 0, nums.join('/'))
+  const recentFrom = Date.now() - 84 * 86400000
+  const recentN = (w.__HLB.S.snap.blocks || []).filter((b) => Number(b.createdAt) >= recentFrom).length
+  ok('近 12 周指标与快照数据一致（不再依赖演示样例月份）', nums[0] === recentN && (recentN ? nums[1] > 0 : nums[1] === 0) && nums[2] >= 0, `${nums.join('/')} · 近期块 ${recentN}`)
   ok('周柱空天用弱化段', $$('.rh-seg.rh-c0').length > 0)
   const wk = $$('.rh-wk')[8]
   wk.click(); await tick(30)

@@ -55,6 +55,8 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   duplicateMarkMode: "duplicate-mark-mode",
   duplicateMarkStrength: "duplicate-mark-strength",
   duplicateMarkMaxLevel: "duplicate-mark-max-level",
+  // 文档内批量替换（P4-4）：默认排除 / 整行保护项，设置页可改，打开替换弹窗时预填
+  replaceExclusions: "replace-exclusions",
 };
 
 /**
@@ -776,6 +778,15 @@ export function outlineSettingsItems(): SettingItem[] {
       default: 6,
       min: 1,
       step: 1,
+    },
+    {
+      kind: "textarea",
+      key: LEGACY_SETTING_KEYS.replaceExclusions!,
+      label: "批量替换 · 默认排除（保护）",
+      desc: "每行一条，打开「文档内批量替换」时自动预填：普通项 = 命中后紧接这些字符就跳过；`line:` 开头 = 整行保护（如高亮块 / 锚点）。留空恢复默认保护。",
+      group: "文档工具",
+      default: "!\nline:> [!highlight\nline:%%ht:",
+      placeholder: "!\nline:> [!highlight\nline:%%ht:",
     },
   ];
 }

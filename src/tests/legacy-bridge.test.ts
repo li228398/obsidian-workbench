@@ -159,6 +159,17 @@ test("搬迁桥：设置区声明覆盖映射表的所有键", () => {  const de
   assert.equal(declared.length, Object.keys(LEGACY_SETTING_KEYS).length);
 });
 
+test("批量替换默认排除项有设置入口（textarea，默认保护高亮块）", () => {
+  const item = outlineSettingsItems().find((i) => i.key === LEGACY_SETTING_KEYS.replaceExclusions);
+  assert.ok(item, "设置区缺少 replace-exclusions 项");
+  assert.equal(item!.kind, "textarea");
+  if (item!.kind === "textarea") {
+    assert.ok(item!.default.includes("line:> [!highlight"), "默认值应保护高亮块首行");
+    assert.ok(item!.default.includes("line:%%ht:"), "默认值应保护高亮块锚点");
+    assert.equal(item!.group, "文档工具");
+  }
+});
+
 test("搬迁桥：设置区能过注册表校验（默认值、选项、键名都要合法）", () => {
   const issues = validateSection({
     id: "outline",

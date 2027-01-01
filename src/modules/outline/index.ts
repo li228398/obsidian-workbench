@@ -808,7 +808,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               }
               const DEFAULT_EXCLUSIONS = "!\nline:> [!highlight\nline:%%ht:";
               const exclusions =
-                ctx.settings.state.get<string>("replace-exclusions", DEFAULT_EXCLUSIONS) ||
+                ctx.settings.get<string>(LEGACY_SETTING_KEYS.replaceExclusions!) ||
                 DEFAULT_EXCLUSIONS;
               if (!services.openDocReplaceModal) {
                 new Notice("文档内批量替换当前不可用（装配根未注入模态入口）");

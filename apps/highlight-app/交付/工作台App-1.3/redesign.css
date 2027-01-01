@@ -3500,3 +3500,29 @@ html.fx #phone .searchrow{position:absolute}
   .dt-range-lab{display:none}
   .dt-vm-bars{gap:1px;height:48px}
 }
+
+/* ==========================================================================
+   2027-01-01 收尾打磨：移动端可读性（小字抬到 11px 基线，只改字号不放大结构）
+   ========================================================================== */
+.dt-bar span{font-size:11px}
+.dt-bars-x{font-size:11px}
+.dt-change-main small,.dt-art-main small,.dt-ol-main small,.dt-fav-path{font-size:11px}
+.dt-art-meta small{font-size:11px}
+.dt-r{font-size:11px}
+.dt-prefcol h4 small{font-size:11px}
+.dt-src{font-size:11px}
+.dt-grow-legend small{font-size:11px}
+.dt-grow-ticks{font-size:11px}
+.dt-grow-date{font-size:11px}
+.dt-grow-bar b{font-size:11px}
+.dt-week-sum em{font-size:11px}
+.dt-rank-main small,.dt-rank-n i{font-size:11px}
+.dt-heat-head,.dt-heat-d span{font-size:11px}
+.dt-heat-foot{font-size:11px}
+.dt-vm-h b em,.dt-vm-h > span,.dt-vm-stat span,.dt-vm-stat small,.dt-vm-x{font-size:11px}
+.stcol-v,.stcol-x,.st-segb{font-size:11px}
+@media (max-width:560px){
+  .dt-grow-ticks{padding:0 34px 2px 42px}
+}
+/* 设置页：小徽标 / 计数保持紧凑，但说明行与键名不低于 11px */
+.settings .set-item small,.settings .set-item .set-desc{font-size:11px}

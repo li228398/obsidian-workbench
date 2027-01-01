@@ -69,7 +69,8 @@ interface ReplaceLineGroup {
  * - 「逐个替换」：需文件已在编辑器打开；逐条预览并「替换此条 / 跳过此条」
  *
  * 实现要点：普通排除用负向先行断言 `(?!E)` 拼接在查找式之后；`line:` 排除在匹配后
- * 单独按行判定。排除项默认从插件设置 `replaceExclusions` 预填（持久化，免手动添加）。
+ * 单独按行判定。排除项默认从设置页「批量替换 · 默认排除（保护）」（键 `replace-exclusions`）预填；
+ * 弹窗里改动只对本次替换生效，想长期生效请改设置页默认值。
  */
 export class DocReplaceModal extends Modal {
     private filePath: string;
