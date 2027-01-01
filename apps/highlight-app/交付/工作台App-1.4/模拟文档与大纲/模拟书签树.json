@@ -1,0 +1,162 @@
+{
+  "type": "group",
+  "id": "root",
+  "title": "收藏夹",
+  "children": [
+    {
+      "type": "group",
+      "title": "专题深读",
+      "children": [
+        {
+          "type": "group",
+          "title": "财政与城市",
+          "children": [
+            {
+              "type": "bookmark",
+              "id": "bm-sim-01",
+              "filePath": "财政与公共选择/央地财政关系札记.md",
+              "title": "1.1 转移支付的规模效应",
+              "level": 3,
+              "readState": "done",
+              "progress": 100,
+              "status": "ok",
+              "wordCountNow": 486,
+              "createdAt": 1797643800000,
+              "updatedAt": 1798507800000,
+              "note": "与地方债章节对照读，留意配套比例"
+            },
+            {
+              "type": "bookmark",
+              "id": "bm-sim-02",
+              "filePath": "财政与公共选择/央地财政关系札记.md",
+              "title": "1.2 激励相容的悖论",
+              "level": 3,
+              "readState": "unread",
+              "progress": 0,
+              "status": "ok",
+              "wordCountNow": 512,
+              "createdAt": 1797643800000,
+              "updatedAt": 1798507800000,
+              "note": "重点核对两个逆向激励反例"
+            },
+            {
+              "type": "bookmark",
+              "id": "bm-sim-03",
+              "filePath": "财政与公共选择/央地财政关系札记.md",
+              "title": "小结",
+              "level": 3,
+              "readState": "reading",
+              "progress": 45,
+              "status": "ok",
+              "wordCountNow": 210,
+              "createdAt": 1797643800000,
+              "updatedAt": 1798507800000,
+              "occurrence": 1,
+              "ancestorTitles": [
+                "央地财政关系札记",
+                "三、比较视野下的联邦制"
+              ],
+              "note": "注意：这篇有两个「小结」，我要看的是第三章末尾那个"
+            },
+            {
+              "type": "bookmark",
+              "id": "bm-sim-04",
+              "filePath": "城市与聚落/台地边缘的水系与聚落.md",
+              "title": "季节性积水与台地选址",
+              "level": 3,
+              "readState": "unread",
+              "progress": 0,
+              "status": "ok",
+              "wordCountNow": 330,
+              "createdAt": 1797643800000,
+              "updatedAt": 1798507800000,
+              "note": "结合卫星图看桃花峪台缘线"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "title": "方法复盘",
+      "children": [
+        {
+          "type": "bookmark",
+          "id": "bm-sim-05",
+          "filePath": "方法工具箱/卡片写作与素材分流.md",
+          "title": "把引用变成自己的问题",
+          "level": 3,
+          "readState": "unread",
+          "progress": 0,
+          "status": "ok",
+          "wordCountNow": 290,
+          "createdAt": 1797643800000,
+          "updatedAt": 1798507800000,
+          "displayName": "引用转化法速查",
+          "note": "重命名了显示名，原标题仍保留可回导定位"
+        },
+        {
+          "type": "group",
+          "title": "随手观察",
+          "children": [
+            {
+              "type": "bookmark",
+              "id": "bm-sim-06",
+              "filePath": "灵感收件箱/无高亮观察笔记.md",
+              "title": "摊位动线与人流节奏",
+              "level": 3,
+              "readState": "unread",
+              "progress": 0,
+              "status": "ok",
+              "wordCountNow": 128,
+              "createdAt": 1797643800000,
+              "updatedAt": 1798507800000,
+              "note": "这篇零高亮文档也有大纲收藏"
+            }
+          ]
+        },
+        {
+          "type": "bookmark",
+          "id": "bm-sim-07",
+          "filePath": "方法工具箱/卡片写作与素材分流.md",
+          "title": "相关性筛选",
+          "level": 3,
+          "readState": "done",
+          "progress": 100,
+          "status": "ok",
+          "wordCountNow": 260,
+          "createdAt": 1797643800000,
+          "updatedAt": 1798507800000
+        }
+      ]
+    },
+    {
+      "type": "bookmark",
+      "id": "bm-sim-08",
+      "filePath": "财政与公共选择/央地财政关系札记.md",
+      "title": "一、分税制后的激励重构",
+      "level": 2,
+      "readState": "unread",
+      "progress": 20,
+      "status": "ok",
+      "wordCountNow": 960,
+      "createdAt": 1797643800000,
+      "updatedAt": 1798507800000,
+      "note": "放在收藏根目录（无分组）测试空分组路径"
+    },
+    {
+      "type": "bookmark",
+      "id": "bm-sim-09",
+      "filePath": "未导出资料/集市空间研究.md",
+      "title": "集市摊位密度",
+      "level": 2,
+      "readState": "unread",
+      "progress": 0,
+      "status": "ok",
+      "wordCountNow": 410,
+      "createdAt": 1797643800000,
+      "updatedAt": 1798507800000,
+      "note": "这篇不在镜像正文里，用来测试无离线全文时的兜底"
+    }
+  ]
+}

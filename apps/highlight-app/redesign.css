@@ -3526,3 +3526,28 @@ html.fx #phone .searchrow{position:absolute}
 }
 /* 设置页：小徽标 / 计数保持紧凑，但说明行与键名不低于 11px */
 .settings .set-item small,.settings .set-item .set-desc{font-size:11px}
+
+/* ==========================================================================
+   2027-01-01 v1.4 移动端收尾：图例压缩与小徽标可读性（390×844 无横向溢出）
+   ========================================================================== */
+.dt-theme-leg small{font-size:11px}
+.dt-heat-d em{min-width:16px;height:16px;line-height:16px;font-size:10px}
+.dt-bubble-n{font-size:10.5px}
+.dt-bubble-d{font-size:11px}
+.dt-clock-tick{font-size:9.5px}
+.dt-clock-lab{font-size:9px}
+.dt-donut-lab{font-size:9px}
+.rail-heat .rh-foot{flex-wrap:wrap;row-gap:2px;font-size:11px}
+.rail-heat .rh-sum,.rail-heat .rh-hint,.rail-heat .rh-legend{font-size:11px}
+@media (max-width:560px){
+  /* 主题版图：左环右图例的 6 行压成 2 列 3 行，28px 触控高度保持不变 */
+  .dt-donut-wrap{gap:8px}
+  .dt-theme-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;width:100%;min-width:0}
+  .dt-theme-leg{min-width:0;min-height:28px;padding:3px 6px;gap:5px}
+  .dt-theme-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dt-theme-leg b{margin-left:auto}
+  /* 口径说明在卡片标题已写一次，移动端收掉图例里的重复长句 */
+  .dt-grow-legend small{display:none}
+  .dt-grow-legend{gap:4px 9px}
+  .dt-heat-d{gap:2px}
+}

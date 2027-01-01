@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>工作台 · 配套 App</title>
+<!--
+  站点根入口。
+  托管方在缺少 index.html 时会自己生成一个跳转页，但它用的是 location.replace('./highlight-app.html')
+  ——不带 query，会把 ?frame=1 / ?demo=1 这类参数全部丢掉。这里自己接管跳转，把参数原样带过去。
+  真正的 App 仍然是 highlight-app.html（APK 原生壳硬编码的就是这个文件，不动）。
+-->
+<meta http-equiv="refresh" content="0; url=./highlight-app.html">
+<script>location.replace('./highlight-app.html' + location.search + location.hash)</script>
+</head>
+<body></body>
+</html>

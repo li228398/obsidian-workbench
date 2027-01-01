@@ -4791,3 +4791,30 @@ html[data-mode="dark"] mark.q{
 .dw-ref-inline{display:inline;padding:1px 6px;border-radius:6px;background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent);font-weight:600}
 .dw-ref-missing{color:var(--dim)}
 .draft-peek .dw-refbox{margin:8px 0 0;padding:9px 10px}
+/* 2027-01-01 v1.4 草稿引用升级：正文区默认卡片视图，引用展开为行内原文卡片 + 角标（只读展示，存储仍是块号 token） */
+.dw-viewbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;flex-wrap:wrap}
+.dw-viewbar[hidden]{display:none}
+.dw-viewseg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel)}
+.dw-vseg{min-height:32px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:var(--dim);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer}
+.dw-vseg:hover,.dw-vseg:focus-visible{color:var(--text)}
+.dw-vseg.is-on{background:var(--accent);color:var(--on-accent)}
+.dw-viewhint{font-size:11px;line-height:1.45;color:var(--dim-2)}
+.dw-rich{margin:10px 0 0;padding:15px 16px;min-height:220px;max-height:68dvh;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--card-radius, var(--radius));font-size:14px;line-height:1.95;color:var(--text);word-break:break-word}
+.dw-rich[hidden]{display:none}
+.dw-text[hidden]{display:none}
+.dw-rich-empty{color:var(--dim-2);font-size:13px;line-height:1.7}
+.dw-ric{display:inline-flex;align-items:flex-start;gap:6px;max-width:min(100%, 420px);margin:1px 2px;padding:3px 8px 4px 7px;border:1px solid color-mix(in srgb, var(--accent) 34%, var(--line-2));border-radius:8px;background:color-mix(in srgb, var(--accent) 10%, var(--panel-2));color:var(--text);font:inherit;font-size:13px;line-height:1.65;text-align:left;vertical-align:middle;cursor:pointer}
+.dw-ric:hover,.dw-ric:focus-visible{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 15%, var(--panel-2))}
+.dw-ric-ico{flex:0 0 auto;display:inline-flex;margin-top:3px;color:var(--accent)}
+.dw-ric-ico svg{width:12px;height:12px;display:block}
+.dw-ric-x{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-decoration:underline;text-decoration-color:color-mix(in srgb, var(--accent) 55%, transparent);text-underline-offset:3px}
+.dw-ric-n{flex:0 0 auto;align-self:flex-start;margin-left:1px;color:var(--accent);font-size:11px;font-weight:700;line-height:1.25}
+.dw-rich-gone{display:inline;padding:1px 6px;border-radius:6px;border:1px dashed var(--line-2);color:var(--dim-2);font-size:12.5px}
+.dw-ref-card-h{display:flex;align-items:center;gap:7px;min-width:0}
+.dw-ref-n{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.dw-ref-inline{display:inline;padding:1px 6px;border-radius:6px;background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent);font-weight:600}
+@media (max-width:560px){
+  .dw-rich{padding:13px 12px;min-height:200px;font-size:14px}
+  .dw-ric{max-width:100%;font-size:13px}
+  .dw-vseg{min-height:34px}
+}

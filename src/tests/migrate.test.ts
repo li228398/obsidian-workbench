@@ -151,3 +151,17 @@ test("verify：正常产物无问题", () => {
 test("PLUGIN_TO_MODULE：三个插件与三个模块一一对应，没有第四项", () => {
   assert.deepEqual(PLUGIN_TO_MODULE, { "01": "changelog", "02": "knowledge", "03": "outline" });
 });
+
+test("旧 02 六个大块数据键：即使很小也只记账不迁移，不伪造设置项", () => {
+  const six = { index: { a: 1 }, "scan-records": { b: 2 }, data: { c: 3 }, "memory-eco": { d: 4 }, pasture: { e: 5 }, healthCenter: { f: 6 } };
+  const snapshots = { "02": { ...six, "highlight-blocks-settings": { theme: "paper" } } };
+  const plan = buildPlan(snapshots);
+  const dataKeys = plan.entries.filter((e) => e.kind === "data").map((e) => e.from).sort();
+  assert.deepEqual(dataKeys, Object.keys(six).sort());
+  const { data } = compose(snapshots, plan);
+  assert.deepEqual(data.modules.knowledge, { theme: "paper" });
+  assert.equal(JSON.stringify(data.modules).includes("memory-eco"), false, "大块数据内容不得复制进新设置");
+  assert.deepEqual(Object.keys((data._legacy as any).values["02"] || {}), ["highlight-blocks-settings.theme"]);
+  const note = (data._legacy as any).legacyFiles.find((f: any) => f.plugin === "02");
+  assert.equal(note.dataKeys.length, 6, "只留账目：记录六个数据键与体量");
+});

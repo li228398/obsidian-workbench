@@ -1,8 +1,8 @@
 # 配套 App · 验收报告
 
-- 快照：`sample/snapshot.json`（1.58 MB，档位 normal）
+- 快照：`sample/snapshot.json`（1.47 MB，档位 normal）
 - 库：`D:/A总和插件开发仓库/obsidian 笔记和高亮块测试库`
-- 时间：2026-12-31 09:40
+- 时间：2027-01-01 16:47
 - 结果：**68 通过 / 0 失败**
 
 
@@ -13,7 +13,7 @@
   ✅ sha256 是 64 位十六进制
   ✅ 校验通过（ok=true）
 
-## 二、体积分档（规格 §3.4）· 1.58 MB
+## 二、体积分档（规格 §3.4）· 1.47 MB
   · 档位：normal（全功能）
   ✅ ≤5MB 应判为正常档  normal
 
@@ -80,7 +80,7 @@
   ✅ 导出 html 自包含（<style> 内联）
   ✅ 导出 html 含高亮行
   ✅ 多段文档导出含「省略 N 行」分隔条  5 处
-  ✅ 导出 html 体积合理  7 KB
+  ✅ 导出 html 体积合理  6 KB
   ✅ obsidian://open 去掉 .md
   ✅ advanced-uri 带 line=N+1
 

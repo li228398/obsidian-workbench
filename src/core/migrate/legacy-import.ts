@@ -6,6 +6,8 @@
 //
 // 只读：本件不写任何文件。发现按 manifest 的 `id` 匹配（旧插件目录名可能被改，
 // 但 id 稳定），比写死目录名健壮。三插件 id 见 legacy/*/manifest.json。
+// 边界：只读取旧 data.json 供设置/界面状态迁移；旧 02 高亮块的大块数据（高亮块缓存、
+// 扫描记录等）仍留在旧插件目录，不自动导入、不复制成假缓存，只在大块数据计数与 _legacy 留档里记账。
 
 import type { LegacyPlugin } from "./classify.ts";
 

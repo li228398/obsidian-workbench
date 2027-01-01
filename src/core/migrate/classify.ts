@@ -107,6 +107,13 @@ export function classifyKey(plugin: LegacyPlugin, key: string, value: unknown): 
   if (plugin === "02" && key === "highlight-blocks-settings") {
     return { kind: "setting", reason: "02 的设置包（展开后逐条判）" };
   }
+  // 旧 02 顶层六个大块数据键：即使体量不大也明确只记账、不进设置，避免“伪迁移”成无用配置
+  if (
+    plugin === "02" &&
+    (key === "index" || key === "scan-records" || key === "data" || key === "memory-eco" || key === "pasture" || key === "healthCenter")
+  ) {
+    return { kind: "data", reason: "02 旧数据键（不迁移，只留在旧插件）" };
+  }
   const override = OVERRIDES[key];
   if (override) return { kind: override, reason: "点名归类" };
 

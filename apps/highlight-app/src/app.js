@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v1.3'
+  const SW_VER = 'v1.4'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -7387,13 +7387,20 @@
           <button class="mini dw-quiet" id="dw-clear"${dis}>清空</button>
         </div>
       </div>
+      <div class="dw-viewbar" id="dw-viewbar" hidden>
+        <div class="dw-viewseg" role="tablist" aria-label="写作区视图">
+          <button type="button" class="dw-vseg is-on" data-dw-view="rich" role="tab" aria-selected="true">卡片视图</button>
+          <button type="button" class="dw-vseg" data-dw-view="edit" role="tab" aria-selected="false">编辑原文</button>
+        </div>
+        <span class="dw-viewhint">引用按块号展开为内联卡片，草稿仍只存块号</span>
+      </div>
+      <div class="dw-rich" id="dw-rich" hidden></div>
       <textarea id="dw-text" class="dw-text" spellcheck="false"
         placeholder="在这里接着写。点「找素材」从右侧滑出抽屉，可插「高亮块」或「文档段落」到光标处；也能从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
       <div class="dw-foot"><span id="dw-count">${chars} 字 · ${d.text.split('\n').length} 行</span><span class="dw-save" id="dw-save-state" data-state="saved">${d.updatedAt ? '已保存 ' + fmtClock(d.updatedAt) + (d.libId ? ' · 草稿库已同步' : '') : '边打边存'}</span></div>
       <div class="dw-refbox" id="dw-refbox" hidden>
-        <div class="dw-ref-h"><span class="dw-ref-title" data-ref-title></span><button type="button" class="dw-ref-toggle" data-ref-toggle aria-expanded="false">预览草稿</button></div>
+        <div class="dw-ref-h"><span class="dw-ref-title" data-ref-title></span></div>
         <div class="dw-ref-list" data-ref-strip></div>
-        <div class="dw-ref-preview" data-ref-preview hidden></div>
       </div>
       <div class="dw-src">
         <div class="dw-src-h"><span id="dw-src-title">来源卡片 · ${n} 张</span><span class="dw-src-head-r"><button type="button" class="dw-mini-btn" id="dw-detect"${d.text.trim() ? '' : ' disabled'}>识别借用的卡</button><button type="button" class="dw-mini-btn" data-dw-src-help="1" title="来源与记账说明" aria-label="来源与记账说明">i</button></span></div>
@@ -7428,6 +7435,24 @@
     ta.value = d.text
     draftRefView = makeDraftRefView($('dw-refbox'), () => ta.value)
     draftRefView.refresh()
+    draftViewMode = draftToolsApi() && draftToolsApi().listBlockRefs(d.text).length ? 'rich' : 'edit'
+    syncDraftRich(ta)
+    main().querySelectorAll('[data-dw-view]').forEach((b) => {
+      b.onclick = () => {
+        const want = b.getAttribute('data-dw-view') === 'edit' ? 'edit' : 'rich'
+        if (want === draftViewMode) return
+        if (want === 'rich') {
+          if (editor.flush) editor.flush()
+          draftViewMode = 'rich'
+          syncDraftRich(ta)
+        } else {
+          draftViewMode = 'edit'
+          syncDraftRich(ta)
+          if (draftEditorCtl && draftEditorCtl.grow) draftEditorCtl.grow()
+          try { ta.focus() } catch (e) {}
+        }
+      }
+    })
     // 2026-12-31：正文区加高（原 0.52 视口太矮），至少约 44dvh，随内容长到 0.68 视口高后内部滚动
     const capH = Math.max(300, Math.round((window.innerHeight || 760) * 0.68))
     const grow = () => {
@@ -7470,6 +7495,7 @@
       grow()
       rememberCaret()
       if (draftRefView) draftRefView.refresh()
+      syncDraftRich(ta)
       const det = $('dw-detect')
       if (det) det.disabled = !ta.value.trim()
       setSaveState('pending')
@@ -7774,7 +7800,11 @@
       const st = (touched && lastDraftCaret) ? Math.min(lastDraftCaret.start, dwTa.value.length) : (touched ? dwTa.selectionStart : dwTa.value.length)
       const en = (touched && lastDraftCaret) ? Math.min(lastDraftCaret.end, dwTa.value.length) : (touched ? dwTa.selectionEnd : dwTa.value.length)
       const ok = insertSnippetsToTa(dwTa, [{ block: b, snippet: token, refOnly: true }], { mode: 'block', start: st, end: en })
-      if (ok) toast('已引用到草稿（只存块号，导出时自动展开全文）')
+      if (ok) {
+        draftViewMode = 'rich'
+        syncDraftRich(dwTa)
+        toast('已引用到草稿（只存块号，导出时自动展开全文）')
+      }
       return
     }
     const r = store.draftInsertRef(b, { mode: 'block' })
@@ -7980,34 +8010,90 @@
   let draftEditorCtl = null
   let peekCtl = null
   let draftRefView = null
+  let draftViewMode = 'rich'
   const draftToolsApi = () => (window.HL && window.HL.draftTools) || null
 
-  /** 草稿引用条：把 `〔引:块号|标题〕` 解析成可读卡片与只读预览，不改变草稿存的仍是块号 */
-  function draftRefBlockInfo(raw) {
+  /** 卡片视图：把草稿正文里 `〔引:块号|标题〕` 展开成行内原文卡片 + 角标（只读展示，草稿存储不变） */
+  function draftRefRichHtml(raw) {
     const dt = draftToolsApi()
-    const ids = dt && dt.listBlockRefs ? dt.listBlockRefs(raw) : []
-    if (!ids.length) return { count: 0, stripHtml: '', previewHtml: '' }
-    const cards = ids.map((id) => {
-      const b = S.byId.get(id)
-      if (!b) return `<div class="dw-ref-card is-gone"><span class="dw-ref-card-t">引用缺失</span><span class="dw-ref-card-x">这张卡已不在本次快照里（块号 ${esc(id)}）</span></div>`
-      const title = String(b.title || b.content || '引用').replace(/\s+/g, ' ').trim().slice(0, 32) || '引用'
-      const full = String(b.content || '').replace(/\s+/g, ' ').trim()
-      const excerpt = full.length > 60 ? full.slice(0, 60) + '…' : (full || '（无正文）')
-      return `<button type="button" class="dw-ref-card" data-ref-goto="${esc(id)}" title="点击查看块详情；草稿只存块号，复制/导出时自动展开全文"><span class="dw-ref-card-t">${esc(title)}</span><span class="dw-ref-card-x">${esc(excerpt)}</span></button>`
-    }).join('')
-    const text = String(raw || '')
-    const parts = dt && dt.blockRefPreviewParts ? dt.blockRefPreviewParts(text, S.byId) : []
+    const parts = dt && dt.blockRefPreviewParts ? dt.blockRefPreviewParts(String(raw || ''), S.byId) : [{ type: 'text', text: String(raw || '') }]
+    const nums = new Map()
+    let next = 0
     let out = ''
     parts.forEach((p) => {
       if (p.type === 'text') {
         out += esc(p.text).replace(/\n/g, '<br>')
       } else if (p.type === 'ref') {
-        out += `（参见 <span class="dw-ref-inline" title="${esc(p.content)}">${esc(p.title)}</span>）`
+        if (!nums.has(p.id)) nums.set(p.id, ++next)
+        const n = nums.get(p.id)
+        const full = String(p.content || '').replace(/\s+/g, ' ').trim()
+        const excerpt = full.length > 80 ? full.slice(0, 80) + '…' : (full || '（无正文）')
+        const title = String(p.title || '引用').replace(/\s+/g, ' ').trim()
+        out += `<button type="button" class="dw-ric" data-rich-goto="${esc(p.id)}" title="${esc('《' + title + '》\n' + full)}" aria-label="引用：${esc(title)}，点击查看原块"><span class="dw-ric-ico">${ic('link')}</span><span class="dw-ric-x">${esc(excerpt)}</span><sup class="dw-ric-n">[${n}]</sup></button>`
       } else {
-        out += `<span class="dw-ref-missing">（引用缺失：${esc(p.id)}）</span>`
+        out += `<span class="dw-rich-gone">〔引用缺失 · ${esc(p.id)}〕</span>`
       }
     })
-    return { count: ids.length, stripHtml: cards, previewHtml: out }
+    return out || '<div class="dw-rich-empty">草稿还是空的，切到「编辑原文」开始写，或点「找素材」插入内容。</div>'
+  }
+
+  function bindDraftRichGoto(root, closeOnGo) {
+    if (!root) return
+    root.querySelectorAll('[data-rich-goto]').forEach((b) => {
+      b.onclick = () => {
+        if (closeOnGo && typeof closeDrawer === 'function') closeDrawer()
+        go('#/block/' + encodeURIComponent(b.getAttribute('data-rich-goto')) + '?from=draft')
+      }
+    })
+  }
+
+  /** 主写作区视图切换：有引用时默认卡片视图；用户一旦在文本框里写，就保持编辑态不抢切换 */
+  function syncDraftRich(ta) {
+    const rich = $('dw-rich')
+    const bar = $('dw-viewbar')
+    if (!rich || !bar || !ta) return
+    const dt = draftToolsApi()
+    const refN = dt && dt.listBlockRefs ? dt.listBlockRefs(ta.value).length : 0
+    bar.hidden = refN === 0
+    if (!refN) {
+      draftViewMode = 'edit'
+      rich.hidden = true
+      rich.innerHTML = ''
+      ta.hidden = false
+      return
+    }
+    const showRich = draftViewMode === 'rich'
+    rich.hidden = !showRich
+    ta.hidden = showRich
+    bar.querySelectorAll('[data-dw-view]').forEach((b) => {
+      const on = b.getAttribute('data-dw-view') === (showRich ? 'rich' : 'edit')
+      b.classList.toggle('is-on', on)
+      b.setAttribute('aria-selected', on ? 'true' : 'false')
+    })
+    if (showRich) {
+      rich.innerHTML = draftRefRichHtml(ta.value)
+      bindDraftRichGoto(rich, false)
+    } else {
+      rich.innerHTML = ''
+    }
+  }
+
+  /** 草稿引用条：把 `〔引:块号|标题〕` 解析成带编号的可读卡片与卡片视图预览，不改变草稿存的仍是块号 */
+  function draftRefBlockInfo(raw) {
+    const dt = draftToolsApi()
+    const ids = dt && dt.listBlockRefs ? dt.listBlockRefs(raw) : []
+    if (!ids.length) return { count: 0, stripHtml: '', previewHtml: '' }
+    const nums = new Map(ids.map((id, i) => [id, i + 1]))
+    const cards = ids.map((id) => {
+      const b = S.byId.get(id)
+      const n = nums.get(id)
+      if (!b) return `<div class="dw-ref-card is-gone"><span class="dw-ref-card-h"><span class="dw-ref-n">${n}</span><span class="dw-ref-card-t">引用缺失</span></span><span class="dw-ref-card-x">这张卡已不在本次快照里（块号 ${esc(id)}）</span></div>`
+      const title = String(b.title || b.content || '引用').replace(/\s+/g, ' ').trim().slice(0, 32) || '引用'
+      const full = String(b.content || '').replace(/\s+/g, ' ').trim()
+      const excerpt = full.length > 60 ? full.slice(0, 60) + '…' : (full || '（无正文）')
+      return `<button type="button" class="dw-ref-card" data-ref-goto="${esc(id)}" title="点击查看块详情；草稿只存块号，复制/导出时自动展开全文"><span class="dw-ref-card-h"><span class="dw-ref-n">${n}</span><span class="dw-ref-card-t">${esc(title)}</span></span><span class="dw-ref-card-x">${esc(excerpt)}</span></button>`
+    }).join('')
+    return { count: ids.length, stripHtml: cards, previewHtml: draftRefRichHtml(raw) }
   }
 
   function makeDraftRefView(root, getText, opts) {
@@ -8035,6 +8121,7 @@
       if (previewEl) {
         previewEl.hidden = !open
         previewEl.innerHTML = open ? info.previewHtml : ''
+        if (open) bindDraftRichGoto(previewEl, !!(opts && opts.closeOnGo))
       }
       if (toggle) {
         toggle.textContent = open ? '收起预览' : '预览草稿'
@@ -8110,6 +8197,8 @@
 
   function refreshDraftSrcBox() {
     if (draftRefView) draftRefView.refresh()
+    const dwTa = $('dw-text')
+    if (dwTa) syncDraftRich(dwTa)
     const box = $('dw-src-rows')
     if (!box) return
     const d = store.loadDraft()

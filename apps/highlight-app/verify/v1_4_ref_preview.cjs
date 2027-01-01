@@ -23,12 +23,13 @@ ok('导出仍按块号展开全文', exported.includes('第一段原文') && !ex
 
 const app = fs.readFileSync(path.join(src, 'app.js'), 'utf8')
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8')
-ok('完整写作区有引用条与预览按钮', app.includes('id="dw-refbox"') && app.includes('预览草稿') && app.includes('data-ref-preview'))
+ok('完整写作区有卡片视图 / 编辑原文切换与引用条', app.includes('id="dw-viewbar"') && app.includes('id="dw-rich"') && app.includes('预览草稿') && app.includes('data-ref-preview'))
+ok('卡片视图把引用渲染为原文内联卡片与编号', app.includes('class="dw-ric"') && app.includes('class="dw-ric-n"') && app.includes('draftRefRichHtml'))
 ok('随身草稿抽屉也有引用条', app.includes('id="dp-refbox"') && /afterExternalInsert\(\)[\s\S]{0,220}peekRef\.refresh\(\)/.test(app))
-ok('输入与外部插入后都会刷新引用条', /draftRefView\.refresh\(\)/.test(app) && /refreshDraftSrcBox[\s\S]{0,120}draftRefView\.refresh\(\)/.test(app))
-ok('引用卡片点击跳到块详情，缺失块只读占位', app.includes("data-ref-goto=\"${esc(id)}\"") && app.includes('dw-ref-card is-gone'))
+ok('输入与外部插入后都会刷新引用条与卡片视图', /draftRefView\.refresh\(\)/.test(app) && /refreshDraftSrcBox[\s\S]{0,160}(draftRefView\.refresh|syncDraftRich)/.test(app) && /ta\.oninput[\s\S]{0,200}syncDraftRich/.test(app))
+ok('引用卡片点击跳到块详情，缺失块只读占位', app.includes('data-ref-goto="${esc(id)}"') && app.includes('dw-ref-card is-gone') && app.includes('data-rich-goto="${esc(p.id)}"'))
 const seg = css.slice(css.indexOf('.dw-refbox'))
-ok('引用条样式使用现有变量、无 !important', css.includes('.dw-refbox{') && css.includes('.dw-ref-card{') && css.includes('.dw-ref-inline{') && !seg.includes('!important') && !seg.includes('! important'))
+ok('引用条样式使用现有变量、无 !important', css.includes('.dw-refbox{') && css.includes('.dw-ref-card{') && css.includes('.dw-ric{') && !seg.includes('!important') && !seg.includes('! important'))
 
 console.log(`v1_4_ref_preview: ${pass} pass / ${fail} fail`)
 process.exit(fail ? 1 : 0)

@@ -946,10 +946,10 @@ export default class WorkbenchPlugin extends Plugin {
       callback: () => void this.deleteLegacyRepoDashboard(),
     });
 
-    // P6-4：从旧三插件一键导入设置与界面状态。读旧 data.json → 计划 → 并入当前配置（不覆盖已有值）。
+    // P6-4：从旧三插件手动迁移设置与界面状态。旧 02 的大块数据（高亮块缓存/扫描记录等）不自动导入、不伪造迁移。
     this.addCommand({
       id: "workbench-import-legacy",
-      name: "从旧插件（更好的仓库/高亮块/超级大纲）导入设置与数据",
+      name: "从旧插件导入设置与界面状态（旧 02 大数据不迁移）",
       callback: () => void this.importLegacySettings(),
     });
 
@@ -1420,12 +1420,15 @@ export default class WorkbenchPlugin extends Plugin {
     if (missing.length) lines.push(`\n没读到：${missing.join("；")}`);
     const allIssues = [...issues, ...verifyIssues];
     if (allIssues.length) lines.push(`\n问题（前 5）：\n${allIssues.slice(0, 5).map((i) => "· " + i).join("\n")}`);
-    lines.push("\n只补空缺、不覆盖你已在合一里改过的配置；大块用户数据仍留在旧插件。");
+    lines.push("\n只补空缺、不覆盖你已在合一里改过的配置；本入口只迁移设置与界面状态。");
+    if (snapshots["02"]) {
+      lines.push("旧 02 高亮块的大块数据（高亮块缓存、扫描记录、统计/健康数据等）仍留在旧 02 插件自己的目录与 data.json，本插件不自动导入、不复制成假缓存。");
+    }
 
     const ok = await confirmModal(this.app, {
-      title: "从旧插件导入设置与数据",
+      title: "从旧插件导入设置与界面状态",
       message: lines.join("\n"),
-      confirmText: "导入",
+      confirmText: "导入设置",
     });
     if (!ok) return;
 
