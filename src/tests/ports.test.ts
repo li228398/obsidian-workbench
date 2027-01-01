@@ -316,6 +316,10 @@ const PATCHED = new Set([
   // 清待刷缓冲防复活、分片缺失单体时仍从分片恢复、legacy 分片升级清理。
   "02/cache/blockStore.ts",
   "02/cache/cacheManager.ts",
+  // 2027-01-02：快速大纲搜索自 legacy 03 迁回（导入补 .ts 扩展名、去掉旧 design/kit 依赖，
+  // 改走统一模态外壳 applyModalLanguage 与 --wb-* 语义令牌，业务匹配/排序口径不变）。
+  "03/quick-outline-search-core.ts",
+  "03/quick-outline-search.ts",
 ]);
 
 /**

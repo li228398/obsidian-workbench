@@ -68,6 +68,7 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   // P4-3：日志入口统一——旧 01「错误与运行日志」与合一「运行日志面板」两条并成一条，指向 core 统一日志面板
   { id: "error-log", name: "错误与运行日志", icon: "terminal", group: "报告与分析", desc: "查看插件运行与错误日志（级别 / 日期范围 / 复制）。", commandId: "workbench-open-log" },
   // ── 阅读 ──────────────────────────────────────────
+  { id: "quick-outline-search", name: "快速搜索大纲（全库即时）", icon: "list-tree", group: "阅读", desc: "输入即筛全库 H1~H6 标题，↑↓ 选择、Enter 跳转；也可搜文件名片段找该文件下的大纲。", commandId: "quick-outline-search" },
   { id: "mark-progress", name: "标记阅读进度", icon: "book-marked", group: "阅读", desc: "在光标处插入阅读进度标记。", commandId: "mark-reading-progress", requiresEditor: true },
   { id: "jump-last-read", name: "跳到上次阅读位置", icon: "bookmark", group: "阅读", desc: "跳转到上次标记的阅读位置。", commandId: "jump-to-last-read", requiresEditor: true },
   { id: "batch-reading-status", name: "批量切换阅读状态", icon: "book-copy", group: "阅读", desc: "把所选范围的笔记统一设为在读/已读/未读。", commandId: "batch-switch-reading-status" },

@@ -1210,6 +1210,18 @@ async function main() {
   ]) {
     if (!cmdIds.includes(need)) errors.push(`命令 ${need} 未注册（跨文档基准没有入口）`);
   }
+  // 2027-01-02：快速大纲搜索自 legacy 03 迁回，并上原生 ribbon 常用命令
+  if (!cmdIds.includes("quick-outline-search")) errors.push("快速搜索大纲命令 quick-outline-search 未注册");
+  const ribbonLabels = (plugin._ribbons ?? []).map((el) => el?.getAttribute?.("aria-label") ?? "");
+  for (const label of [
+    "大纲：快速搜索大纲（全库即时）",
+    "工作台：文档整理卡（当前笔记）",
+    "工作台：写作台（长篇创作）",
+    "工作台：整理台（整理记录 / 分类参考 / D→A 落位）",
+  ]) {
+    if (!ribbonLabels.includes(label)) errors.push(`原生 ribbon 缺少常用命令图标：${label}`);
+  }
+  if (!fs.readFileSync(path.join(ROOT, "styles.css"), "utf8").includes(".hdd-qs-item")) errors.push("styles.css 缺少快速大纲搜索模态样式 .hdd-qs-item");
 
   // M3-60 B1 / M3-62 / M3-63：02 高亮块的命令目录本来是空的（legacy 靠 shim 删掉的 registerHighlightBlockCommands 填），
   // 合一一来命令面板里 02 一条都没有。这里按 id 点名 27 条 = 17 条视图 + 10 条动作（M3-62 增导出，M3-63 增维护五条）。

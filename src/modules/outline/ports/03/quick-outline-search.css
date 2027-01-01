@@ -1,0 +1,218 @@
+/*
+ * 快速搜索大纲（豆包工作）
+ * 统一模态外壳由 modal-language.css 的 data-wb-modal-size 管宽度；这里只管内容区。
+ * 颜色/间距/圆角走 --wb-* 语义令牌，状态只切 data-/is- 变体。
+ */
+
+.hdd-qs-root {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-sp-3);
+	min-height: 0;
+}
+
+.hdd-qs-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--wb-sp-3);
+}
+
+.hdd-qs-hint {
+	color: var(--wb-c-ink-3);
+	font-size: var(--wb-fs-12);
+	line-height: var(--wb-lh-ui);
+}
+
+.hdd-qs-status {
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-12);
+	white-space: nowrap;
+}
+
+.hdd-qs-searchbox {
+	display: flex;
+	align-items: center;
+	gap: var(--wb-sp-2);
+	padding: 0 var(--wb-sp-3);
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-2);
+	background: var(--wb-c-paper);
+	transition: border-color var(--wb-dur-fast), box-shadow var(--wb-dur-fast);
+}
+
+.hdd-qs-searchbox:focus-within {
+	border-color: var(--wb-c-accent);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--wb-c-accent) 22%, transparent);
+}
+
+.hdd-qs-searchicon {
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	color: var(--wb-c-ink-3);
+}
+
+.hdd-qs-searchicon svg {
+	width: var(--wb-ico-16);
+	height: var(--wb-ico-16);
+}
+
+.hdd-qs-input {
+	flex: 1 1 auto;
+	width: 100%;
+	min-width: 0;
+	height: var(--wb-btn-h-lg);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+	color: var(--wb-c-ink);
+	font-size: var(--wb-fs-14);
+}
+
+.hdd-qs-input:focus,
+.hdd-qs-input:focus-visible {
+	border: 0;
+	box-shadow: none;
+	outline: none;
+}
+
+.hdd-qs-list {
+	max-height: min(56vh, 520px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-2);
+	background: var(--wb-c-paper);
+}
+
+.hdd-qs-item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-hair-2);
+	min-height: 44px;
+	padding: var(--wb-sp-2) var(--wb-sp-3);
+	box-sizing: border-box;
+	border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 62%, transparent);
+	cursor: pointer;
+	transition: background var(--wb-dur-fast);
+}
+
+.hdd-qs-item:last-child {
+	border-bottom: 0;
+}
+
+.hdd-qs-item:hover,
+.hdd-qs-root [role="button"]:focus-visible {
+	background: var(--background-modifier-hover);
+}
+
+.hdd-qs-root [role="button"]:focus-visible {
+	outline: 2px solid var(--wb-focus-ring-color);
+	outline-offset: -2px;
+}
+
+.hdd-qs-top {
+	display: flex;
+	align-items: baseline;
+	gap: var(--wb-sp-2);
+	min-width: 0;
+}
+
+.hdd-qs-badge {
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	padding: 1px var(--wb-hair-6);
+	border-radius: var(--wb-r-pill);
+	background: var(--background-modifier-hover);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11);
+	font-weight: 600;
+	line-height: var(--wb-lh-tight);
+	letter-spacing: 0.02em;
+}
+
+.hdd-qs-badge[data-tone="faint"] {
+	background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+	color: var(--wb-c-ink-2);
+}
+
+.hdd-qs-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	color: var(--wb-c-ink);
+	font-size: var(--wb-fs-14);
+	line-height: var(--wb-lh-ui);
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.hdd-qs-name mark {
+	background: color-mix(in srgb, var(--wb-c-accent) 26%, transparent);
+	color: inherit;
+	border-radius: var(--wb-r-hit);
+	padding: 0 1px;
+}
+
+.hdd-qs-bottom {
+	display: flex;
+	align-items: center;
+	gap: var(--wb-hair-6);
+	min-width: 0;
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-12);
+	line-height: var(--wb-lh-ui);
+}
+
+.hdd-qs-file {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hdd-qs-sep {
+	opacity: 0.6;
+}
+
+.hdd-qs-words {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+.hdd-qs-empty,
+.hdd-qs-more {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-hair-6);
+	padding: var(--wb-sp-5) var(--wb-sp-3);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-13);
+}
+
+.hdd-qs-empty-main {
+	color: var(--wb-c-ink);
+	font-size: var(--wb-fs-14);
+}
+
+.hdd-qs-empty-sub,
+.hdd-qs-more {
+	color: var(--wb-c-ink-3);
+	font-size: var(--wb-fs-12);
+}
+
+@media (max-width: 640px) {
+	.hdd-qs-item {
+		min-height: 52px;
+		padding: var(--wb-sp-2) var(--wb-sp-3);
+	}
+
+	.hdd-qs-list {
+		max-height: 60vh;
+	}
+}

@@ -50,6 +50,7 @@ import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar
 import { FloatingTocManager } from "./modules/outline/ports/03/floating-toc-view.ts";
 import { HeadingTimeTagService } from "./modules/outline/ports/03/heading-time-tag.ts";
 import { DocReplaceModal } from "./modules/outline/ports/03/doc-replace-modal.ts";
+import { QuickOutlineIndex, QuickOutlineSearchModal } from "./modules/outline/ports/03/quick-outline-search.ts";
 import { openBookmarkBackupImport } from "./modules/outline/bookmark-backup-import.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
@@ -96,6 +97,8 @@ export default class WorkbenchPlugin extends Plugin {
   private store!: SettingsStore;
   private host!: ModuleHost;
   private wordIndex!: WordIndex;
+  /** 快速大纲搜索的轻量内存索引：首次打开模态时构建，切文件/改名/删除自动失效。 */
+  private quickOutlineIndex: QuickOutlineIndex | null = null;
   private readonly views = new ViewRegistry();
   private loadMs: Array<{ id: string; ms: number }> = [];
   /** 启动阶段时间戳（2026-12-21 · C-01）：写进 runtime log 便于真机回归对比 */
@@ -770,6 +773,14 @@ export default class WorkbenchPlugin extends Plugin {
       callback: () => this.openFunctionMenu(),
     });
 
+    if (this.switches.outline) {
+      this.addCommand({
+        id: "quick-outline-search",
+        name: "快速搜索大纲（全库即时）",
+        callback: () => this.openQuickOutlineSearch(),
+      });
+    }
+
     this.addCommand({
       id: "open-history-panel",
       name: "打开当前文档的历史版本面板",
@@ -926,6 +937,22 @@ export default class WorkbenchPlugin extends Plugin {
     roamRibbon.classList.add("wb-ribbon-roam");
     const reverseRibbon = this.addRibbonIcon("sparkles", "反向创作（收纳 / 去重 / 作品与模板）", () => void this.openView(REVERSE_CREATION_VIEW_TYPE));
     reverseRibbon.classList.add("wb-ribbon-reverse");
+
+    // 2027-01-02：高频命令直接上原生左侧 ribbon（快速大纲搜索 / 文档整理卡 / 写作台 / 整理台）。
+    if (this.switches.outline) {
+      const quickOutlineRibbon = this.addRibbonIcon("list-tree", "大纲：快速搜索大纲（全库即时）", () => this.openQuickOutlineSearch());
+      quickOutlineRibbon.classList.add("wb-ribbon-quick-outline");
+    }
+    const noteFlowRibbon = this.addRibbonIcon("file-pen", "工作台：文档整理卡（当前笔记）", () => {
+      this.runCommandById("workbench-note-flow");
+    });
+    noteFlowRibbon.classList.add("wb-ribbon-note-flow");
+    if (this.switches.knowledge) {
+      const writingRibbon = this.addRibbonIcon("pen-tool", "工作台：写作台（长篇创作）", () => void this.openView("writing-desk-view"));
+      writingRibbon.classList.add("wb-ribbon-writing");
+      const organizeRibbon = this.addRibbonIcon("layers", "工作台：整理台（整理记录 / 分类参考 / D→A 落位）", () => void this.openView("organize-desk-view"));
+      organizeRibbon.classList.add("wb-ribbon-organize");
+    }
 
     // P1 缓存收敛：一键清「可重建索引」。白名单在 core/cache/clear.ts，
     // 用户数据（评分/日记/领域词表/收录台账/阅读进度/回收站…）不在清单里。
@@ -1102,6 +1129,16 @@ export default class WorkbenchPlugin extends Plugin {
       isCommandRegistered: (commandId) => this.isCommandRegistered(commandId),
       runCommand: (commandId) => this.runCommandById(commandId),
     }).open();
+  }
+
+  /** 快速大纲搜索（全库 H1~H6 即时筛选）：索引惰性构建，事件挂插件生命周期。 */
+  private openQuickOutlineSearch(): void {
+    if (!this.quickOutlineIndex) {
+      this.quickOutlineIndex = new QuickOutlineIndex(this.app, (ref) => {
+        this.registerEvent(ref);
+      });
+    }
+    new QuickOutlineSearchModal(this.app, this.quickOutlineIndex).open();
   }
 
   /** 工作台：随机漫游（笔记）——从全库 Markdown 里随机开一篇到新页签，尽量避开当前正在看的。 */

@@ -589,10 +589,11 @@ export class EditorToolbarManager {
             ev.stopPropagation();
             const menu = new Menu();
             const configured = new Set(flattenToolbarCommands(this.host.settings.editorToolbarCommands).map((c) => c.id));
-            // 合一后大纲命令前缀为 obsidian-workbench；快速大纲搜索随 P2 搜索块迁回后再补。
+            // 合一后大纲命令前缀为 obsidian-workbench；快速大纲搜索已随 1.1.6 迁回。
             const mustHave = [
                 { id: "editor:undo", name: "撤销" },
                 { id: "editor:redo", name: "重做" },
+                { id: "obsidian-workbench:quick-outline-search", name: "快速搜索大纲" },
                 { id: "obsidian-workbench:undo-last-action", name: "撤销上一步大纲操作" },
             ];
             for (const cmd of mustHave) {
