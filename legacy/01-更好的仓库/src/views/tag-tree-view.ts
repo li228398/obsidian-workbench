@@ -1,2455 +1,2008 @@
-// 标签树浏览器：左侧栏，按标签（而非文件夹路径）组织，常见笔记软件标签树风格
-// （纯文字 + 缩进连接线 + 等级前缀 #1/#2…；标签名用哈希低饱和色文字区分，无彩色书脊）。
-// 标签节点展示主计数「独有/全部」(如 1/28)：
-//   独有(closure)=该标签分支内所有文件中，「全部标签都局限在本分支内」的文件数（封闭/不跨分支共享）；
-//   全部(total)=该标签及后代标签的文件去重并集总数。
-// 展开后首个子项为「本标签直接」文件组，其后才是子标签。
-// 顶部可折叠汇总卡显示 实际文件数/标签出现次数(含重复) 及净变动排行。
+// 标签树视图 v3（豆包工作 2027-01-01 重构）
+//
+// 旧版「独有/全部 + 净变动 + 历史字数」整体退役，本文件是新的干净实现：
+//   · 模式一：增强文件夹式标签树（X/Z、字数 W、直属 N；两行结构 + 文件第三行渐进标签）
+//   · 模式二：局部关系（当前标签 / 当前文件），同一注册视图内切换
+//   · 口径、去重、字数格式全部在 core/tag-tree-model.ts 中，视图只做交互与 DOM
+//
+// 红线：不写 !important、不写内联 style、不拉 git 历史、字数快照只进视图时算一次。
 
 import { ItemView, WorkspaceLeaf, setIcon, TFile, Menu, Notice } from "obsidian";
 import type VaultChangelog from "../main";
-import { logError } from "../ui/error-log-panel";
-import type { FileVersion, FileHistory } from "../models";
-import { getNoteTags, getNoteWordCount, getReadingStatus, isOverdue, getReadingDates } from "../reading-status";
-import { fmtCount, buildCard } from "../ui/components";
-import { buildEmptyState } from "../ui/empty-state";
+import { getNoteTags } from "../reading-status";
 import { promptText, runBulkAction } from "../ui/prop-bulk-actions";
 import { openKeyBatchRenameModal } from "../ui/key-batch-rename-modal";
 import { openBulkPropsFor } from "../ui/bulk-props-modal";
-import { buildLocalGraph, buildInboundIndex, type RelNode } from "../core/local-graph";
+import { buildEmptyState } from "../ui/empty-state";
 import {
-	buildKeywordNeighbors,
-	buildNeighborSections,
-	buildCochangeNeighbors,
-	type NeighborItem,
-} from "../core/doc-neighborhood-build";
-import { buildHeaderCard } from "../ui/header-card";
-import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
-import { isHeadCollapsed, setHeadCollapsed } from "../ui/head-collapse";
-import { swallow } from '../core/swallow'
+  buildTagTreeModel,
+  collectAncestors,
+  countNoteChars,
+  flattenSkipRoots,
+  formatCount,
+  formatRatio,
+  formatWordCount,
+  isIgnoredTag,
+  normalizeTag,
+  outsideTags,
+  sortTagNodes,
+  tagRootOf,
+  type TagFileInput,
+  type TagTreeNode,
+  type TagTreeModel,
+  type TagTreeSortMode,
+} from "../core/tag-tree-model";
 
 export const TAG_TREE_VIEW_TYPE = "vault-changelog-tag-tree";
 
-/** 文件在某一标签下的挂接信息（文档行数据）。 */
-interface TagFileHit {
-	path: string;
-	basename: string;
-	/** 最新版本的 ref（如 v3），用于文档第2行版本标识。 */
-	ref?: string;
-	/** 最新版本的单调递增序号（第几次改动），用于文档第2行「Vn」标识。 */
-	versionNo?: number;
-	/** 最新版本时间戳 ISO；首个版本（无上一版本）不显示日期。 */
-	timestamp?: string;
-	/** 总字数（最新版本 words，兜底 frontmatter/字节估算）。 */
-	words: number;
-	/** 净变动字数（带符号，最新版本 netWords，无历史则 0）。 */
-	net: number;
-	/** 是否该文件当前版本的「首个版本」（无 prevTimestamp 即为基线）。 */
-	isFirst: boolean;
+type ViewMode = "tree" | "local";
+type LocalScope = "tag" | "file";
+
+interface WordCacheEntry {
+  mtime: number;
+  size: number;
+  words: number;
 }
 
-/** 单分支直接子标签上限：超过则默认折叠 + 懒渲染，防止「少数根关键词 + 海量子值」把标签树坍缩成稀疏大分支。 */
-const TAG_BRANCH_CAP = 50;
+/** 字数快照缓存（模块级）：按 mtime/size 校验；停留期间不实时刷新，仅 onOpen / 手动刷新时更新。 */
+const WORD_CACHE = new Map<string, WordCacheEntry>();
+const PREFS_KEY = "wb-tag-tree-v3-ui";
+const BRANCH_CAP = 50;
+const DEFAULT_IGNORE_TAGS = ["高亮块"];
+const DND_MIME = "application/x-wb-tagtree-dnd";
 
-/** 标签树节点（嵌套展示；count/closure/words/net 为该节点自身直接归属统计）。 */
-interface TagNode {
-	name: string; // 当前层级短名（如 c）
-	full: string; // 完整标签（如 a/b/c，不含前导 #）
-	children: Map<string, TagNode>;
-	/** 直接归属本标签（不含子标签）的文件命中。 */
-	files: TagFileHit[];
-	/** 该节点下所有后代标签的并集文件数（专属 + 子标签带来）。 */
-	total: number;
-	/** 直接归属且不含任何子标签的文件数（独有，仅本标签）。 */
-	exclusive: number;
-	/** 封闭度：该分支(total)内，所有标签都局限在本分支内的文件数（不跨其他顶级/兄弟分支共享）。 */
-	closure: number;
-	/** 直接归属文件的总字数合计。 */
-	words: number;
-	/** 直接归属文件的净变动字数合计（带符号）。 */
-	net: number;
-	/** 该标签下所有文件的最新版本时间戳（用于「时间」排序；无则为空串）。 */
-	lastTs: string;
+type DragPayload =
+  | { type: "file"; path: string }
+  | { type: "tag"; tag: string };
+
+interface UiPrefs {
+  mode?: ViewMode;
+  sort?: TagTreeSortMode;
+  localScope?: LocalScope;
+  expandedDeep?: string[];
+  expandedBig?: string[];
+  expandedDirect?: string[];
+  collapsedDirect?: string[];
+  untaggedOpen?: boolean;
+  untaggedTouched?: boolean;
 }
 
-/** 把扁平标签列表按「/」折叠成树。 */
-function buildTagTree(tags: Set<string>): TagNode[] {
-	const roots = new Map<string, TagNode>();
-	for (const t of tags) {
-		// 每层 trim，避免 "#a / b" 因空格裂成 "a " 与 "b" 两个不匹配分支
-		const parts = t.replace(/^#/, "").split("/").map((p) => p.trim()).filter(Boolean);
-		let level = roots;
-		let acc = "";
-		for (const p of parts) {
-			acc = acc ? acc + "/" + p : p;
-			let node = level.get(p);
-			if (!node) {
-				node = {
-					name: p,
-					full: acc,
-					children: new Map(),
-					files: [],
-					total: 0,
-					exclusive: 0,
-					closure: 0,
-					words: 0,
-					net: 0,
-					lastTs: "",
-				};
-				level.set(p, node);
-			}
-			level = node.children;
-		}
-	}
-	const toArr = (m: Map<string, TagNode>): TagNode[] =>
-		Array.from(m.values()).sort((a, b) => a.name.localeCompare(b.name));
-	return toArr(roots);
+function loadPrefs(): UiPrefs {
+  try {
+    const raw = window.localStorage.getItem(PREFS_KEY);
+    if (!raw) return {};
+    const p = JSON.parse(raw) as UiPrefs;
+    return p && typeof p === "object" ? p : {};
+  } catch {
+    return {};
+  }
 }
 
-/** 稳定色相：由标签完整路径哈希，保证同一标签颜色不变。 */
-function tagHue(full: string): number {
-	let h = 0;
-	for (let i = 0; i < full.length; i++) {
-		h = (h * 31 + full.charCodeAt(i)) >>> 0;
-	}
-	return h % 360;
+function savePrefs(p: UiPrefs): void {
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+  } catch {
+    /* 无 localStorage 时忽略，仅本次会话生效 */
+  }
 }
 
-/** 低饱和彩虹文件夹色（稳定哈希色相，由标签完整路径决定，重渲染/排序不跳色）。 */
-function tagColor(node: TagNode, _siblingIndex: number, alpha = 1): string {
-	const segs = node.full.split("/");
-	const depth = segs.length; // 1=顶层
-	// 色相仅由标签完整路径哈希决定（同标签恒同色）；亮度随层级微升强化嵌套层次。
-	const hue = tagHue(node.full);
-	const light = Math.min(70, 52 + (depth - 1) * 4);
-	return `hsl(${hue} 45% ${light}% / ${alpha})`;
-}
-
-/** 历史派生的最薄字段（仅树渲染所需），用于 TTL 缓存，避免持有整份历史占用内存。 */
-interface SlimHist {
-	words: number;
-	net: number;
-	ref?: string;
-	versionNo?: number;
-	timestamp?: string;
-	isFirst: boolean;
-}
-
-/** 从整份历史提取标签树渲染所需的派生字段（最新版本口径，与历史来源无关）。 */
-function slimFromHistory(h: FileHistory): SlimHist {
-	const asc = [...h.versions].sort((a, b) =>
-		(a.timestamp ?? "").localeCompare(b.timestamp ?? ""),
-	);
-	const latest = asc[asc.length - 1];
-	const baseline = asc[0];
-	if (!latest) {
-		return { words: 0, net: 0, isFirst: true };
-	}
-	return {
-		words: typeof latest.words === "number" ? latest.words : 0,
-		net: (latest.addedLines ?? 0) - (latest.removedLines ?? 0),
-		ref: latest.ref,
-		versionNo: latest.versionNo,
-		timestamp: latest.timestamp,
-		isFirst: latest.timestamp === baseline?.timestamp,
-	};
-}
-
-/** 转义 CSS 属性选择器里的值（标签全名可能含特殊字符）。 */
-function cssEscape(s: string): string {
-	return s.replace(/["\\]/g, "\\$&");
-}
-
-/**
- * VC-16（2026-11-14）：折叠全部要收进集合的键。
- * 抽成纯函数是为了可测 —— 旧护栏只断言「源码里有 __untagged__」，
- * 真出错（漏收某一层或漏掉无标签组）时测试照样绿。
- */
-export function collectCollapseKeys(roots: TagNode[]): Set<string> {
-	const out = new Set<string>();
-	const walk = (nodes: TagNode[]): void => {
-		for (const n of nodes) {
-			if (n.children.size > 0 || n.files.length > 0) {
-				out.add(n.full);
-				walk(Array.from(n.children.values()));
-			}
-		}
-	};
-	walk(roots);
-	// 「无标签」也是一组，折叠全部必须把它一起收进同一状态。
-	out.add("__untagged__");
-	return out;
-}
-
-/** 字数统计 span：线性 pen-line 图标 + 数值（替代旧 ✍ emoji，双端字形一致）。 */
-function createWordCountSpan(parent: HTMLElement, value: string, title?: string): HTMLElement {
-	const span = parent.createSpan({ cls: "vc-tag-words", attr: title ? { title } : undefined });
-	setIcon(span.createSpan({ cls: "vc-tag-ico" }), "pen-line");
-	span.appendText(` ${value}`);
-	return span;
-}
-
-/** 净变动 span：线性 arrow-up / arrow-down 图标 + 数值（替代旧 ▲▼ 文本符号）。 */
-function createNetSpan(parent: HTMLElement, net: number, title?: string): HTMLElement {
-	const span = parent.createSpan({
-		cls: "vc-tag-net" + (net >= 0 ? " vc-pos" : " vc-neg"),
-		attr: title ? { title } : undefined,
-	});
-	setIcon(span.createSpan({ cls: "vc-tag-ico" }), net >= 0 ? "arrow-up" : "arrow-down");
-	span.appendText(` ${fmtCount(Math.abs(net))}`);
-	return span;
+function cssEscape(v: string): string {
+  const w = window as unknown as { CSS?: { escape?: (s: string) => string } };
+  return w.CSS?.escape ? w.CSS.escape(v) : v.replace(/["\\]/g, "\\$&");
 }
 
 export class TagTreeView extends ItemView {
-	plugin: VaultChangelog;
-	private unsub: (() => void) | null = null;
-	private rootEl: HTMLElement | null = null; // 稳定的根容器（避免依赖 containerEl.children[1]）
-	private collapsed = new Set<string>(); // 已折叠的标签 full 路径（用户显式）
-	private expandedBig = new Set<string>(); // 超大分支被用户显式展开后覆盖自动折叠
-
-	/** 单分支直接子标签上限（设置项 tagTreeBranchCap，缺省 50）：超则默认折叠 + 懒渲染。 */
-	private get branchCap(): number {
-		const v = this.plugin.settings.tagTreeBranchCap;
-		return typeof v === "number" && v > 0 ? v : TAG_BRANCH_CAP;
-	}
-	/** 专属命名空间根（设置项 tagTreeSkipRoots）：这些根只作命名空间，渲染时跳过、从二级展示。 */
-	private get skipRoots(): Set<string> {
-		const list = this.plugin.settings.tagTreeSkipRoots;
-		return new Set(Array.isArray(list) ? list.map((s) => s.trim()).filter(Boolean) : []);
-	}
-	/** 跳过命名空间根：把二级（领域/子值）提升为顶层展示，防单一根 + 海量子值坍缩成稀疏大分支。 */
-	private flattenSkipRoots(roots: TagNode[]): TagNode[] {
-		const skip = this.skipRoots;
-		if (!skip.size) return roots;
-		const out: TagNode[] = [];
-		for (const r of roots) {
-			if (skip.has(r.name) && r.files.length === 0 && r.children.size > 0) {
-				out.push(...Array.from(r.children.values()));
-			} else {
-				out.push(r);
-			}
-		}
-		return out;
-	}
-	/** 完全忽略的标签根（设置项 tagTreeIgnoreTags，缺省 高亮块）：这些根及其全部子孙从树中剔除，使文档标签与高亮块等专属插件标签分开。优先级高于 skipRoots。 */
-	private filterIgnoreRoots(roots: TagNode[]): TagNode[] {
-		const ignore = new Set(
-			(this.plugin.settings.tagTreeIgnoreTags ?? []).map((s) => s.trim()).filter(Boolean),
-		);
-		if (!ignore.size) return roots;
-		return roots.filter((r) => !ignore.has(r.name));
-	}
-	private searchComposing = false;
-	private filterText = ""; // 文件名/标签搜索关键字（小写）
-	private searchEl: HTMLInputElement | null = null; // 搜索框引用（供点击标签聚焦）
-	private sortMode: "count" | "time" = "count"; // 数量 / 时间 排序
-	private renderTimer: number | null = null; // 防抖定时器
-	private closed = false; // 视图关闭标志：防止 onClose 后定时器仍写入已卸载 DOM
-	private netAbsMax = 1; // 净变动全局极值（供进度条占比），render 时刷新
-	private actualFiles = 0; // 去重实际文件数（至少挂1个标签的笔记）
-	private tagOccurrences = 0; // 文件在所有标签下出现次数总和（含重复，跨标签共享计多次）
-	private untagged: TagFileHit[] = []; // 无标签文件命中列表（底部独立展示）
-	private fileTagsCache: Map<string, string[]> = new Map(); // 文件→标签缓存（renderFiles 第三行用）
-	/** 文件行「其它标签」已点 +N 展开的文件路径（2026-12-26：两行折叠，点开看全部）。 */
-	private expandedTagFiles = new Set<string>();
-	private rendering = false; // 渲染进行中标志：防止并行 doRender 互相覆盖 DOM（竞态导致丢标签）
-	private pendingRefresh = false; // 渲染进行中又来刷新：当前渲染结束后补一次
-	// 输入指纹：广播来了先比对，没变就不碰 DOM（修「放着不动也闪烁」，01-5）
-	private lastSig: string | null = null;
-	private forceNext = true; // 用户操作路径强制重画，跳过指纹比对
-	private histCache = new Map<string, { t: number; v: SlimHist }>(); // 历史派生字段 TTL 缓存
-	private histFetching = false; // 后台历史拉取进行中（首帧先用缓存渲染，不让 git 子进程阻塞屏）
-	private readonly HIST_TTL = 30000; // 30s：侧栏视图可接受短暂陈旧，换取大幅减少 git 子进程
-
-	// ── 聚焦当前文件模式 ──
-	// 只显示「当前笔记的标签 + 每个标签下同标签的其它笔记」，与全库标签树互斥切换。
-	private focusMode = false; // 跨重渲染保留（类比 collapsed / sortMode）
-	/** 多选批量模式（豆包工作 2026-12-25）：点选多个标签后统一重命名 / 删除 / 新增到笔记。 */
-	private batchMode = false;
-	private selectedTags = new Set<string>();
-	private pinnedPath: string | null = null; // 锁定后的笔记路径；非空则不再跟随活动文件
-	private expandedFocus: Set<string> = new Set(); // 聚焦模式下点了「展开全部 N 篇」的标签
-	// 聚焦模式下收起的标签。key 带 `focus:` 前缀，与树模式的折叠状态隔离，
-	// 避免同名标签在两套视图间互相干扰（树里收起过 → 聚焦里也莫名收起）。
-	private collapsedFocus: Set<string> = new Set();
-	private fullToNode: Map<string, TagNode> = new Map(); // 标签 full → 节点（聚焦模式反查同标签笔记）
-	// ── 聚焦模式：局部关系（出链 / 反链，2 跳可展开）──
-	private inboundCache: Map<string, string[]> | null = null; // 入链索引缓存：metadataCache 'resolved'/'deleted' 时置空，下次访问惰性重建
-	private expandedRel: Set<string> = new Set(); // 已展开的笔记路径（展示其下一跳）
-
-	constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
-		super(leaf);
-		this.plugin = plugin;
-		// VC-16：标签树折叠态与「无标签」共用一套落盘状态，重开视图仍保持。
-		this.collapsed = new Set(plugin.settings.tagTreeCollapsedKeys ?? []);
-	}
-
-	private persistCollapsed(): void {
-		this.plugin.settings.tagTreeCollapsedKeys = [...this.collapsed];
-		void this.plugin.saveSettings();
-	}
-
-	private setTagCollapsed(key: string, on: boolean): void {
-		if (on) this.collapsed.add(key);
-		else this.collapsed.delete(key);
-		this.persistCollapsed();
-	}
-
-	getViewType(): string {
-		return TAG_TREE_VIEW_TYPE;
-	}
-	getDisplayText(): string {
-		return "标签树浏览器";
-	}
-	getIcon(): string {
-		return "list-tree";
-	}
-
-	async onOpen(): Promise<void> {
-		this.closed = false;
-		// 关键：挂到 ItemView.contentEl（.view-content）而不是 containerEl，
-// 与其它视图保持同一挂载口径；同时把 contentEl 设成 flex 列容器让根容器铺满。
-		const host = this.contentEl;
-		host.style.setProperty("display", "flex");
-		host.style.setProperty("flex-direction", "column");
-		host.style.setProperty("position", "relative");
-		host.style.setProperty("overflow", "hidden");
-		this.rootEl = host.createDiv({ cls: "vc-tag-tree" });
-		this.rootEl.createDiv({ cls: "vc-tag-loading", text: "正在统计…" });
-		this.unsub = this.plugin.store.subscribe(() => this.refresh());
-		this.registerEvent(
-			this.app.vault.on("rename", () => this.plugin.store.refresh()),
-		);
-		// metadataCache.changed 在 Obsidian 后台（缓存重载/图谱/其它插件读取）也会被频繁触发，
-		// 若每条都 store.refresh() 会经 emit 放大到所有订阅视图全量重建，导致「放着不动也卡」。
-		// 去抖合并：1s 内只响应一次，文件真实增删改（vault.on）已另由 main.ts 触发 store.refresh，不丢失。
-		let mcTimer: number | null = null;
-		this.registerEvent(
-			this.app.metadataCache.on("changed", () => {
-				if (mcTimer !== null) return;
-				mcTimer = window.setTimeout(() => {
-					mcTimer = null;
-					this.plugin.store.refresh();
-				}, 1000);
-			}),
-		);
-		// 入链索引随链接图变化失效：resolved=文件元数据完成（含重命名后重解）、deleted=笔记被删。
-		// 仅置空（O(1)），真正全库反转推迟到下次 inboundIndex() 访问——避免高频事件里跑重建。
-		const inv = (): void => { this.inboundCache = null; };
-		this.registerEvent(this.app.metadataCache.on("resolved", inv));
-		this.registerEvent(this.app.metadataCache.on("deleted", inv));
-		// 聚焦模式下跟随当前笔记：切换笔记即刷新（已锁定时不动）。
-		// refresh() 自带 220ms 防抖，连续切标签页不会抖。
-		this.registerEvent(
-			this.app.workspace.on("active-file-change" as any, () => {
-				if (this.focusMode && !this.pinnedPath) this.refresh();
-			}),
-		);
-		this.refresh();
-	}
-
-	async onClose(): Promise<void> {
-		this.closed = true;
-		this.unsub?.();
-		this.unsub = null;
-		if (this.renderTimer !== null) {
-			clearTimeout(this.renderTimer);
-			this.renderTimer = null;
-		}
-		this.rootEl = null;
-	}
-
-	private refresh(): void {
-		const root = this.rootEl;
-		if (!root) return;
-		// 防抖：合并连续的搜索/排序/元数据变更触发的多次重算
-		if (this.renderTimer !== null) {
-			clearTimeout(this.renderTimer);
-			this.renderTimer = null;
-		}
-		this.renderTimer = window.setTimeout(() => {
-			this.renderTimer = null;
-			// 渲染进行中：不并行起第二个 doRender（否则两个 render 互相 empty/append 丢数据），
-			// 标记 pending，待当前渲染结束补一次即可。
-			if (this.rendering) {
-				this.pendingRefresh = true;
-				return;
-			}
-			void this.doRender(root);
-		}, 220);
-	}
-
-	/** 真正执行渲染（含加载提示）。单飞 + 索引保护。 */
-	private async doRender(root: HTMLElement): Promise<void> {
-		if (this.closed || !this.rootEl) return;
-		// 索引重建中：metadataCache 处于半成品，此时渲染会漏标签 → 跳过并稍后重试
-		// （由 finally 重新排程 refresh，待索引完成再渲染，避免临时丢数据）。
-		try {
-			const mc = this.app.metadataCache as unknown as { isIndexing?: () => boolean };
-			if (mc.isIndexing && mc.isIndexing()) {
-				if (this.renderTimer === null) {
-					this.renderTimer = window.setTimeout(() => {
-						this.renderTimer = null;
-						if (!this.closed && this.rootEl) void this.doRender(root);
-					}, 500);
-				}
-				return;
-			}
-		} catch (e) {
-		  /* noop */
-		  swallow('views/tag-tree-view:silent', e)
-		}
-		// ① 指纹比对：标签集合 + 影响渲染的视图状态都没变，就直接返回，不碰 DOM。
-		//    store 广播与 metadataCache.changed 这两条自动路径都走这里，避免"没变化也整树重画"。
-		const fileTags = this.collectTags();
-		const sig = this.inputSignature(fileTags);
-		const isFirstPaint = this.lastSig === null;
-		if (!this.forceNext && sig === this.lastSig) return;
-		this.forceNext = false;
-		this.lastSig = sig;
-
-		this.rendering = true;
-		const scrollTop = root.scrollTop;
-		try {
-			// ② 离屏构建后一次性替换：不再 empty() 出空白帧（只有首次渲染显示"正在统计…"）。
-			const host = root.ownerDocument.createElement("div");
-			if (isFirstPaint && root.isConnected) {
-				root.empty();
-				root.createDiv({ cls: "vc-tag-loading", text: "正在统计…" });
-				await new Promise<void>((r) => { const t = window.setTimeout(r, 80); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
-			}
-			await this.render(host, fileTags);
-			if (this.closed || !this.rootEl) return;
-			// R2 IL-09：整树替换会重建头部搜索框——输入防抖触发重渲时把焦点与光标还回去
-			const activeNow = document.activeElement as HTMLInputElement | null;
-			const hadSearchFocus = !!activeNow && activeNow.classList?.contains("vc-tag-search");
-			const caretPos = hadSearchFocus ? activeNow!.selectionStart : null;
-			if (this.searchComposing) { this.forceNext = true; return; } // 组字中不替换输入框，等 compositionend 后再画
-			root.replaceChildren(...Array.from(host.children));
-			root.scrollTop = scrollTop;
-			if (hadSearchFocus && this.searchEl && this.searchEl.isConnected) {
-				this.searchEl.focus();
-				const pos = caretPos ?? this.searchEl.value.length;
-				try {
-					this.searchEl.setSelectionRange(pos, pos);
-				} catch {
-					/* noop */
-				}
-			}
-		} finally {
-			this.rendering = false;
-			if (this.pendingRefresh) {
-				this.pendingRefresh = false;
-				this.refresh();
-			}
-		}
-	}
-
-	/** 廉价扫描：仅从 metadataCache 取每个 md 文件的标签（不碰后端历史）。 */
-	private collectTags(): Map<string, string[]> {
-		const out = new Map<string, string[]>();
-		for (const file of this.app.vault.getMarkdownFiles()) {
-			out.set(file.path, getNoteTags(this.app, file));
-		}
-		return out;
-	}
-
-	/** 渲染输入指纹：标签集合（含顺序）+ 会影响呈现的视图状态。 */
-	private inputSignature(fileTags: Map<string, string[]>): string {
-		const tags: string[] = [];
-		for (const [p, t] of fileTags) tags.push(`${p}:${t.join(",")}`);
-		return [
-			tags.join(";"),
-			this.filterText,
-			this.sortMode,
-			this.focusMode ? "1" : "0",
-			this.batchMode ? "1" : "0",
-			[...this.selectedTags].sort().join(","),
-			this.pinnedPath ?? "",
-			String(this.collapsed.size),
-			String(this.expandedBig.size),
-			String(this.branchCap),
-			[...this.skipRoots].sort().join(","),
-			[...(this.plugin.settings.tagTreeIgnoreTags ?? [])].sort().join(","),
-		].join("|");
-	}
-
-	private async render(root: HTMLElement, preTags?: Map<string, string[]>): Promise<void> {
-		if (this.closed) return; // 视图已关闭，放弃渲染，避免写入已卸载 DOM
-		// 1. 全库文件 → 标签命中
-		const files = this.app.vault.getMarkdownFiles();
-		const tagUniverse = new Set<string>();
-		const fileHits = new Map<string, TagFileHit[]>();
-		const fileTags = preTags ?? new Map<string, string[]>(); // path -> 该文件标签（仅算一次，挂树阶段复用）
-		this.fileTagsCache = fileTags;
-
-		// 1a. 第一遍：仅取标签（来源 metadataCache，廉价、不碰后端历史）。
-		//     同时收集「有标签的文件」路径，供后续按需拉历史（无标签文件 net 恒为 0，无需拉历史）。
-		const taggedPaths: string[] = [];
-		for (const [path, tags] of fileTags) {
-			if (tags.length > 0) taggedPaths.push(path);
-			for (const t of tags) tagUniverse.add(t);
-		}
-
-		// 1b. 批量取历史：仅对「有标签的文件」拉取，且走 TTL 缓存（派生最薄字段），
-		//     避免大库每次刷新都上千次 git 子进程 → 卡顿。缓存命中(30s 内)直接复用。
-		const histMap = new Map<string, SlimHist>();
-		const src = this.plugin.changeSource;
-		if (src?.getFileHistory) {
-			const now = Date.now();
-			const toFetch: string[] = [];
-			for (const p of taggedPaths) {
-				const c = this.histCache.get(p);
-				if (c && now - c.t < this.HIST_TTL) histMap.set(p, c.v);
-				else toFetch.push(p);
-			}
-			// 首帧先用缓存渲染：历史拉取移到后台，完成后强制重画一次，避免上百个 git 子进程阻塞标签树首屏
-			if (toFetch.length > 0 && !this.histFetching) {
-				this.histFetching = true;
-				void (async () => {
-					try {
-						const CONCURRENCY = 16;
-						for (let i = 0; i < toFetch.length; i += CONCURRENCY) {
-							if (this.closed) break;
-							const slice = toFetch.slice(i, i + CONCURRENCY);
-							const chunk = await Promise.all(
-								slice.map((p) => src.getFileHistory(p).catch(() => null)),
-							);
-							const ts = Date.now();
-							for (let j = 0; j < slice.length; j++) {
-								const h = chunk[j];
-								if (h) this.histCache.set(slice[j], { t: ts, v: slimFromHistory(h) });
-							}
-							if (i + CONCURRENCY < toFetch.length) {
-								await new Promise((r) => setTimeout(r, 0));
-							}
-						}
-					} finally {
-						this.histFetching = false;
-						if (!this.closed) {
-							this.forceNext = true;
-							this.refresh();
-						}
-					}
-				})();
-			}
-		}
-
-		// 1c. 第二遍：构建每个文件在各标签下的命中（复用第一遍 tags，不再重复 getNoteTags）。
-		for (const file of files) {
-			const tags = fileTags.get(file.path) ?? [];
-			// 字数：标签树展示「文件当前总字数」，优先用当前文件估算（frontmatter.words / 体积），
-			// 不依赖后端历史字数（变动记录可能缺失导致父/子标签字数失真）。
-			let words = getNoteWordCount(this.app, file);
-			const slim = histMap.get(file.path);
-			// 仅当历史有明确字数时才覆盖估算（避免历史 words=0 把当前字数抹成 0）
-			if (slim && typeof slim.words === "number" && slim.words > 0) words = slim.words;
-			const hits: TagFileHit[] = [];
-			for (const t of tags) {
-				hits.push({
-					path: file.path,
-					basename: file.basename,
-					ref: slim?.ref,
-					versionNo: slim?.versionNo,
-					timestamp: slim?.timestamp,
-					words,
-					net: slim?.net ?? 0,
-					isFirst: slim?.isFirst ?? true,
-				});
-			}
-			fileHits.set(file.path, hits);
-		}
-
-		// 2. 构建标签树骨架
-		const tree = buildTagTree(tagUniverse);
-		this.allRoots = tree;
-
-		// 3. 全标签 full → 节点 索引，便于按路径链挂接文件
-		const fullToNode = new Map<string, TagNode>();
-		const indexNodes = (nodes: TagNode[]) => {
-			for (const n of nodes) {
-				fullToNode.set(n.full, n);
-				indexNodes(Array.from(n.children.values()));
-			}
-		};
-		indexNodes(tree);
-		this.fullToNode = fullToNode; // 聚焦模式按标签反查节点（取同标签笔记）
-
-		// 4. 把文件命中挂到树：每个标签路径链（含全部祖先）累加；
-		//    最具体节点挂文件 + 字数，祖先仅累加 total（在聚合阶段完成）。
-		for (const file of files) {
-			const tags = fileTags.get(file.path) ?? []; // 复用第一遍结果，不再重复 getNoteTags
-			if (tags.length === 0) continue;
-			const hits = fileHits.get(file.path);
-			if (!hits) continue;
-			// tags 与 hits 同序（均按同一 getNoteTags 结果构建），直接按下标配对，
-			// 避免 hits[tags.indexOf(t)] 在两次调用返回顺序不一致时取到 undefined（M9）。
-			for (let ti = 0; ti < tags.length; ti++) {
-				const t = tags[ti];
-				const node = fullToNode.get(t);
-				if (!node) continue;
-				// 完整路径链：a → a/b → a/b/c
-				// 注意与 buildTagTree 保持一致：每层 trim，避免 "#a / b" 因空格
-				// 导致 chain 的 acc 中间层级 miss 而断裂（文件挂不上 → 含子 N 却 files 空）。
-				const chain: TagNode[] = [];
-				const segs = t.split("/").map((s) => s.trim()).filter(Boolean);
-				let acc = "";
-				for (const s of segs) {
-					acc = acc ? acc + "/" + s : s;
-					const n = fullToNode.get(acc);
-					if (n) chain.push(n);
-				}
-				// 最具体节点挂文件；祖先的 total 在聚合阶段统一累加
-				const realHit = hits[ti];
-				const leafNode = chain[chain.length - 1];
-				leafNode.files.push(realHit);
-				leafNode.words += realHit.words;
-				leafNode.net += realHit.net;
-				if (realHit.timestamp && realHit.timestamp > leafNode.lastTs) {
-					leafNode.lastTs = realHit.timestamp;
-				}
-			}
-		}
-
-		// 4. 自底向上聚合 total/exclusive/words/net（递归含全部后代，不止直接子）。
-		//    返回三者的「子树并集」：paths（文件并集）、words/net（去重后的字数合计），
-		//    供父节点累加——这是父标签「含子字数」正确的来源。
-		type AggResult = { paths: Set<string>; words: number; net: number };
-		const aggregate = (nodes: TagNode[]): AggResult => {
-			const allPaths = new Set<string>();
-			let allWords = 0;
-			let allNet = 0;
-			for (const n of nodes) {
-				const child = aggregate(Array.from(n.children.values()));
-				const selfPaths = new Set(n.files.map((f) => f.path));
-				// 子树文件并集：自身直接文件 + 所有后代（递归）文件
-				const union = new Set<string>([...selfPaths, ...child.paths]);
-				n.total = union.size;
-				// exclusive：自身直接文件里不属于任何后代的（独有，仅本标签）
-				const childOnly = new Set([...child.paths].filter((p) => !selfPaths.has(p)));
-				n.exclusive = n.files.filter((f) => !childOnly.has(f.path)).length;
-				// words/net：去重累加本节点直接文件 + 全部后代（递归）字数。
-				// 用「全局已计路径集」保证同一文件跨多个子分支只算一次。
-				const accounted = new Set<string>(child.paths); // 已被后代计入的文件路径
-				let words = 0;
-				let net = 0;
-				for (const f of n.files) {
-					if (accounted.has(f.path)) continue;
-					accounted.add(f.path);
-					words += f.words;
-					net += f.net;
-				}
-				// 父标签字数 = 自身直接文件字数 + 后代合计字数
-				words += child.words;
-				net += child.net;
-				n.words = words;
-				n.net = net;
-				for (const p of union) allPaths.add(p);
-				allWords += words;
-				allNet += net;
-			}
-			return { paths: allPaths, words: allWords, net: allNet };
-		};
-		aggregate(tree);
-
-		// 4b. 跨分支「独有」重算：某节点的直接文件若同时出现在任何「同级兄弟
-		// （及其整棵子树）」里，则不独有。例：文件B 同时挂在 #联邦/德国 与
-		// #联邦/司法，则两国节点各自 exclusive 不含 B，只有仅出现在单分支的
-		// 文件（如 A 只在德国）才计为独有。全部(total) 维持去重并集不变。
-		// 预先计算每个节点的子树路径并集（每节点只算一次，避免 recomputeExclusive 里
-		// 对每个文件都重复遍历整棵兄弟子树导致的 O(N²) 卡顿）。
-		const subtreePaths = new Map<TagNode, Set<string>>();
-		const fillSubtree = (nodes: TagNode[]) => {
-			for (const n of nodes) {
-				const s = new Set<string>(n.files.map((f) => f.path));
-				for (const c of n.children.values()) {
-					fillSubtree([c]);
-					const cs = subtreePaths.get(c);
-					if (cs) for (const p of cs) s.add(p);
-				}
-				subtreePaths.set(n, s);
-			}
-		};
-		fillSubtree(tree);
-		// 线性两遍法：先统计本层各兄弟子树路径并集的重叠计数，再据计数判定「独有」。
-		const recomputeExclusive = (nodes: TagNode[]) => {
-			const overlap = new Map<string, number>();
-			for (const sib of nodes) {
-				const sp = subtreePaths.get(sib);
-				if (!sp) continue;
-				for (const p of sp) overlap.set(p, (overlap.get(p) ?? 0) + 1);
-			}
-			for (const n of nodes) {
-				// 独有 = 直接文件里「仅出现 1 次」（即只局限在单一兄弟分支内，无跨兄弟共享）
-				n.exclusive = n.files.filter((f) => (overlap.get(f.path) ?? 0) <= 1).length;
-				recomputeExclusive(Array.from(n.children.values()));
-			}
-		};
-		recomputeExclusive(tree);
-
-		// 4c. 封闭度(closure)重算：对每个标签节点，统计其 total 并集文件中，
-		// 「所有标签都局限在本分支内」的文件数（即不跨到其他顶级/兄弟分支共享）。
-		// 主计数显示 closure/total，直观反映该标签分支的"封闭程度 / 共享情况"。
-		// 需要全局「文件→其全部标签集合」映射（fileTags），已在上面构建 fileHits 时可复用。
-		const fileTagSets = new Map<string, Set<string>>(); // path → 该文件的全部标签 full 集合
-		for (const [path, hits] of fileHits) {
-			// 从 hits 反推标签：hits 是按 tags 顺序生成的，需要从 fullToNode 反查
-			// 更简单：重新扫描 files 数组的 getNoteTags
-			fileTagSets.set(path, new Set());
-		}
-		for (const file of files) {
-			const tags = fileTags.get(file.path) ?? [];
-			if (tags.length === 0) continue;
-			const s = fileTagSets.get(file.path);
-			if (s) for (const t of tags) s.add(t);
-		}
-		const computeClosure = (nodes: TagNode[]) => {
-			for (const n of nodes) {
-				const subPaths = subtreePaths.get(n); // 本分支全部文件路径并集 (= n.total 对应的集合)
-			if (!subPaths) continue;
-				let closed = 0;
-				for (const p of subPaths) {
-					const fTags = fileTagSets.get(p);
-					if (!fTags) continue;
-					// 检查该文件的每一个标签是否都以 n.full 为前缀（或就是 n.full 本身）
-					let allInside = true;
-					for (const ft of fTags) {
-						// ft 形如 "联邦/德国"，n.full 形如 "联邦"
-						// ft 在 n 分支内 ↔ ft === n.full || ft.startsWith(n.full + "/")
-						if (ft !== n.full && !ft.startsWith(n.full + "/")) {
-							allInside = false;
-							break;
-						}
-					}
-					if (allInside) closed++;
-				}
-				n.closure = closed;
-				computeClosure(Array.from(n.children.values()));
-			}
-		};
-		computeClosure(tree);
-
-		// 无标签文件统计（底部「无标签」分组独立展示，不计入标签树总数）。
-		// 直接复用 fileHits 中已算好的 words/net（与标签文件口径一致），避免重复取历史。
-		this.untagged = [];
-		for (const file of files) {
-			const tags = fileTags.get(file.path) ?? [];
-			if (tags.length === 0) {
-				// 完整 TagFileHit 字段（含 basename/path/isFirst），供 renderFiles 排序与渲染。
-				// 无标签文件无历史版本，ref/timestamp 留空即可。
-				const hits = fileHits.get(file.path);
-				const w = hits && hits.length ? hits[0].words : getNoteWordCount(this.app, file);
-				const net = hits && hits.length ? hits[0].net : 0;
-				this.untagged.push({
-					path: file.path,
-					basename: file.basename,
-					ref: undefined,
-					timestamp: undefined,
-					words: w,
-					net,
-					isFirst: true,
-				});
-			}
-		}
-
-		// 计算净变动全局极值（供进度条按占比显示涨/缩幅度，零额外取数）
-		let netMax = 0;
-		let netMin = 0;
-		const scanNet = (ns: TagNode[]) => {
-			for (const n of ns) {
-				if (n.net > netMax) netMax = n.net;
-				if (n.net < netMin) netMin = n.net;
-				scanNet(Array.from(n.children.values()));
-			}
-		};
-		scanNet(tree);
-		this.netAbsMax = Math.max(netMax, -netMin, 1);
-		// 顶部汇总卡：实际文件数（去重）= 至少挂1个标签的笔记数（排除无标签的）；
-		// 标签出现总次数（含重复）= 每个文件每挂一个标签计一次（跨标签共享被多次计入）。
-		let actual = 0;
-		for (const hits of fileHits.values()) if (hits.length > 0) actual++;
-		this.actualFiles = actual;
-		let occ = 0;
-		const countOcc = (ns: TagNode[]) => {
-			for (const n of ns) {
-				occ += n.files.length;
-				countOcc(Array.from(n.children.values()));
-			}
-		};
-		countOcc(tree);
-		this.tagOccurrences = occ;
-
-		// 5. 渲染
-		const filter = this.filterText.trim().toLowerCase();
-		// 头部卡（2026-11-02）：卡头 + 卡体（搜索）；图例/聚焦说明挂在卡体里，与筛选同处
-		const headBody = this.renderToolbar(root);
-		// 聚焦模式：只渲染「当前笔记的标签 + 每个标签下的同标签笔记」，整棵树 DOM 不渲染
-		// （DOM 更少，反而比全树渲染更省）。图例（独占/全部/✍/▲▼）与全局汇总卡都是
-		// 「树口径」，聚焦下语义错位，故跳过、改由聚焦说明条交代。
-		if (this.focusMode) {
-			this.renderFocusHint(headBody);
-			this.renderFocusBody(root, filter);
-			return;
-		}
-		this.renderLegend(headBody);
-		this.renderSummary(root, tree, fileHits);
-		// 多选模式只保留批处理工具条；普通模式展示展开/折叠
-		if (this.batchMode) {
-			this.pruneSelectedTags();
-			this.renderTagBatchBar(root);
-		} else {
-			// 列表上方常驻轻量条：全局展开/折叠标签树（固定语义图标，不随头部卡收起消失）
-			buildListBar(root, {
-				label: "标签树列表",
-				cls: "vc-tag-listbar",
-				actions: [
-					...expandCollapseActions({
-						canExpand: this.collapsed.size > 0,
-						canCollapse: collectCollapseKeys(this.allRoots).size > this.collapsed.size,
-						expandTitle: "展开全部标签",
-						collapseTitle: "折叠全部标签",
-						onExpand: () => this.tagExpandAll(),
-						onCollapse: () => this.tagCollapseAll(),
-						datasetKey: "tag-expand-collapse",
-					}),
-					{
-						icon: "list-checks",
-						title: "多选标签：批量重命名 / 删除 / 新增到笔记",
-						dataset: { tagBatch: "toggle" },
-						onClick: () => {
-							this.batchMode = true;
-							this.selectedTags.clear();
-							this.refresh();
-						},
-					},
-				],
-			});
-		}
-		// 主体标签树整体包进卡片（统一 .vc-card 边界 + 标题栏），保留 .vc-tag-body 布局语义
-		// R3-b（2026-11-25）：☰ 统一走 .view-content 之前的公共导航卡，卡头不再自渲染按钮。
-		const treeCard = buildCard({
-			icon: "tag",
-			title: "标签树",
-			content: document.createElement("div"),
-		});
-		const body = treeCard.querySelector(".vc-card-body") as HTMLElement;
-		body.empty();
-		body.addClass("vc-tag-body");
-		root.appendChild(treeCard);
-		this.renderTree(body, this.sortNodes(this.flattenSkipRoots(this.filterIgnoreRoots(tree))), filter);
-
-		// 底部「无标签」分组：独立展示未挂任何标签的文件（不计入标签树总数）
-		// 用 try 隔离：即便无标签分组渲染出错，也不影响上方标签树已渲染的内容。
-		try {
-			this.renderUntagged(body, filter);
-		} catch (e) {
-			logError("[VaultChangelog] renderUntagged 失败（已隔离，不影响标签树）", e instanceof Error ? e.message : String(e));
-		}
-	}
-
-	/** 底部无标签分组：做成类似标签行（#0 等级前缀），展示数量/字数/净变动。 */
-	private renderUntagged(body: HTMLElement, filter: string): void {
-		const list = this.untagged;
-		const shown = filter
-			? list.filter((f) => f.basename.toLowerCase().includes(filter))
-			: list;
-		if (shown.length === 0) return;
-
-		const totalWords = shown.reduce((s, f) => s + f.words, 0);
-		const totalNet = shown.reduce((s, f) => s + f.net, 0);
-
-		const row = body.createDiv({ cls: "vc-tag-row vc-tag-tag vc-tag-untagged" });
-		row.dataset.tag = "__untagged__";
-		const head = row.createDiv({ cls: "vc-tag-head" });
-		head.appendChild(this.levelBadge(0, "无标签分组（层级 0）"));
-		const label = head.createSpan({ cls: "vc-tag-name vc-tag-name-untagged" });
-		label.textContent = "无标签";
-		const count = head.createSpan({ cls: "vc-tag-count" });
-		count.textContent = `${shown.length}`;
-		count.setAttribute(
-			"title",
-			`无标签文件 ${shown.length} 篇（未挂任何标签）`,
-		);
-
-		const meta = row.createDiv({ cls: "vc-tag-meta" });
-		const words = meta.createSpan({ cls: "vc-tag-words" });
-		setIcon(words.createSpan({ cls: "vc-tag-ico vc-ico--calm" }), "pen-line");
-		words.createSpan({ text: fmtCount(totalWords) });
-		const net = meta.createSpan({ cls: "vc-tag-net" + (totalNet >= 0 ? " vc-pos" : " vc-neg") });
-		setIcon(net.createSpan({ cls: "vc-tag-ico" }), totalNet >= 0 ? "arrow-up" : "arrow-down");
-		net.createSpan({ text: fmtCount(Math.abs(totalNet)) });
-		net.setAttribute("title", "净变动：无标签文件合计净增/净减字数（红减绿增）");
-
-		// 可折叠（默认折叠，避免无标签文件刷屏；点击整行展开/收起，与标签树一致）。
-		const filesWrap = row.createDiv({ cls: "vc-tag-files" });
-		const childWrap = filesWrap.createDiv({ cls: "vc-tag-children" });
-		this.renderFiles(childWrap, { files: shown } as TagNode, filter);
-
-		const isCol = this.collapsed.has("__untagged__");
-		childWrap.style.display = isCol ? "none" : "";
-		const toggle = row.createDiv({ cls: "vc-tag-toggle" });
-		setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-		row.setAttribute("role", "button");
-		row.tabIndex = 0;
-		row.setAttribute("aria-expanded", String(!isCol));
-		row.setAttribute("aria-label", "无标签分组，点击折叠或展开");
-		const toggleUntagged = (): void => {
-			const nowCol = !this.collapsed.has("__untagged__");
-			this.setTagCollapsed("__untagged__", nowCol);
-			childWrap.style.display = nowCol ? "none" : "";
-			row.setAttribute("aria-expanded", String(!nowCol));
-			setIcon(toggle, nowCol ? "chevron-right" : "chevron-down");
-		};
-		row.addEventListener("click", (e) => {
-			e.stopPropagation();
-			toggleUntagged();
-		});
-		row.addEventListener("keydown", (e) => {
-			if (e.key === "Enter" || e.key === " ") {
-				e.preventDefault();
-				toggleUntagged();
-			}
-		});
-	}
-
-	/** 按当前排序模式对节点数组排序（同级比较）。 */
-	private sortNodes(nodes: TagNode[]): TagNode[] {
-		const arr = [...nodes];
-		if (this.sortMode === "time") {
-			arr.sort((a, b) => {
-				if (a.lastTs !== b.lastTs) return a.lastTs < b.lastTs ? 1 : -1;
-				return a.name.localeCompare(b.name);
-			});
-		} else {
-			arr.sort((a, b) => {
-				if (b.total !== a.total) return b.total - a.total;
-				return a.name.localeCompare(b.name);
-			});
-		}
-		return arr;
-	}
-
-	/**
-	 * 顶部工具条 → 视图头部卡（2026-11-02 第二批）。返回卡体（图例要挂进去）。
-	 *
-	 * 以前是一行「搜索框 + 5 颗图标按钮」（折叠全部 / 展开全部 / 排序 / 聚焦 / 锁定），
-	 * 视图**没有可见标题**（标题只挂在下方标签树卡上），而折叠/展开这类一年点不了几次的
-	 * 按钮却常驻占位、把搜索框挤到 120px。现在：
-	 *   · 卡头：标题 + 口径摘要 + 「聚焦 / 全库」直给（原先用户反馈"找不到"的那颗）+ 收起 + ⋯；
-	 *   · ⋯ 里：折叠全部 / 展开全部 / 排序 / 锁定当前笔记（聚焦时）；
-	 *   · 卡体：只剩搜索框。
-	 */
-	/** 折叠全部标签（列表上沿工具条与卡头共用同一状态维护）。 */
-	private tagCollapseAll(): void {
-		for (const key of collectCollapseKeys(this.allRoots)) this.collapsed.add(key);
-		this.persistCollapsed();
-		void this.doRender(this.rootEl!);
-	}
-
-	/** 展开全部标签（同时放开超大分支的自动折叠标记）。 */
-	private tagExpandAll(): void {
-		this.collapsed.clear();
-		this.persistCollapsed();
-		const markBig = (nodes: TagNode[]): void => {
-			for (const n of nodes) {
-				if (n.children.size > this.branchCap) this.expandedBig.add(n.full);
-				markBig(Array.from(n.children.values()));
-			}
-		};
-		markBig(this.allRoots);
-		void this.doRender(this.rootEl!);
-	}
-
-	private renderToolbar(root: HTMLElement): HTMLElement {
-		// 工具条内控件先拼在临时容器里，末尾整体搬进卡体（搜索框引用照旧）
-		const bar = document.createElement("div");
-		bar.className = "vc-tag-toolbar";
-
-		// 折叠/展开：只维护 this.collapsed 集合，由 render() 统一重渲染，保证状态一致持久
-		const collapseAll = (): void => this.tagCollapseAll();
-		const expandAll = (): void => this.tagExpandAll();
-
-		// 标签总数（含各级子标签）：摘要里给一个"这棵树有多大"的量级
-		let tagCount = 0;
-		const countNodes = (ns: TagNode[]): void => {
-			for (const n of ns) {
-				tagCount++;
-				countNodes(Array.from(n.children.values()));
-			}
-		};
-		countNodes(this.allRoots);
-
-		let summaryText = `${tagCount} 标签 · ${this.actualFiles} 篇 · ${this.tagOccurrences} 处`;
-		let summaryTitle = "标签数含各级子标签；篇 = 至少挂 1 个标签的笔记（去重）；处 = 每次挂接计一次";
-		if (this.focusMode) {
-			const f = this.focusTargetFile();
-			const tags = f ? this.tagsOf(f) : [];
-			summaryText = f
-				? `聚焦：${f.basename} · ${tags.length} 个标签${this.pinnedPath ? " · 已锁定" : ""}`
-				: "聚焦：未打开笔记";
-			summaryTitle = "聚焦模式只显示当前笔记的标签与同标签笔记，不渲染整棵标签树";
-		}
-
-		const holder = document.createElement("div");
-		const card = buildHeaderCard(holder, {
-			cls: "vc-tag-headcard",
-			icon: "tags",
-			title: "标签树",
-			summary: { text: summaryText, title: summaryTitle },
-			buttons: [
-				{
-					// 动作式文案（2026-11-17 修）：原来写「当前状态」（显示"全库"=点它进聚焦），
-					// 反直觉，用户因此在默认状态下找不到「聚焦」入口。改成「点下去会变成什么」。
-					icon: "crosshair",
-					// 2026-12-19：窄侧栏头部一行要塞下标题 + 4 颗操作 + 摘要，长文案会把摘要挤成竖排，
-					// 改用两字短标签，完整说明放 title / aria-label。
-					label: this.focusMode ? "退出聚焦" : "聚焦",
-					title: this.focusMode
-						? "聚焦当前文件：已开启（点击返回全库标签树）"
-						: "聚焦当前文件：只看这篇笔记的标签与同标签笔记",
-					on: this.focusMode,
-					onClick: () => {
-						this.focusMode = !this.focusMode;
-						this.pinnedPath = null; // 退出聚焦时解锁，避免下次进入还锁着旧笔记
-						if (this.focusMode) {
-							this.batchMode = false;
-							this.selectedTags.clear();
-						}
-						void this.doRender(this.rootEl!);
-					},
-				},
-				],
-			// 2026-12-22：全局「展开全部 / 折叠全部标签」图标移到列表上方常驻轻量工具条（render 中 buildListBar），不再占卡头。
-			more: [
-				{
-					label: this.sortMode === "count" ? "排序：按数量（点一下切时间）" : "排序：按时间（点一下切数量）",
-					icon: this.sortMode === "count" ? "hash" : "clock",
-					group: "树",
-					onClick: () => {
-						this.sortMode = this.sortMode === "count" ? "time" : "count";
-						this.refresh();
-					},
-				},
-				// 锁定只对聚焦模式有意义：非聚焦时不渲染（不做灰项，避免菜单里长年一条不可点）
-				...(this.focusMode
-					? [
-							{
-								label: this.pinnedPath ? "取消锁定（恢复跟随当前笔记）" : "锁定当前笔记（切换时不跟随）",
-								icon: this.pinnedPath ? "pin-off" : "pin",
-								group: "聚焦",
-								checked: this.pinnedPath !== null,
-								onClick: () => {
-									if (this.pinnedPath) {
-										this.pinnedPath = null;
-									} else {
-										const f = this.focusTargetFile();
-										this.pinnedPath = f ? f.path : null;
-									}
-									void this.doRender(this.rootEl!);
-								},
-							},
-						]
-					: []),
-			],
-			collapsed: isHeadCollapsed(this.plugin, "tagTree"),
-			onToggleCollapsed: (c) => setHeadCollapsed(this.plugin, "tagTree", c),
-			bodyCls: "vc-tag-headbody",
-			buildBody: (b) => void b.appendChild(bar),
-		});
-		// ⚠️ 头卡建在临时 holder 里，必须挂回真实根容器，否则整张卡留在游离节点上（页面上根本看不到）
-		root.appendChild(card.el);
-
-		// 搜索框建在卡体里（bar 已属于 body）
-		const search = bar.createEl("input", {
-			cls: "vc-tag-search",
-			attr: { placeholder: "搜索标签或文件名…", type: "text" },
-		});
-		this.searchEl = search;
-		search.value = this.filterText;
-		search.addEventListener("compositionstart", () => { this.searchComposing = true; });
-		search.addEventListener("compositionend", () => {
-			this.searchComposing = false;
-			this.filterText = search.value;
-			this.forceNext = true;
-			this.refresh();
-		});
-		search.addEventListener("input", () => {
-			this.filterText = search.value;
-			if (!this.searchComposing) this.refresh();
-		});
-
-		return card.body!;
-	}
-
-	/** 顶部常驻图例条（精简单行）：解释「独有/全部/✍/▲▼」含义。 */
-	private renderLegend(root: HTMLElement): void {
-		const bar = root.createDiv({ cls: "vc-tag-legend" });
-		const items: Array<[string, string]> = [
-			["独占", "该分支内所有标签都局限在本标签内的文件数（封闭，不跨其他分支共享）"],
-			["全部", "本标签及全部后代标签的文件去重并集总数（含子）"],
-			["pen", "本标签及全部后代文件总字数合计"],
-			["net", "本标签及全部后代文件净增/净减字数（红减绿增）"],
-		];
-		for (const [short, tip] of items) {
-			const it = bar.createSpan({ cls: "vc-tag-legend-item", attr: { title: tip } });
-			const s = it.createSpan({ cls: "vc-tag-legend-s" });
-			if (short === "pen") {
-				setIcon(s.createSpan({ cls: "vc-tag-ico" }), "pen-line");
-				s.appendText(" 字数");
-			} else if (short === "net") {
-				setIcon(s.createSpan({ cls: "vc-tag-ico vc-pos" }), "arrow-up");
-				setIcon(s.createSpan({ cls: "vc-tag-ico vc-neg" }), "arrow-down");
-				s.appendText(" 净变动");
-			} else {
-				s.setText(short);
-			}
-		}
-	}
-
-	/** 聚焦模式的目标笔记：锁定优先，否则跟随当前活动文件（仅 markdown）。 */
-	private focusTargetFile(): TFile | null {
-		if (this.pinnedPath) {
-			const f = this.app.vault.getAbstractFileByPath(this.pinnedPath);
-			if (f instanceof TFile && f.extension === "md") return f;
-			this.pinnedPath = null; // 锁定的笔记已被删除/改名 → 自动解锁并回退跟随
-		}
-		const f = this.app.workspace.getActiveFile();
-		return f && f.extension === "md" ? f : null;
-	}
-
-	/** 聚焦模式说明条：替代「树口径」图例，交代当前在看哪篇笔记、是否已锁定。 */
-	private renderFocusHint(root: HTMLElement): void {
-		const bar = root.createDiv({ cls: "vc-tag-legend vc-tag-focus-hint" });
-		const f = this.focusTargetFile();
-		if (!f) {
-			bar.createSpan({ cls: "vc-tag-legend-item", text: "聚焦：未打开笔记" });
-			return;
-		}
-		const tags = this.tagsOf(f);
-		bar.createSpan({ cls: "vc-tag-legend-item", text: `聚焦：${f.basename}` });
-		bar.createSpan({ cls: "vc-tag-legend-item", text: `${tags.length} 个标签` });
-		bar.createSpan({
-			cls: "vc-tag-legend-item",
-			text: this.pinnedPath ? "已锁定" : "跟随当前笔记",
-			attr: {
-				title: this.pinnedPath
-					? "已锁定：切换笔记时本视图不跟随"
-					: "跟随：切换笔记时自动更新",
-			},
-		});
-	}
-
-	/** 取一个文件的标签：先查本次 render 建好的缓存，未命中再读 frontmatter（顺手收敛三处重复，规格 §10）。 */
-	private tagsOf(file: TFile): string[] {
-		return this.fileTagsCache.get(file.path) ?? getNoteTags(this.app, file);
-	}
-
-	/**
-	 * 聚焦模式主体 = 「局部关系」卡：多来源邻居（出链/反链 + 共享关键词 + 同领域 + 同批变更），
-	 * 每行带「凭什么相关」的证据。旧「每个标签一节」默认关（showTagSiblings），避免重复。
-	 */
-	/** 后代标签总数（不含自身），给文件夹旁的数字做悬浮说明用。 */
-	private countDescendantTags(node: TagNode): number {
-		let n = 0;
-		for (const child of node.children.values()) n += 1 + this.countDescendantTags(child);
-		return n;
-	}
-
-	/** 标签层级徽标：常见的「🏷 标签图标 + 数字」，不再用 #1 这种像标题级别的前缀。 */
-	private levelBadge(depth: number, title: string): HTMLElement {
-		const badge = document.createElement("span");
-		badge.className = "vc-tag-level";
-		badge.setAttribute("title", title);
-		const ico = document.createElement("span");
-		ico.className = "vc-tag-level-ico";
-		setIcon(ico, "tag");
-		const svg = ico.querySelector("svg");
-		if (!svg || svg.children.length === 0) {
-			ico.innerHTML =
-				'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V4a2 2 0 0 1 2-2h8l8.59 8.59a2 2 0 0 1 0 2.82Z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>';
-		}
-		badge.appendChild(ico);
-		badge.appendChild(document.createTextNode(String(depth)));
-		return badge;
-	}
-
-	private renderFocusBody(root: HTMLElement, filter: string): void {
-		const card = buildCard({
-			icon: "crosshair",
-			title: "局部关系",
-			content: document.createElement("div"),
-		});
-		const body = card.querySelector(".vc-card-body") as HTMLElement;
-		body.empty();
-		body.addClass("vc-tag-body");
-		root.appendChild(card);
-
-		const file = this.focusTargetFile();
-		// 空态一律用统一空态组件（`buildEmptyState`：图标 + 居中引导文案），**不要用 .vc-tag-loading**——
-		// 后者是「正在统计…」的加载样式，用在空态上会被误读成加载中 / 加载出错。
-		if (!file) {
-			body.appendChild(buildEmptyState({ icon: "crosshair", text: "打开一篇笔记后，这里会显示它的出链 / 反链 / 同标签笔记（可逐跳展开）。" }));
-			return;
-		}
-
-		// ① 链接关系（出链 / 反链）：主关系，先渲染。**不做同文件夹**（用户 2026-10-11 明确不要）。
-		const resolved = this.app.metadataCache.resolvedLinks as Record<string, Record<string, unknown>>;
-		const graph = buildLocalGraph(resolved, this.inboundIndex(), file.path, {
-			maxDepth: 2,
-			perNodeLimit: 20,
-			exists: (p) => this.app.vault.getAbstractFileByPath(p) instanceof TFile,
-		});
-		const s = this.plugin.settings;
-		if (s.relShowLinks !== false) {
-			this.renderRelSection(body, "出链", "arrow-up-right", graph.outgoing, graph.outgoingTruncated, "本笔记引用的笔记（→）", filter);
-			this.renderRelSection(body, "反链", "arrow-down-left", graph.incoming, graph.incomingTruncated, "引用了本笔记的笔记（←）", filter);
-		}
-
-		// ② 新来源：共享关键词 / 同领域（纯函数算，数据现成来自 fileTagsCache）
-		// 把全库 path→tags 转成 notes；mtime 作排序兜底（score 相同则新的在前）。
-		const roots = s.kmTagRoots?.length ? s.kmTagRoots : undefined;
-		const allNotes = [...this.fileTagsCache.entries()].map(([path, tg]) => {
-			const f = this.app.vault.getAbstractFileByPath(path);
-			return { path, tags: tg, ts: f instanceof TFile ? f.stat.mtime : 0 };
-		});
-		const myTags = this.tagsOf(file);
-		const { keyword: kwItems, domain: domItems } = buildKeywordNeighbors(
-			{ path: file.path, tags: myTags, ts: file.stat.mtime },
-			allNotes,
-			{ roots, includeDomain: s.relShowDomain !== false },
-		);
-		const neighborSections = buildNeighborSections({
-			keyword: s.relShowKeyword !== false ? kwItems : [],
-			domain: s.relShowDomain !== false ? domItems : [],
-			cochange: [], // 共变异步填充，见下方 coSlot
-			links: [],
-		});
-		for (const sec of neighborSections) {
-			this.renderNeighborSection(
-				body,
-				sec.label,
-				sec.icon,
-				sec.items,
-				sec.truncated,
-				sec.tip,
-				filter,
-			);
-		}
-
-		// ③ 共变（P2）：git log 最贵，先放占位槽，取完只替换该槽 DOM（不整卡重渲染，避免滚动跳顶）
-		const coSlot = s.relShowCochange !== false ? body.createDiv({ cls: "vc-rel-co-slot" }) : null;
-		if (coSlot) {
-			coSlot.createDiv({ cls: "vc-tag-row vc-rel-section vc-rel-loading", text: "正在统计共变…" });
-			void this.renderCochangeInto(coSlot, file.path, s.relCochangeMonths ?? 12, s.relMinShared ?? 2);
-		}
-
-		// ④ 同标签（旧形态，默认关）：只有显式打开才渲染，避免与共享关键词节大量重复
-		if (s.showTagSiblings !== true) {
-			// 同步来源都无邻居、且没在等共变 → 给引导条，避免空白。
-			const hasLinks =
-				s.relShowLinks !== false && (graph.outgoing.length > 0 || graph.incoming.length > 0);
-			if (!hasLinks && neighborSections.length === 0 && !coSlot) {
-				body.appendChild(buildEmptyState({
-					icon: "crosshair",
-					text: `「${file.basename}」还没有可用的关系数据。给笔记加 \`关键词/领域/关键词\` 形式的标签，或让它和别的笔记一起提交过，这里就会出现邻居。`,
-				}));
-			}
-			return;
-		}
-		const tags = myTags;
-		if (tags.length === 0) {
-			// 仍用统一空态组件（既有契约测试断言其根类；「没有标签」要用引导文案而非加载样式）
-			body.appendChild(buildEmptyState({ icon: "tag", text: `「${file.basename}」还没有标签：可在 frontmatter 加 tags，或在正文写 #标签。` }));
-			return;
-		}
-
-		const LIMIT = 20; // 规模护栏：单个大标签先给 20 条，避免一次渲染几百行卡住
-		for (const tag of tags) {
-			const node = this.fullToNode.get(tag);
-			// 同标签笔记 = 该标签节点下的文件，排除当前笔记自己
-			const sibs = (node?.files ?? []).filter((f) => f.path !== file.path);
-
-			const row = body.createDiv({ cls: "vc-tag-row vc-tag-tag vc-tag-focus-row" });
-			row.dataset.tag = tag;
-
-			// 折叠开关：聚焦模式下每个标签一节，同样支持「点击整行」收起/展开
-			//（此前没有箭头也不能折叠，用户反馈「聚焦后不能折叠」）。
-			const colKey = "focus:" + tag;
-			let isCol = this.collapsedFocus.has(colKey);
-			const toggle = row.createDiv({ cls: "vc-tag-toggle" });
-			setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-
-			const head = row.createDiv({ cls: "vc-tag-head" });
-			const name = head.createSpan({ cls: "vc-tag-name", text: `#${tag}` });
-			name.setAttribute("title", tag);
-			const count = head.createSpan({ cls: "vc-tag-count" });
-			count.textContent = `${sibs.length}`;
-			count.setAttribute("title", `同标签笔记 ${sibs.length} 篇（不含当前笔记）`);
-
-			const filesWrap = row.createDiv({ cls: "vc-tag-files" });
-			filesWrap.style.display = isCol ? "none" : "";
-
-			// 纯 DOM 显隐切换，不重渲染（避免滚动位置跳回顶部）
-			row.addEventListener("click", (e) => {
-				if ((e.target as HTMLElement).closest(".vc-tag-focus-more")) return;
-				isCol = !isCol;
-				if (isCol) this.collapsedFocus.add(colKey);
-				else this.collapsedFocus.delete(colKey);
-				filesWrap.style.display = isCol ? "none" : "";
-				setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-			});
-
-			if (sibs.length === 0) {
-				filesWrap.createDiv({ cls: "vc-tag-focus-only", text: "仅此一篇" });
-				continue;
-			}
-			const expanded = this.expandedFocus.has(tag);
-			const shown = expanded || sibs.length <= LIMIT ? sibs : sibs.slice(0, LIMIT);
-			const childWrap = filesWrap.createDiv({ cls: "vc-tag-children" });
-			this.renderFiles(childWrap, { full: tag, files: shown } as TagNode, filter);
-			if (sibs.length > LIMIT) {
-				const more = filesWrap.createDiv({
-					cls: "vc-tag-focus-more",
-					text: expanded ? "收起" : `展开全部 ${sibs.length} 篇`,
-				});
-				more.addEventListener("click", (e) => {
-					e.stopPropagation();
-					if (expanded) this.expandedFocus.delete(tag);
-					else this.expandedFocus.add(tag);
-					void this.doRender(this.rootEl!);
-				});
-			}
-		}
-	}
-
-	/** 入链索引（target → sources）：缓存 15s，避免每次渲染都全库反转 resolvedLinks。 */
-	private inboundIndex(): Map<string, string[]> {
-		// 事件失效：'resolved'/'deleted' 监听器把缓存置空，这里惰性重建一次（O(总链接数)，大库仅几毫秒）。
-		if (this.inboundCache) return this.inboundCache;
-		const resolved = this.app.metadataCache.resolvedLinks as Record<string, Record<string, unknown>>;
-		const map = buildInboundIndex(resolved);
-		this.inboundCache = map;
-		return map;
-	}
-
-	/** 关系分组（出链 / 反链）：一行可折叠的组头 + 组内笔记行。 */
-	private renderRelSection(
-		body: HTMLElement,
-		label: string,
-		icon: string,
-		nodes: RelNode[],
-		truncated: number,
-		tip: string,
-		filter: string,
-	): void {
-		const row = body.createDiv({ cls: "vc-tag-row vc-rel-section" });
-		row.dataset.tag = "@rel:" + label;
-		const colKey = "focus:@rel:" + label;
-		let isCol = this.collapsedFocus.has(colKey);
-		const toggle = row.createDiv({ cls: "vc-tag-toggle" });
-		setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-		const head = row.createDiv({ cls: "vc-tag-head" });
-		setIcon(head.createSpan({ cls: "vc-rel-section-ico" }), icon);
-		head.createSpan({ cls: "vc-tag-name", text: label });
-		const count = head.createSpan({ cls: "vc-tag-count", text: String(nodes.length + truncated) });
-		count.setAttribute("title", tip);
-
-		const wrap = row.createDiv({ cls: "vc-rel-files" });
-		wrap.style.display = isCol ? "none" : "";
-		// 折叠开关只绑组头（不用整行）：否则点击组内笔记行会连带收起整个分组。
-		// 2026-11-17：箭头本身也必须绑——它有 cursor:pointer，用户点的是它，不是标题文字。
-		const toggleSection = (e: Event) => {
-			e.stopPropagation();
-			isCol = !isCol;
-			if (isCol) this.collapsedFocus.add(colKey);
-			else this.collapsedFocus.delete(colKey);
-			wrap.style.display = isCol ? "none" : "";
-			setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-		};
-		head.addEventListener("click", toggleSection);
-		toggle.addEventListener("click", toggleSection);
-
-		if (nodes.length === 0) {
-			wrap.createDiv({ cls: "vc-tag-focus-only", text: "无" });
-			return;
-		}
-		const childWrap = wrap.createDiv({ cls: "vc-tag-children" });
-		for (const n of nodes) this.renderRelNode(childWrap, n, filter);
-		if (truncated > 0) {
-			childWrap.createDiv({ cls: "vc-tag-focus-only", text: `还有 ${truncated} 篇未展开` });
-		}
-	}
-
-	/**
-	 * 邻居分组（共享关键词 / 同领域 / 同批变更）：与 renderRelSection 同骨架，
-	 * 但吃 NeighborItem[]（带证据），不碰原函数签名——出链/反链还在用 RelNode[]。
-	 */
-	private renderNeighborSection(
-		body: HTMLElement,
-		label: string,
-		icon: string,
-		items: NeighborItem[],
-		truncated: number,
-		tip: string,
-		filter: string,
-	): void {
-		const row = body.createDiv({ cls: "vc-tag-row vc-rel-section vc-rel-neighbor" });
-		row.dataset.tag = "@rel:" + label;
-		const colKey = "focus:@rel:" + label;
-		let isCol = this.collapsedFocus.has(colKey);
-		const toggle = row.createDiv({ cls: "vc-tag-toggle" });
-		setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-		const head = row.createDiv({ cls: "vc-tag-head" });
-		setIcon(head.createSpan({ cls: "vc-rel-section-ico" }), icon);
-		head.createSpan({ cls: "vc-tag-name", text: label });
-		const count = head.createSpan({ cls: "vc-tag-count", text: String(items.length + truncated) });
-		count.setAttribute("title", tip);
-
-		const wrap = row.createDiv({ cls: "vc-rel-files" });
-		wrap.style.display = isCol ? "none" : "";
-		// 与出链 / 反链节一致：标题与箭头都是可点目标（箭头原先只是「看起来能点」）。
-		const toggleSection = (e: Event) => {
-			e.stopPropagation();
-			isCol = !isCol;
-			if (isCol) this.collapsedFocus.add(colKey);
-			else this.collapsedFocus.delete(colKey);
-			wrap.style.display = isCol ? "none" : "";
-			setIcon(toggle, isCol ? "chevron-right" : "chevron-down");
-		};
-		head.addEventListener("click", toggleSection);
-		toggle.addEventListener("click", toggleSection);
-
-		const childWrap = wrap.createDiv({ cls: "vc-tag-children" });
-		for (const it of items) {
-			const basename = it.path.replace(/\.md$/i, "").split("/").pop() ?? it.path;
-			if (filter && !basename.toLowerCase().includes(filter)) continue;
-			const line = childWrap.createDiv({ cls: "vc-tag-row vc-rel-node vc-rel-neighbor-row" });
-			const headEl = line.createDiv({ cls: "vc-rel-head" });
-			headEl.createDiv({ cls: "vc-tag-toggle vc-rel-leaf" });
-			const name = headEl.createSpan({ cls: "vc-rel-name", text: basename });
-			name.setAttribute("title", it.path);
-			// 证据行：没有证据的邻居不允许出现（信任基础）
-			const ev = line.createDiv({ cls: "vc-rel-evidence" });
-			if (it.via === "cochange") {
-				ev.createSpan({ cls: "vc-rel-ev-text", text: it.evidence.join(" · ") });
-			} else if (it.vias.length > 1) {
-				ev.createSpan({ cls: "vc-rel-ev-badge", text: it.vias.join("+") });
-				ev.createSpan({ cls: "vc-rel-ev-text", text: it.evidence.slice(0, 2).join(" · ") });
-			} else {
-				for (const e of it.evidence.slice(0, 3)) {
-					ev.createSpan({ cls: "vc-rel-ev-chip", text: e });
-				}
-			}
-			line.addEventListener("click", () => {
-				void this.app.workspace.openLinkText(it.path, it.path, false);
-			});
-		}
-		if (truncated > 0) {
-			childWrap.createDiv({ cls: "vc-tag-focus-only", text: `还有 ${truncated} 篇未展开` });
-		}
-	}
-
-	/**
-	 * 共变节异步填充（P2）：只替换传入的 slot，绝不整卡重渲染（滚动位置会跳回顶部）。
-	 * 四态都有明确文案，不能空白——空白会被当成功能坏了，而不是"数据不够"。
-	 */
-	private async renderCochangeInto(
-		slot: HTMLElement,
-		targetPath: string,
-		months: number,
-		minShared: number,
-	): Promise<void> {
-		slot.empty();
-		const src = this.plugin.changeSource;
-		if (!src?.getCochangeIndex) {
-			// 快照后端没有 commit 概念
-			slot.createDiv({
-				cls: "vc-tag-row vc-rel-section vc-rel-fallback",
-				text: "当前使用快照后端，没有提交共变数据（切到 git 后端可见）",
-			});
-			return;
-		}
-		try {
-			const idx = await src.getCochangeIndex({ months });
-			slot.empty();
-			if (!idx) {
-				slot.createDiv({ cls: "vc-tag-row vc-rel-section vc-rel-fallback", text: "共变数据读取失败" });
-				const retry = slot.createDiv({ cls: "vc-tag-lazy", text: "重试" });
-				retry.addEventListener("click", () => void this.renderCochangeInto(slot, targetPath, months, minShared));
-				return;
-			}
-			const mine = idx.pathToCommits.get(targetPath) ?? [];
-			if (mine.length <= 1) {
-				const name = targetPath.split("/").pop()?.replace(/\.md$/i, "") ?? targetPath;
-				slot.createDiv({
-					cls: "vc-tag-row vc-rel-section vc-rel-fallback",
-					text: `「${name}」只改过 ${mine.length} 次，还没有可比较的同批变更`,
-				});
-				return;
-			}
-			const items = buildCochangeNeighbors(idx, targetPath, { minShared });
-			if (items.length === 0) {
-				slot.createDiv({
-					cls: "vc-tag-row vc-rel-section vc-rel-fallback",
-					text: `近 ${months} 个月没有≥${minShared} 次同批变更的笔记`,
-				});
-				return;
-			}
-			this.renderNeighborSection(
-				slot,
-				"同批变更",
-				"git-commit-horizontal",
-				items,
-				0,
-				`基于近 ${months} 个月的提交（已排除单次超过 20 文件的批量提交）`,
-				"",
-			);
-		} catch (e) {
-			logError("局部关系·共变取数失败", e instanceof Error ? e.message : String(e));
-			slot.empty();
-			slot.createDiv({ cls: "vc-tag-row vc-rel-section vc-rel-fallback", text: "共变数据读取失败" });
-			const retry = slot.createDiv({ cls: "vc-tag-lazy", text: "重试" });
-			retry.addEventListener("click", () => void this.renderCochangeInto(slot, targetPath, months, minShared));
-		}
-	}
-
-	/** 单篇关系笔记行：可展开下一跳（depth < 2 时）；子层按需渲染，避免一次铺开。 */
-	private renderRelNode(container: HTMLElement, node: RelNode, filter: string): void {
-		const basename = node.path.replace(/\.md$/i, "").split("/").pop() ?? node.path;
-		if (filter && !basename.toLowerCase().includes(filter)) return;
-		const row = container.createDiv({ cls: "vc-tag-row vc-rel-node" });
-		const expandable = node.children.length > 0 || node.truncated > 0;
-		const key = "rel:" + node.path;
-		const isOpen = this.expandedRel.has(key);
-
-		const head = row.createDiv({ cls: "vc-rel-head" });
-		let toggleEl: HTMLElement | null = null;
-		if (expandable) {
-			toggleEl = head.createDiv({ cls: "vc-tag-toggle" });
-			setIcon(toggleEl, isOpen ? "chevron-down" : "chevron-right");
-		} else {
-			head.createDiv({ cls: "vc-tag-toggle vc-rel-leaf" });
-		}
-		head.createSpan({
-			cls: "vc-rel-dir " + (node.via === "out" ? "is-out" : "is-in"),
-			text: node.via === "out" ? "→" : "←",
-		});
-		const name = head.createSpan({ cls: "vc-rel-name", text: basename });
-		name.setAttribute("title", node.path);
-		if (node.altPaths > 0) {
-			const alt = head.createSpan({ cls: "vc-rel-alt", text: `另有 ${node.altPaths} 条路` });
-			alt.setAttribute("title", "除首次出现的这条路径外，仍有别的路径可达它（树里不重复展开）");
-		}
-
-		const fileObj = this.app.vault.getAbstractFileByPath(node.path);
-
-		// 轻量元信息：字数（stat 粗估，零 git 开销）+ 阅读状态胶囊（已读/在读/逾期；未读不显）。
-		// 不显示净变动：它来自 git 历史，仅「有标签文件」才缓存，无标签的链接笔记无此数据。
-		if (fileObj instanceof TFile) {
-			const meta = head.createSpan({ cls: "vc-rel-meta" });
-			createWordCountSpan(meta, fmtCount(getNoteWordCount(this.app, fileObj)));
-			const fm = this.app.metadataCache.getFileCache(fileObj)?.frontmatter ?? {};
-			const overdue = isOverdue(getReadingDates(fm as Record<string, unknown>).plan);
-			const st = getReadingStatus(this.app, fileObj);
-			let pill = "";
-			let pillCls = "";
-			if (overdue) { pill = "逾期"; pillCls = "overdue"; }
-			else if (st === "已读") { pill = "已读"; pillCls = "done"; }
-			else if (st === "在读") { pill = "在读"; pillCls = "reading"; }
-			if (pill) {
-				meta.createDiv({ cls: "vc-tag-pill vc-tag-pill-" + pillCls, text: pill });
-			}
-		}
-
-		const kidsWrap = row.createDiv({ cls: "vc-tag-children vc-rel-children" });
-		const paint = (): void => {
-			if (kidsWrap.childElementCount > 0) return;
-			for (const c of node.children) this.renderRelNode(kidsWrap, c, filter);
-			if (node.truncated > 0) {
-				kidsWrap.createDiv({ cls: "vc-tag-focus-only", text: `还有 ${node.truncated} 篇未展开` });
-			}
-		};
-		if (expandable && isOpen) paint();
-		kidsWrap.style.display = expandable && isOpen ? "" : "none";
-
-		row.addEventListener("click", (e) => {
-			e.stopPropagation();
-			const t = e.target as HTMLElement;
-			if (expandable && t.closest(".vc-tag-toggle")) {
-				const open = !this.expandedRel.has(key);
-				if (open) this.expandedRel.add(key);
-				else this.expandedRel.delete(key);
-				if (open) paint();
-				kidsWrap.style.display = open ? "" : "none";
-				if (toggleEl) setIcon(toggleEl, open ? "chevron-down" : "chevron-right");
-				return;
-			}
-			if (fileObj instanceof TFile) this.app.workspace.getLeaf(false).openFile(fileObj);
-		});
-	}
-
-	/** 顶部可折叠汇总卡（默认收起）：全局文件数/字数/净变动排行。 */
-	private renderSummary(root: HTMLElement, tree: TagNode[], fileHits: Map<string, TagFileHit[]>): void {
-		// 扁平化全部节点
-		const flat: TagNode[] = [];
-		const walk = (ns: TagNode[]) => {
-			for (const n of ns) {
-				flat.push(n);
-				walk(Array.from(n.children.values()));
-			}
-		};
-		walk(tree);
-
-		// 全局去重口径：以「至少挂 1 个标签的笔记」为单位，避免嵌套标签重复累加
-		let totalWords = 0;
-		let totalNet = 0;
-		let singleTagFiles = 0;
-		for (const hits of fileHits.values()) {
-			if (!hits || hits.length === 0) continue;
-			totalWords += hits[0].words;
-			totalNet += hits[0].net;
-			if (hits.length === 1) singleTagFiles++;
-		}
-		const posTop = [...flat]
-			.filter((n) => n.net > 0)
-			.sort((a, b) => b.net - a.net)
-			.slice(0, 5);
-		const negTop = [...flat]
-			.filter((n) => n.net < 0)
-			.sort((a, b) => a.net - b.net)
-			.slice(0, 5);
-
-		const card = buildCard({ icon: "list-tree", title: "仓库概览", content: document.createElement("div") });
-		const body = card.querySelector(".vc-card-body") as HTMLElement;
-		body.empty();
-		const head = body.createDiv({ cls: "vc-tag-summary-head" });
-		const title = head.createSpan({ cls: "vc-tag-summary-title", text: "仓库概览" });
-		title.setAttribute(
-			"title",
-			`文件 ${this.actualFiles} 篇（去重，至少挂1个标签）；标签出现 ${this.tagOccurrences} 次（含重复）；总文件 ${this.actualFiles + this.untagged.length} 个（含无标签）`,
-		);
-		// 主数字：实际文件数 / 标签出现总次数（含重复）/ 总文件数（含无标签）
-		// 形式 X/Y(Z)：X=有标签文件数(去重)，Y=标签下出现次数(含重复)，Z=全部文件数(含无标签)
-		const totalFiles = this.actualFiles + this.untagged.length;
-		const big = head.createSpan({ cls: "vc-tag-summary-big" });
-		big.textContent = `${fmtCount(this.actualFiles)}/${fmtCount(this.tagOccurrences)}(${fmtCount(totalFiles)})`;
-		big.setAttribute(
-			"title",
-			`实际文件 ${this.actualFiles} 篇（去重，至少挂1个标签） / 标签下出现 ${this.tagOccurrences} 次（含重复，跨标签共享计多次） / 总文件 ${totalFiles} 个（含 ${this.untagged.length} 个无标签）`,
-		);
-
-		const stats = head.createDiv({ cls: "vc-tag-summary-stats" });
-		stats.style.setProperty("display", "flex");
-		stats.style.setProperty("flex-wrap", "wrap");
-		stats.style.setProperty("gap", "8px 14px");
-		stats.style.setProperty("margin-top", "8px");
-		stats.style.setProperty("font-size", "11px", "important");
-		stats.style.setProperty("color", "var(--text-muted)", "important");
-		const statItems: Array<[string, string, string]> = [
-			["独占", String(singleTagFiles), "仅挂 1 个标签的笔记数（不跨标签共享）"],
-			["全部", String(this.actualFiles), "至少挂 1 个标签的笔记数（去重）"],
-			["字数", fmtCount(totalWords), "所有有标签笔记的总字数（去重）"],
-			["变动", `${totalNet >= 0 ? "+" : ""}${fmtCount(totalNet)}`, "所有有标签笔记的净增/净减字数合计"],
-		];
-		for (const [label, val, tip] of statItems) {
-			const it = stats.createDiv({ cls: "vc-tag-summary-stat" });
-			it.style.setProperty("display", "flex");
-			it.style.setProperty("align-items", "baseline");
-			it.style.setProperty("gap", "3px");
-			it.createSpan({ cls: "vc-tag-summary-stat-l", text: label });
-			it.createSpan({ cls: "vc-tag-summary-stat-v", text: val, attr: { title: tip } });
-		}
-
-		const toggle = head.createDiv({ cls: "vc-tag-summary-toggle", attr: { title: "展开/收起详情" } });
-		setIcon(toggle, "chevron-down");
-
-		const detail = body.createDiv({ cls: "vc-tag-summary-detail" });
-		detail.style.display = "none";
-		const rebuildDetail = () => {
-			detail.empty();
-			const line1 = detail.createDiv({ cls: "vc-tag-summary-line" });
-			line1.createSpan({ cls: "vc-tag-summary-k", text: "标签数" });
-			line1.createSpan({ cls: "vc-tag-summary-v", text: String(flat.length) });
-			line1.createSpan({ cls: "vc-tag-summary-k", text: "总字数" });
-			line1.createSpan({ cls: "vc-tag-summary-v", text: fmtCount(totalWords) });
-
-			// 标签层级分布（#1 顶层 / #2 二级 …），帮用户看清嵌套结构
-			const byDepth = new Map<number, number>();
-			for (const n of flat) {
-				const d = n.full.split("/").length;
-				byDepth.set(d, (byDepth.get(d) ?? 0) + 1);
-			}
-			const depths = Array.from(byDepth.keys()).sort((a, b) => a - b);
-			const line2 = detail.createDiv({ cls: "vc-tag-summary-line" });
-			line2.createSpan({ cls: "vc-tag-summary-k", text: "层级" });
-			line2.createSpan({
-				cls: "vc-tag-summary-v",
-				text: depths.map((d) => `#${d}:${byDepth.get(d)}`).join("  "),
-			});
-
-			const mkRank = (label: string, arr: TagNode[], cls: string) => {
-				if (!arr.length) return;
-				const box = detail.createDiv({ cls: "vc-tag-summary-rank" });
-				box.createSpan({ cls: "vc-tag-summary-rank-title", text: label });
-				for (const n of arr) {
-					const r = box.createDiv({ cls: "vc-tag-summary-rank-row" });
-					const name = r.createSpan({ cls: "vc-tag-summary-rank-name" });
-					name.textContent = n.full;
-					name.style.color = tagColor(n, 0);
-					r.createSpan({
-						cls: "vc-tag-summary-rank-val " + cls,
-						text: `${n.net >= 0 ? "+" : ""}${fmtCount(n.net)}`,
-					});
-				}
-			};
-			mkRank("净增 Top5", posTop, "vc-pos");
-			mkRank("净减 Top5", negTop, "vc-neg");
-		};
-		const flip = (e: MouseEvent) => {
-			e.stopPropagation();
-			const open = detail.style.display === "none";
-			detail.style.display = open ? "" : "none";
-			setIcon(toggle, open ? "chevron-up" : "chevron-down");
-			if (open) rebuildDetail();
-		};
-		toggle.addEventListener("click", flip);
-		head.addEventListener("click", flip);
-	}
-
-	/** 点击标签名聚焦：把标签 full 填入搜索框并刷新（等价于按标签筛选子树）。 */
-	private focusTag(full: string): void {
-		this.filterText = full;
-		if (this.searchEl) this.searchEl.value = full;
-		this.refresh();
-	}
-
-	private allRoots: TagNode[] = [];
-
-	/** 收集当前树里所有标签节点（full → node），供多选批量动作取文件。 */
-	private tagNodeMap(): Map<string, TagNode> {
-		const map = new Map<string, TagNode>();
-		const walk = (nodes: TagNode[]) => {
-			for (const n of nodes) {
-				map.set(n.full, n);
-				walk(Array.from(n.children.values()));
-			}
-		};
-		walk(this.allRoots);
-		return map;
-	}
-
-	private pruneSelectedTags(): void {
-		const exist = this.tagNodeMap();
-		for (const t of Array.from(this.selectedTags)) {
-			if (!exist.has(t)) this.selectedTags.delete(t);
-		}
-	}
-
-	/** 多选批量工具条：已选计数 + 退出（首行）/ 新增到笔记 / 重命名 / 删除（次行）。 */
-	private renderTagBatchBar(root: HTMLElement): void {
-		const bar = root.createDiv({ cls: "vc-listbar vc-tag-listbar vc-batch-bar" });
-		const head = bar.createDiv({ cls: "vc-batch-head" });
-		const stat = head.createDiv({ cls: "vc-batch-stat" });
-		stat.setText(this.batchStatText());
-		const exit = head.createEl("button", {
-			cls: "vc-batch-btn is-ghost is-exit",
-			attr: { type: "button", title: "退出多选", "aria-label": "退出多选" },
-		});
-		const exitIco = exit.createSpan({ cls: "vc-batch-btn-ico" });
-		setIcon(exitIco, "x");
-		exit.createSpan({ cls: "vc-batch-btn-label", text: "退出" });
-		exit.addEventListener("click", () => {
-			this.batchMode = false;
-			this.selectedTags.clear();
-			this.refresh();
-		});
-		const actions = bar.createDiv({ cls: "vc-listbar-actions vc-batch-actions" });
-		const mkBtn = (icon: string, label: string, title: string, onClick: () => void) => {
-			const b = actions.createEl("button", {
-				cls: "vc-batch-btn",
-				attr: { type: "button", title, "aria-label": title },
-			});
-			const ico = b.createSpan({ cls: "vc-batch-btn-ico" });
-			setIcon(ico, icon);
-			b.createSpan({ cls: "vc-batch-btn-label", text: label });
-			b.disabled = this.selectedTags.size === 0;
-			b.addEventListener("click", onClick);
-			return b;
-		};
-		mkBtn("tag", "新增到笔记", "给所选标签下的笔记批量添加标签", () => this.batchAddTagsToSelected());
-		mkBtn("pencil", "重命名", "批量重命名所选标签（仅精确匹配所选标签）", () => this.batchRenameSelectedTags());
-		mkBtn("trash-2", "删除", "批量删除所选标签本身（子标签保留）", () => this.batchDeleteSelectedTags());
-	}
-
-	private batchStatText(): string {
-		const n = this.selectedTags.size;
-		return n ? `已选 ${n} 个标签` : "多选：点标签行勾选";
-	}
-
-	private syncTagBatchBar(): void {
-		const stat = this.rootEl?.querySelector<HTMLElement>(".vc-batch-stat");
-		if (stat) stat.setText(this.batchStatText());
-		const empty = this.selectedTags.size === 0;
-		this.rootEl?.querySelectorAll<HTMLButtonElement>(".vc-batch-btn").forEach((b) => {
-			if (!b.classList.contains("is-exit")) b.disabled = empty;
-		});
-	}
-
-	/** 所选标签（含子标签）下的文件并集。 */
-	private filesUnderSelectedTags(includeDescendants: boolean): TFile[] {
-		const map = this.tagNodeMap();
-		const out: TFile[] = [];
-		const seen = new Set<string>();
-		for (const tag of this.selectedTags) {
-			const node = map.get(tag);
-			if (!node) continue;
-			for (const f of this.collectSubtreeFiles(node, includeDescendants)) {
-				if (seen.has(f.path)) continue;
-				seen.add(f.path);
-				out.push(f);
-			}
-		}
-		return out;
-	}
-
-	private batchAddTagsToSelected(): void {
-		const files = this.filesUnderSelectedTags(true);
-		if (!files.length) {
-			new Notice("所选标签下没有笔记可添加。");
-			return;
-		}
-		openBulkPropsFor(this.plugin, files, "add", undefined, "tag");
-	}
-
-	private batchRenameSelectedTags(): void {
-		const names = Array.from(this.selectedTags);
-		if (!names.length) return;
-		const files = this.filesUnderSelectedTags(false);
-		if (!files.length) {
-			new Notice("所选标签下没有笔记可改写。");
-			return;
-		}
-		openKeyBatchRenameModal(this.plugin.app, {
-			kind: "tag",
-			names,
-			onSubmit: (pairs) => {
-				runBulkAction(this.plugin, {
-					title: `批量重命名标签（${pairs.length} 个）`,
-					detail: `将把 ${files.length} 篇笔记里的 ${pairs.length} 个所选标签分别改名（仅精确匹配；子标签保留原样，需要改子标签请一并选中）：${pairs.map((p) => `#${p.from} → #${p.to}`).join("、")}。`,
-					req: {
-						files,
-						kind: "tag",
-						mode: "rename",
-						tagRenames: pairs,
-						includeDescendants: false,
-					},
-					onDone: () => {
-						this.selectedTags.clear();
-						void this.refresh();
-					},
-				});
-			},
-		});
-	}
-
-	private batchDeleteSelectedTags(): void {
-		const tags = Array.from(this.selectedTags);
-		if (!tags.length) return;
-		const files = this.filesUnderSelectedTags(false);
-		if (!files.length) {
-			new Notice("所选标签下没有笔记可删除。");
-			return;
-		}
-		runBulkAction(this.plugin, {
-			title: `批量删除标签（${tags.length} 个）`,
-			detail: `将从 ${files.length} 篇笔记里删除所选标签 ${tags.map((t) => `#${t}`).join(" ")}（仅精确匹配，子标签保留）。`,
-			req: { files, kind: "tag", mode: "delete", tags, includeDescendants: false },
-			onDone: () => {
-				this.selectedTags.clear();
-				void this.refresh();
-			},
-		});
-	}
-
-	/** 搜索过滤：当前节点或任一后代（标签名 / 直属文件名）命中才保留整条分支（豆包工作 2026-12-26 修复父节点永远命中）。 */
-	private tagBranchMatches(node: TagNode, filter: string): boolean {
-		if (!filter) return true;
-		if (node.full.toLowerCase().includes(filter) || node.name.toLowerCase().includes(filter)) return true;
-		if (node.files.some((f) => f.basename.toLowerCase().includes(filter))) return true;
-		for (const child of node.children.values()) {
-			if (this.tagBranchMatches(child, filter)) return true;
-		}
-		return false;
-	}
-
-	private renderTree(
-		parent: HTMLElement,
-		nodes: TagNode[],
-		filter: string,
-	): void {
-		for (let i = 0; i < nodes.length; i++) {
-			const node = nodes[i];
-			// 过滤：标签名/文件名命中其一即显示该分支；无后代命中时整条分支隐藏
-			if (filter && !this.tagBranchMatches(node, filter)) continue;
-
-			// 搜索时若本分支命中（自己或后代），强制展开并显示，避免"搜到但看不到"
-			const forceExpand = !!filter;
-			// 区分「有子标签」(hasChildTags) 与「仅直属文件」(hasFiles)：
-			// 前者是目录型节点（文件夹图标 + 文件夹样式），后者只是可展开的叶子。
-			const hasChildTags = node.children.size > 0;
-			const hasFiles = node.files.length > 0;
-			const hasSub = hasChildTags || hasFiles;
-			const row = parent.createDiv({
-				cls: "vc-tag-row vc-tag-tag" + (hasChildTags ? " vc-tag-has-children" : ""),
-			});
-			// 视觉收敛：去掉彩虹文件夹（不再用彩色背景/左实色书脊/彩色缩进条）。
-			// 仅标签名用哈希低饱和色文字，层级只靠缩进+连接线表达（常见标签树设计）。
-			row.dataset.tag = node.full;
-			if (this.batchMode) row.addClass("is-batch");
-			row.dataset.selected = this.batchMode && this.selectedTags.has(node.full) ? "1" : "0";
-			// 右键菜单（P6）：重命名 / 删除 / 仅清正文内联
-			row.addEventListener("contextmenu", (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				this.openTagMenu(e, node);
-			});
-			// 是否折叠：默认看 this.collapsed；搜索命中本分支时强制展开（避免搜到却看不到）。
-			// 超大分支（直接子标签 > CAP）默认折叠，除非用户显式展开（expandedBig）或搜索命中强制展开。
-			const big = node.children.size > this.branchCap;
-			const autoCol = big && !this.expandedBig.has(node.full);
-			const isCollapsed = (this.collapsed.has(node.full) || autoCol) && !forceExpand;
-			// 整行（像文件夹那样）点击即可折叠/展开。
-			// 纯 DOM 显隐切换：初始渲染时无论折叠与否都会创建子/文件容器（仅 hidden），
-			// 因此这里直接 set hidden 即可，绝不触发整树重渲染——避免「展开后自动重建
-			// 导致滚动位置跳回顶部 / 反复刷新」。
-			//
-			// ⚠️ 关键：isCollapsed 必须在闭包内实时读取 this.collapsed，
-			// 不能捕获渲染时刻的快照值！否则点击后状态永远不变 → 展开后无法再收起。
-			const toggleSelf = (e?: MouseEvent) => {
-				e?.stopPropagation();
-				const wasCollapsed = this.collapsed.has(node.full) || (big && !this.expandedBig.has(node.full));
-				const nowCol = !wasCollapsed; // 当前展开 → 收起；当前收起 → 展开
-				if (nowCol) {
-					this.collapsed.add(node.full);
-					if (big) this.expandedBig.delete(node.full);
-				} else {
-					this.collapsed.delete(node.full);
-					if (big) this.expandedBig.add(node.full); // 超大分支显式展开，覆盖自动折叠
-				}
-				this.persistCollapsed();
-				// 同步箭头图标（即时反馈）：父标签用文件夹/文件夹打开图标，叶子用 chevron
-				const tg = row.querySelector<HTMLElement>(".vc-tag-toggle");
-				if (tg && hasSub) {
-					setIcon(
-						tg,
-						hasChildTags
-							? nowCol ? "folder" : "folder-open"
-							: nowCol ? "chevron-right" : "chevron-down",
-					);
-				}
-				// 显隐本标签的子容器与文件容器（已存在，仅切 display）。
-				parent
-					.querySelectorAll<HTMLElement>(`[data-tag="${cssEscape(node.full)}"]`)
-					.forEach((el) => {
-						if (el === row) return;
-						if (nowCol) {
-							el.style.display = "none";
-						} else if (el.dataset.lazy === "1" && el.classList.contains("vc-tag-children")) {
-							// 懒渲染：首次展开时才真正生成子标签 DOM（避免几百个隐藏节点拖慢渲染）
-							el.empty();
-							delete el.dataset.lazy;
-							this.renderTree(el, this.sortNodes(Array.from(node.children.values())), filter);
-							el.style.display = "";
-						} else {
-							el.style.display = "";
-						}
-					});
-			};
-			if (hasSub) {
-				row.addEventListener("click", (e) => {
-					if (this.batchMode) {
-						e.stopPropagation();
-						toggleSelected();
-						return;
-					}
-					toggleSelf(e);
-				});
-			} else if (this.batchMode) {
-				row.addEventListener("click", (e) => {
-					e.stopPropagation();
-					toggleSelected();
-				});
-			}
-			let checkEl: HTMLElement | null = null;
-			const paintSelected = () => {
-				const on = this.batchMode && this.selectedTags.has(node.full);
-				row.dataset.selected = on ? "1" : "0";
-				if (checkEl) {
-					setIcon(checkEl, on ? "square-check-big" : "square");
-					checkEl.setAttribute("aria-checked", String(on));
-				}
-			};
-			const toggleSelected = () => {
-				if (this.selectedTags.has(node.full)) this.selectedTags.delete(node.full);
-				else this.selectedTags.add(node.full);
-				paintSelected();
-				this.syncTagBatchBar();
-			};
-
-			const toggle = row.createDiv({
-				cls: "vc-tag-toggle" + (hasSub ? "" : " vc-tag-leaf"),
-			});
-			if (hasSub) {
-				// 有子标签的节点用文件夹图标（折叠=folder / 展开=folder-open），
-				// 仅含直属文件的叶子节点用 chevron，一眼区分目录型 vs 文件型。
-				setIcon(
-					toggle,
-					hasChildTags
-						? isCollapsed ? "folder" : "folder-open"
-						: isCollapsed ? "chevron-right" : "chevron-down",
-				);
-				// 2026-11-23：数字紧挨文件夹图标，表示**下一层级**有几个子标签；
-				// 展开后每个子标签自己的文件夹旁也会带它下一层的数字，逐层递推。
-				// 用 data + CSS ::after 渲染，不动 .vc-tag-toggle 的 DOM 位置（折叠测试依赖它）。
-				if (hasChildTags) {
-					const descendants = this.countDescendantTags(node);
-					toggle.dataset.childCount = String(node.children.size);
-					toggle.setAttribute(
-						"title",
-						`${node.children.size} 个直接子标签` +
-							(descendants > node.children.size
-								? ` · 含更深层共 ${descendants} 个后代标签`
-								: "（无更深层）"),
-					);
-				}
-				// 多选模式下点目录图标只负责展开/收起，不改变勾选（行点击才勾选）
-				if (this.batchMode) {
-					toggle.addEventListener("click", (e) => {
-						e.stopPropagation();
-						toggleSelf(e);
-					});
-				}
-			}
-
-			const head = row.createDiv({ cls: "vc-tag-head" });
-			// 多选模式：行首复选框（视觉与 aria 同步选中态）
-			if (this.batchMode) {
-				checkEl = head.createSpan({
-					cls: "vc-batch-check",
-					attr: { role: "checkbox", "aria-checked": String(this.selectedTags.has(node.full)) },
-				});
-				setIcon(checkEl, this.selectedTags.has(node.full) ? "square-check-big" : "square");
-			}
-			// 常见标签树：左侧用标签图标 + 层级数字（不再用 #1/#2 这种标题级别前缀）；
-			// 标签名仍用哈希低饱和色文字，嵌套深度一眼可见。
-			const segs = node.full.split("/");
-			const depth = segs.length; // 1=顶层
-			head.appendChild(this.levelBadge(depth, `标签层级 ${depth}（嵌套深度）`));
-
-			const label = head.createSpan({ cls: "vc-tag-name" });
-			label.textContent = node.name;
-			label.style.color = tagColor(node, i);
-			// 子标签数量已挪到文件夹图标旁（.vc-tag-toggle[data-child-count]），名称后不再重复。
-			// 点击标签名（非箭头）→ 聚焦该标签：把 full 填入搜索框并刷新，
-			// 等价于「按此标签筛选」（搜索会强制展开命中分支）。stopPropagation
-			// 避免与整行折叠/展开冲突。
-			label.addEventListener("click", (e) => {
-				e.stopPropagation();
-				if (this.batchMode) {
-					toggleSelected();
-					return;
-				}
-				this.focusTag(node.full);
-			});
-
-			// 右侧主计数：独占(closure)/全部(total)，如 0/29。
-			// 用户反馈「0/29 看不懂、像数据有问题」：0 是「没有独占文件」而**不是**「没有笔记」。
-			// 故拆成两段分别着色（独占用苔藓绿、为 0 时压暗），并把完整口径与直属篇数写进 title。
-			const count = head.createSpan({ cls: "vc-tag-count" });
-			count.createSpan({
-				cls: "vc-cnt-closure" + (node.closure === 0 ? " is-zero" : ""),
-				text: String(node.closure),
-			});
-			count.createSpan({ cls: "vc-cnt-sep", text: "/" });
-			count.createSpan({ cls: "vc-cnt-total", text: String(node.total) });
-			count.setAttribute(
-				"title",
-				[
-					`独占 ${node.closure} / 全部 ${node.total}`,
-					`· 全部 ${node.total}：本标签及全部后代标签下的笔记去重并集`,
-					`· 独占 ${node.closure}：其中「所有标签都局限在 #${node.full} 分支内」的笔记数` +
-						(node.closure === 0
-							? `（这 ${node.total} 篇都还挂着分支外的标签，所以独占为 0 —— 并非没有笔记）`
-							: ""),
-					`· 直属本标签：${node.files.length} 篇（不含子标签）`,
-				].join("\n"),
-			);
-
-			// 第二行：弱化明细（字数 + 净变动），不抢视线
-			const meta = row.createDiv({ cls: "vc-tag-meta" });
-			createWordCountSpan(meta, fmtCount(node.words), "本标签及全部后代文件总字数合计");
-			createNetSpan(
-				meta,
-				node.net,
-				"净变动：本标签及全部后代文件的最新版本净增/净减字数合计（红减绿增）",
-			);
-			// 净变动微型进度条（绿涨左 / 红缩左），长度按全局净变动极值占比。net=0 不显示。
-			if (node.net !== 0) {
-				const pct = Math.min(100, (Math.abs(node.net) / this.netAbsMax) * 100);
-				const bar = row.createDiv({ cls: "vc-tag-netbar" });
-				const fill = bar.createDiv({ cls: "vc-tag-netbar-fill" });
-				fill.style.width = `${pct.toFixed(1)}%`;
-				fill.style.background = node.net >= 0 ? "var(--vc-pos)" : "var(--vc-neg)";
-			}
-
-			// 子节点 + 文件：无论折叠与否都创建容器（仅 hidden），
-			// 这样「整行点击折叠/展开」可直接切 hidden，无需重建整树（避免滚动跳顶）。
-			// 顺序：先「本标签直接」文件组，再子标签（常见标签树：直接归属排在最前）。
-			if (node.files.length) {
-				const fileWrap = parent.createDiv({ cls: "vc-tag-files" });
-				fileWrap.dataset.tag = node.full;
-				fileWrap.style.display = isCollapsed ? "none" : "";
-				// 「本标签直接」分组头：展开后第一个子项，代表属于该标签本身的文件。
-				// 始终显示（无论有无子标签），并标注数量，避免"直接归属文件在哪看"的困惑。
-				const grp = fileWrap.createDiv({ cls: "vc-tag-group-head fl-group" });
-				grp.createSpan({ cls: "vc-tag-group-label", text: "本标签直接" });
-				grp.createSpan({
-					cls: "vc-tag-group-count",
-					text: String(node.files.length),
-				});
-				grp.setAttribute(
-					"title",
-					`仅打 #${node.full} 本身、不含子标签的文件（${node.files.length} 篇）`,
-				);
-				this.renderFiles(fileWrap, node, filter);
-			}
-			if (node.children.size) {
-				const childWrap = parent.createDiv({ cls: "vc-tag-children" });
-				childWrap.dataset.tag = node.full;
-				childWrap.style.display = isCollapsed ? "none" : "";
-				childWrap.style.borderLeft = `1px solid var(--background-modifier-border)`;
-				if (isCollapsed && big) {
-					// 懒渲染占位：默认折叠的超大分支不预先生成子标签 DOM，仅一行提示，点击/展开时才渲染
-					childWrap.dataset.lazy = "1";
-					const ph = childWrap.createDiv({ cls: "vc-tag-lazy" });
-					ph.textContent = `展开 ${node.children.size} 个子标签`;
-					ph.setAttribute(
-						"title",
-						`该分支下 ${node.children.size} 个子标签（默认折叠以避免稀疏膨胀）；点击展开查看`,
-					);
-					ph.addEventListener("click", (e) => {
-						e.stopPropagation();
-						childWrap.empty();
-						delete childWrap.dataset.lazy;
-						this.expandedBig.add(node.full);
-						this.renderTree(childWrap, this.sortNodes(Array.from(node.children.values())), filter);
-						childWrap.style.display = "";
-						const tg = row.querySelector<HTMLElement>(".vc-tag-toggle");
-						if (tg) setIcon(tg, "folder-open");
-					});
-				} else {
-					this.renderTree(
-						childWrap,
-						this.sortNodes(Array.from(node.children.values())),
-						filter,
-					);
-				}
-			}
-		}
-	}
-
-	/** 供其它视图调用：把标签填入搜索框并聚焦（等价展开该分支）。 */
-	revealTag(full: string): void {
-		this.filterText = full;
-		if (this.searchEl) this.searchEl.value = full;
-		this.refresh();
-	}
-
-	/** 标签右键菜单（P6）：重命名（含子孙）/ 删除（精确 / 含子孙）/ 仅清正文内联。 */
-	private openTagMenu(evt: MouseEvent, node: TagNode): void {
-		const menu = new Menu();
-		const allFiles = this.collectSubtreeFiles(node, true);
-		const exactFiles = this.collectSubtreeFiles(node, false);
-
-		menu.addItem((i) => i.setTitle(`标签 #${node.full} · ${node.total} 篇`).setIcon("tag").setDisabled(true));
-		menu.addItem((i) =>
-			i
-				.setTitle("重命名标签…（含子标签）")
-				.setIcon("pencil")
-				.setDisabled(allFiles.length === 0)
-				.onClick(() => void this.renameTagPrompt(node, allFiles)),
-		);
-		menu.addSeparator();
-		menu.addItem((i) =>
-			i
-				.setTitle(`删除此标签（仅精确，${exactFiles.length} 篇）`)
-				.setIcon("trash")
-				.setDisabled(exactFiles.length === 0)
-				.onClick(() => this.deleteTag(node.full, exactFiles, false)),
-		);
-		menu.addItem((i) =>
-			i
-				.setTitle(`删除标签及子标签（${allFiles.length} 篇）`)
-				.setIcon("trash-2")
-				.setDisabled(allFiles.length === 0)
-				.onClick(() => this.deleteTag(node.full, allFiles, true)),
-		);
-		menu.addSeparator();
-		menu.addItem((i) =>
-			i
-				.setTitle("清除正文内联 #标签（保留 frontmatter）")
-				.setIcon("eraser")
-				.setDisabled(allFiles.length === 0)
-				.onClick(() =>
-					runBulkAction(this.plugin, {
-						title: `清除正文内联 #${node.full}`,
-						detail: `将从 ${allFiles.length} 篇笔记的正文里移除内联 #${node.full}（含子标签）；frontmatter 的 tags 保留不动。`,
-						req: {
-							files: allFiles,
-							kind: "tag",
-							mode: "delete",
-							tag: node.full,
-							includeDescendants: true,
-							inlineOnly: true,
-						},
-						onDone: () => void this.refresh(),
-					}),
-				),
-		);
-		menu.showAtMouseEvent(evt);
-	}
-
-	private deleteTag(tag: string, files: TFile[], desc: boolean): void {
-		runBulkAction(this.plugin, {
-			title: `删除标签 #${tag}`,
-			detail: `将从 ${files.length} 篇笔记里删除标签 #${tag}${desc ? "（含子标签）" : "（仅精确）"}：frontmatter 与正文内联一起清理。`,
-			req: { files, kind: "tag", mode: "delete", tag, includeDescendants: desc },
-			onDone: () => void this.refresh(),
-		});
-	}
-
-	private async renameTagPrompt(node: TagNode, files: TFile[]): Promise<void> {
-		const nn = await promptText(this.plugin, {
-			title: `重命名标签 #${node.full}`,
-			label: `把 ${files.length} 篇笔记里的 #${node.full}（含子标签）重命名为：`,
-			placeholder: "新标签名（可用 / 分层）",
-			initial: node.full,
-			validate: (v) =>
-				v === node.full ? "与新名相同" : /[\s#]/.test(v) ? "标签名不能含空格或 #" : null,
-		});
-		if (!nn || nn === node.full) return;
-		runBulkAction(this.plugin, {
-			title: `重命名 #${node.full} → #${nn}`,
-			detail: `将把 ${files.length} 篇笔记里的 #${node.full}（含子标签）重命名为 #${nn}（frontmatter + 正文内联）。`,
-			req: {
-				files,
-				kind: "tag",
-				mode: "rename",
-				tag: node.full,
-				tagNewName: nn,
-				includeDescendants: true,
-			},
-			onDone: () => void this.refresh(),
-		});
-	}
-
-	/** 收集该标签（或含后代标签）下的文件，按路径去重。 */
-	private collectSubtreeFiles(node: TagNode, includeDescendants: boolean): TFile[] {
-		const out: TFile[] = [];
-		const seen = new Set<string>();
-		const push = (hits: TagFileHit[]) => {
-			for (const h of hits) {
-				if (seen.has(h.path)) continue;
-				seen.add(h.path);
-				const f = this.app.vault.getAbstractFileByPath(h.path);
-				if (f instanceof TFile) out.push(f);
-			}
-		};
-		push(node.files);
-		if (includeDescendants) {
-			const walk = (n: TagNode) => {
-				for (const c of n.children.values()) {
-					push(c.files);
-					walk(c);
-				}
-			};
-			walk(node);
-		}
-		return out;
-	}
-
-	private renderFiles(
-		wrap: HTMLElement,
-		node: TagNode,
-		filter: string,
-	): void {
-		const sorted = [...node.files].sort((a, b) =>
-			(a.basename ?? "").localeCompare(b.basename ?? ""),
-		);
-		// 文档条间距下沉为 CSS：开启「文档条分隔线」时只给容器挂 .vc-tag-files-sep 类，
-		// 由 `.vc-tag-file + .vc-tag-file` 相邻兄弟选择器给「非首条」加淡 hairline。
-		// （此前用内联 !important 写盒模型，会阻断移动端 @media 覆写 —— 见 R13。）
-		if (this.plugin.settings.tagTreeRowSeparator) {
-			wrap.addClass("vc-tag-files-sep");
-		}
-		for (const f of sorted) {
-			if (filter && !f.basename.toLowerCase().includes(filter)) continue;
-			const row = wrap.createDiv({ cls: "vc-tag-row vc-tag-file fl-row fl-row--lg" });
-			// 去掉四边彩框：仅留左侧细缩进标记（中性）+ 底部淡分隔线，
-			// 文件/标签层级靠间距与缩进区分，避免彩虹糖罐。
-
-			// 点击整行即可打开文件（扩大命中区，空白区/版本行也能点）
-			const file = this.app.vault.getAbstractFileByPath(f.path);
-			if (file instanceof TFile) {
-				row.addEventListener("click", () => {
-					this.app.workspace.getLeaf(false).openFile(file);
-				});
-			}
-
-			// 阅读状态胶囊（在读/已读/逾期显示，未读不显示；优先级：逾期 > 已读 > 在读）
-			let pill = "";
-			let pillCls = "";
-			if (file instanceof TFile) {
-				const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
-				const overdue = isOverdue(getReadingDates(fm as Record<string, unknown>).plan);
-				const st = getReadingStatus(this.app, file);
-				if (overdue) {
-					pill = "逾期";
-					pillCls = "overdue";
-				} else if (st === "已读") {
-					pill = "已读";
-					pillCls = "done";
-				} else if (st === "在读") {
-					pill = "在读";
-					pillCls = "reading";
-				}
-			}
-
-			// 第1行：文件名（左）+ 状态胶囊（紧跟文件名后、左对齐；未读不显示）
-			const name = row.createDiv({ cls: "vc-tag-file-name" });
-			// 文件名必须是**显式元素**：CSS 的 `:first-child` 只认元素、不认文本节点，
-			// 若用 textContent 写文件名，省略号规则会误命中状态胶囊，把胶囊拉满整行。
-			name.createSpan({ cls: "vc-tag-file-title", text: f.basename });
-			if (pill) {
-				const badge = name.createDiv({
-					cls: "vc-tag-pill vc-tag-pill-" + pillCls,
-					text: pill,
-				});
-				badge.setAttribute("title", `阅读状态：${pill}`);
-			}
-
-			// 第2行：版本 · 字数 · 净变动（均左对齐横排，弱化小字）
-			const metaRow = row.createDiv({ cls: "vc-tag-file-meta" });
-			const ver = metaRow.createSpan({ cls: "vc-tag-file-ver" });
-			// 第二行版本标识：Vn（第几次改动）+ 日期；哈希仅作悬浮提示，不再 inline 显示
-			const seg: string[] = [];
-			if (f.versionNo) seg.push(`V${f.versionNo}`);
-			if (f.timestamp) seg.push((f.timestamp as string).slice(0, 10));
-			ver.textContent = seg.length ? seg.join(" · ") : "—";
-			ver.setAttribute(
-				"title",
-				f.ref ? `版本 ref：${f.ref}` : "暂无版本记录",
-			);
-			createWordCountSpan(metaRow, fmtCount(f.words));
-			createNetSpan(metaRow, f.net, "净变动：本文件最新版本的净增/净减字数（红减绿增）");
-
-			// 第三行：该文件同时携带的其它标签（小字 chip，帮助识别跨标签共享）
-			const allTags = this.fileTagsCache.get(f.path) ?? [];
-			const currentBranch = new Set<string>();
-			if (node.full) {
-				let acc = "";
-				for (const s of node.full.split("/")) {
-					acc = acc ? acc + "/" + s : s;
-					currentBranch.add(acc);
-				}
-			}
-			const otherTags = allTags.filter((t) => !currentBranch.has(t));
-			const tagsMode = this.plugin.settings.tagTreeOtherTags;
-			if (otherTags.length && tagsMode !== "off") {
-				const tagRow = row.createDiv({ cls: "vc-tag-file-tags" });
-				const chipsWrap = tagRow.createDiv({ cls: "vc-tag-chip-wrap" });
-				for (const t of otherTags) {
-					const chip = chipsWrap.createSpan({
-						cls: "vc-tag-chip",
-						text: "#" + t,
-						attr: { title: "#" + t },
-					});
-					chip.dataset.tag = t;
-				}
-				const moreBtn = chipsWrap.createEl("button", {
-					cls: "vc-tag-more-btn",
-					attr: { type: "button" },
-				});
-				moreBtn.hidden = true;
-				tagRow.setAttribute("title", "该文件同时携带的其它标签（最多两行，点 +N 展开全部）");
-				this.setupTagRowCollapse(
-					tagRow,
-					moreBtn,
-					Array.from(chipsWrap.children) as HTMLElement[],
-					f.path,
-					this.expandedTagFiles.has(f.path),
-				);
-			}
-		}
-	}
-
-	/**
-	 * 文件行其它标签：最多展示两行，超出时折叠并显示「+N 个」，点击原位展开全部 / 收起。
-	 * 用 DOM 实测（offsetTop 分行）而不是写死标签个数，窄侧栏时也不会漏出第三行。
-	 */
-	private setupTagRowCollapse(
-		tagRow: HTMLElement,
-		moreBtn: HTMLButtonElement,
-		chips: HTMLElement[],
-		path: string,
-		initialExpanded: boolean,
-	): void {
-		if (!chips.length) return;
-		const measure = (): void => {
-			if (!tagRow.isConnected) return;
-			// 先全部露出再量：否则折叠状态量不到被隐藏的行
-			tagRow.classList.remove("is-collapsed");
-			chips.forEach((c) => c.classList.remove("is-overflow-chip"));
-			let overflow = 0;
-			const first = chips[0];
-			const firstTop = first.offsetTop;
-			const lineH = first.offsetHeight || 18;
-			const threshold = lineH * 0.6;
-			const second = chips.find((c) => c.offsetTop > firstTop + threshold);
-			if (second) {
-				const third = chips.find((c) => c.offsetTop > second.offsetTop + threshold);
-				if (third) {
-					const cut = second.offsetTop + threshold;
-					for (const c of chips) {
-						if (c.offsetTop > cut) {
-							c.classList.add("is-overflow-chip");
-							overflow++;
-						}
-					}
-				}
-			}
-			if (!overflow) {
-				moreBtn.hidden = true;
-				return;
-			}
-			tagRow.dataset.overflow = String(overflow);
-			const sync = (expanded: boolean): void => {
-				tagRow.classList.toggle("is-collapsed", !expanded);
-				tagRow.classList.toggle("is-expanded", expanded);
-				moreBtn.hidden = false;
-				moreBtn.textContent = expanded ? "收起" : `+${overflow} 个`;
-				moreBtn.setAttribute("aria-expanded", String(expanded));
-				moreBtn.title = expanded ? "收起标签，只保留两行" : `展开其余 ${overflow} 个标签`;
-			};
-			sync(initialExpanded && this.expandedTagFiles.has(path));
-			moreBtn.addEventListener("click", (e) => {
-				e.stopPropagation();
-				if (this.expandedTagFiles.has(path)) this.expandedTagFiles.delete(path);
-				else this.expandedTagFiles.add(path);
-				sync(this.expandedTagFiles.has(path));
-			});
-		};
-		window.requestAnimationFrame(() => window.requestAnimationFrame(measure));
-	}
+  plugin: VaultChangelog;
+  private rootEl: HTMLElement | null = null;
+  private unsub: (() => void) | null = null;
+  private closed = false;
+  private renderTimer: number | null = null;
+  private rendering = false;
+  private pendingRefresh = false;
+  private forceNext = true;
+  private lastSig = "";
+  private wordsRevision = 0;
+
+  // 视图状态
+  private mode: ViewMode = "tree";
+  private sortMode: TagTreeSortMode = "name";
+  private localScope: LocalScope = "tag";
+  private filterText = "";
+  private searchEl: HTMLInputElement | null = null;
+  private searchComposing = false;
+  private selectedTag: string | null = null;
+  private pinnedPath: string | null = null;
+  private highlightTag: string | null = null;
+
+  // 折叠 / 展开状态
+  private collapsed = new Set<string>();
+  private expandedDeep = new Set<string>();
+  private expandedBig = new Set<string>();
+  private expandedDirect = new Set<string>();
+  private collapsedDirect = new Set<string>();
+  private untaggedOpen = false;
+  private untaggedTouched = false;
+  private specialPanelOpen = false;
+  private lastDragEndAt = 0;
+
+  // 多选批量
+  private batchMode = false;
+  private selectedTags = new Set<string>();
+
+  // 数据
+  private wordsReady = false;
+  private wordsLoading = false;
+  private model: TagTreeModel | null = null;
+  private inboundCache: Map<string, string[]> | null = null;
+
+  constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
+    super(leaf);
+    this.plugin = plugin;
+    this.collapsed = new Set(plugin.settings.tagTreeCollapsedKeys ?? []);
+    const prefs = loadPrefs();
+    if (prefs.mode === "tree" || prefs.mode === "local") this.mode = prefs.mode;
+    if (prefs.sort === "name" || prefs.sort === "files" || prefs.sort === "words") {
+      this.sortMode = prefs.sort;
+    }
+    if (prefs.localScope === "tag" || prefs.localScope === "file") this.localScope = prefs.localScope;
+    this.expandedDeep = new Set(prefs.expandedDeep ?? []);
+    this.expandedBig = new Set(prefs.expandedBig ?? []);
+    this.expandedDirect = new Set(prefs.expandedDirect ?? []);
+    this.collapsedDirect = new Set(prefs.collapsedDirect ?? []);
+    this.untaggedOpen = !!prefs.untaggedOpen;
+    this.untaggedTouched = prefs.untaggedTouched === true;
+  }
+
+  getViewType(): string {
+    return TAG_TREE_VIEW_TYPE;
+  }
+
+  getDisplayText(): string {
+    return "标签树浏览器";
+  }
+
+  getIcon(): string {
+    return "list-tree";
+  }
+
+  private get skipRoots(): Set<string> {
+    const list = this.plugin.settings.tagTreeSkipRoots;
+    return new Set(Array.isArray(list) ? list.map((s) => String(s).trim()).filter(Boolean) : []);
+  }
+
+  private get ignoreRoots(): string[] {
+    const list = this.plugin.settings.tagTreeIgnoreTags;
+    // 默认忽略「高亮块」前缀（高亮块/xx、高亮块摘录等），防止高亮块标签污染笔记标签树；
+    // 设置里明确清空成 [] 时尊重用户，不再强行回填。
+    const arr = Array.isArray(list) ? list : DEFAULT_IGNORE_TAGS;
+    return arr.map((s) => normalizeTag(String(s))).filter(Boolean);
+  }
+
+  private get branchCap(): number {
+    const v = this.plugin.settings.tagTreeBranchCap;
+    return typeof v === "number" && v > 0 ? v : BRANCH_CAP;
+  }
+
+  private persistCollapsed(): void {
+    this.plugin.settings.tagTreeCollapsedKeys = [...this.collapsed];
+    void this.plugin.saveSettings();
+  }
+
+  private persistUi(): void {
+    savePrefs({
+      mode: this.mode,
+      sort: this.sortMode,
+      localScope: this.localScope,
+      expandedDeep: [...this.expandedDeep].slice(-500),
+      expandedBig: [...this.expandedBig].slice(-500),
+      expandedDirect: [...this.expandedDirect].slice(-500),
+      collapsedDirect: [...this.collapsedDirect].slice(-500),
+      untaggedOpen: this.untaggedOpen,
+      untaggedTouched: this.untaggedTouched,
+    });
+  }
+
+  async onOpen(): Promise<void> {
+    this.closed = false;
+    const host = this.contentEl;
+    host.addClass("wtt-host");
+    this.rootEl = host.createDiv({ cls: "wtt-root" });
+    this.rootEl.createDiv({ cls: "wtt-skeleton" });
+    this.wordsReady = false;
+    this.unsub = this.plugin.store.subscribe(() => this.refresh());
+    this.registerEvent(this.app.vault.on("rename", () => this.plugin.store.refresh()));
+    let mcTimer: number | null = null;
+    this.registerEvent(
+      this.app.metadataCache.on("changed", () => {
+        if (mcTimer !== null) return;
+        mcTimer = window.setTimeout(() => {
+          mcTimer = null;
+          this.plugin.store.refresh();
+        }, 1000);
+      }),
+    );
+    const inv = (): void => {
+      this.inboundCache = null;
+    };
+    this.registerEvent(this.app.metadataCache.on("resolved", inv));
+    this.registerEvent(this.app.metadataCache.on("deleted", inv));
+    this.registerEvent(
+      this.app.workspace.on("active-file-change" as any, () => {
+        if (this.mode === "local" && this.localScope === "file" && !this.pinnedPath) {
+          this.forceNext = true;
+          this.refresh();
+        }
+      }),
+    );
+    this.refresh(0);
+    void this.refreshWords(false);
+  }
+
+  async onClose(): Promise<void> {
+    this.closed = true;
+    this.unsub?.();
+    this.unsub = null;
+    if (this.renderTimer !== null) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = null;
+    }
+    this.rootEl = null;
+    this.contentEl.removeClass("wtt-host");
+  }
+
+  /** 进入视图 / 手动刷新时重算字数：仅重读缺失或 mtime/size 变化的文件；手动刷新重读全部。 */
+  private async refreshWords(forceAll: boolean): Promise<void> {
+    if (this.wordsLoading || this.closed) return;
+    this.wordsLoading = true;
+    try {
+      const files = this.app.vault.getMarkdownFiles();
+      const todo = files.filter((f) => {
+        const c = WORD_CACHE.get(f.path);
+        return forceAll || !c || c.mtime !== f.stat.mtime || c.size !== f.stat.size;
+      });
+      const CHUNK = 24;
+      for (let i = 0; i < todo.length; i += CHUNK) {
+        if (this.closed) break;
+        const part = todo.slice(i, i + CHUNK);
+        await Promise.all(
+          part.map(async (f) => {
+            try {
+              const text = await this.app.vault.cachedRead(f);
+              WORD_CACHE.set(f.path, {
+                mtime: f.stat.mtime,
+                size: f.stat.size,
+                words: countNoteChars(text),
+              });
+            } catch {
+              WORD_CACHE.set(f.path, {
+                mtime: f.stat.mtime,
+                size: f.stat.size,
+                words: 0,
+              });
+            }
+          }),
+        );
+      }
+    } finally {
+      this.wordsLoading = false;
+    }
+    if (this.closed) return;
+    this.wordsReady = true;
+    this.wordsRevision += 1;
+    this.forceNext = true;
+    this.refresh(0);
+  }
+
+  private refresh(delay = 180): void {
+    const root = this.rootEl;
+    if (!root) return;
+    if (this.renderTimer !== null) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = null;
+    }
+    this.renderTimer = window.setTimeout(() => {
+      this.renderTimer = null;
+      if (this.rendering) {
+        this.pendingRefresh = true;
+        return;
+      }
+      void this.doRender(root);
+    }, delay);
+  }
+
+  private inputSignature(): string {
+    const files = this.app.vault.getMarkdownFiles();
+    const tags = files
+      .map((f) => `${f.path}:${getNoteTags(this.app, f).join(",")}`)
+      .join("|");
+    return [
+      tags,
+      this.mode,
+      this.sortMode,
+      this.localScope,
+      this.selectedTag ?? "",
+      this.pinnedPath ?? "",
+      this.filterText,
+      this.batchMode ? "b1" : "b0",
+      [...this.selectedTags].sort().join(","),
+      [...this.collapsed].sort().join(","),
+      [...this.expandedDeep].sort().join(","),
+      [...this.expandedBig].sort().join(","),
+      [...this.expandedDirect].sort().join(","),
+      [...this.collapsedDirect].sort().join(","),
+      this.untaggedOpen ? "u1" : "u0",
+      this.wordsReady ? `w${this.wordsRevision}` : "w0",
+    ].join("~");
+  }
+
+  private async doRender(root: HTMLElement): Promise<void> {
+    if (this.closed || !this.rootEl) return;
+    try {
+      const mc = this.app.metadataCache as unknown as { isIndexing?: () => boolean };
+      if (mc.isIndexing && mc.isIndexing()) {
+        if (this.renderTimer === null) {
+          this.renderTimer = window.setTimeout(() => {
+            this.renderTimer = null;
+            if (!this.closed && this.rootEl) void this.doRender(root);
+          }, 500);
+        }
+        return;
+      }
+    } catch {
+      /* noop */
+    }
+    const sig = this.inputSignature();
+    if (!this.forceNext && sig === this.lastSig) return;
+    this.forceNext = false;
+    this.lastSig = sig;
+    this.rendering = true;
+    const scrollTop = root.scrollTop;
+    try {
+      this.model = this.buildModel();
+      const host = root.ownerDocument.createElement("div");
+      host.className = "wtt-render-host";
+      this.render(host);
+      if (this.closed || !this.rootEl) return;
+      if (this.searchComposing) {
+        this.forceNext = true;
+        return;
+      }
+      const activeNow = document.activeElement as HTMLInputElement | null;
+      const hadSearchFocus = !!activeNow && activeNow.classList?.contains("wtt-search");
+      const caretPos = hadSearchFocus ? activeNow!.selectionStart : null;
+      root.replaceChildren(...Array.from(host.children));
+      root.scrollTop = scrollTop;
+      if (this.searchEl && (!this.wordsReady ? false : true) && hadSearchFocus) {
+        this.searchEl.focus();
+        const pos = caretPos ?? this.searchEl.value.length;
+        try {
+          this.searchEl.setSelectionRange(pos, pos);
+        } catch {
+          /* noop */
+        }
+      }
+      if (this.highlightTag && this.wordsReady) {
+        const target = this.highlightTag;
+        this.highlightTag = null;
+        window.setTimeout(() => {
+          const el = this.rootEl?.querySelector<HTMLElement>(
+            `[data-tag="${cssEscape(target)}"]`,
+          );
+          el?.scrollIntoView({ block: "center" });
+        }, 30);
+      }
+    } finally {
+      this.rendering = false;
+      if (this.pendingRefresh) {
+        this.pendingRefresh = false;
+        this.refresh();
+      }
+    }
+  }
+
+  private buildModel(): TagTreeModel {
+    const inputs: TagFileInput[] = this.app.vault.getMarkdownFiles().map((f) => ({
+      path: f.path,
+      basename: f.basename,
+      tags: getNoteTags(this.app, f),
+      words: WORD_CACHE.get(f.path)?.words ?? 0,
+    }));
+    return buildTagTreeModel(inputs, { ignoreRoots: this.ignoreRoots });
+  }
+
+  // ───────────────────────────── 渲染入口 ─────────────────────────────
+
+  private render(host: HTMLElement): void {
+    this.renderToolbar(host);
+    if (this.specialPanelOpen) this.renderSpecialPanel(host);
+    const body = host.createDiv({ cls: "wtt-body" });
+    if (!this.wordsReady) {
+      this.renderSkeleton(body);
+      return;
+    }
+    if (this.mode === "local") this.renderLocalMode(body);
+    else this.renderTreeMode(body);
+  }
+
+  private renderSkeleton(parent: HTMLElement): void {
+    const wrap = parent.createDiv({ cls: "wtt-skeleton", attr: { "aria-busy": "true" } });
+    wrap.createDiv({ cls: "wtt-skel-line wtt-skel-title" });
+    for (let i = 0; i < 7; i++) {
+      wrap.createDiv({ cls: "wtt-skel-line" });
+    }
+  }
+
+  private renderToolbar(host: HTMLElement): void {
+    const top = host.createDiv({ cls: "wtt-top" });
+    const row1 = top.createDiv({ cls: "wtt-top-row" });
+    const searchWrap = row1.createDiv({ cls: "wtt-search-wrap" });
+    const searchIco = searchWrap.createSpan({ cls: "wtt-search-ico" });
+    setIcon(searchIco, "search");
+    const search = searchWrap.createEl("input", {
+      cls: "wtt-search",
+      attr: {
+        type: "search",
+        placeholder: this.mode === "tree" ? "搜索标签或文件名…" : "筛选当前关系…",
+        "aria-label": "搜索标签或文件名",
+      },
+    });
+    search.value = this.filterText;
+    this.searchEl = search;
+    search.addEventListener("compositionstart", () => {
+      this.searchComposing = true;
+    });
+    search.addEventListener("compositionend", () => {
+      this.searchComposing = false;
+      this.filterText = search.value;
+      this.forceNext = true;
+      this.refresh(120);
+    });
+    search.addEventListener("input", () => {
+      if (this.searchComposing) return;
+      this.filterText = search.value;
+      this.refresh(140);
+    });
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && search.value) {
+        e.preventDefault();
+        search.value = "";
+        this.filterText = "";
+        this.forceNext = true;
+        this.refresh(0);
+      }
+    });
+    const more = row1.createEl("button", {
+      cls: "wtt-iconbtn",
+      attr: { type: "button", title: "排序、刷新与多选", "aria-label": "更多操作" },
+    });
+    setIcon(more, "ellipsis");
+    more.addEventListener("click", (e) => this.openMoreMenu(e));
+
+    const row2 = top.createDiv({ cls: "wtt-top-row wtt-top-sub" });
+    const seg = row2.createDiv({ cls: "wtt-seg", attr: { role: "tablist", "aria-label": "视图模式" } });
+    const mkMode = (mode: ViewMode, label: string, icon: string) => {
+      const b = seg.createEl("button", {
+        cls: "wtt-seg-btn",
+        attr: {
+          type: "button",
+          role: "tab",
+          "aria-selected": String(this.mode === mode),
+          title: mode === "tree" ? "增强文件夹式标签树" : "当前标签 / 当前文件的局部关系",
+        },
+      });
+      b.dataset.on = this.mode === mode ? "1" : "0";
+      const ico = b.createSpan({ cls: "wtt-seg-ico" });
+      setIcon(ico, icon);
+      b.createSpan({ text: label });
+      b.addEventListener("click", () => {
+        if (this.mode === mode) return;
+        this.mode = mode;
+        this.forceNext = true;
+        this.persistUi();
+        this.refresh(0);
+      });
+    };
+    mkMode("tree", "标签树", "list-tree");
+    mkMode("local", "局部关系", "waypoints");
+
+    const summary = row2.createSpan({ cls: "wtt-summary" });
+    if (!this.wordsReady || !this.model) {
+      summary.setText("正在统计…");
+    } else if (this.mode === "tree") {
+      summary.setText(
+        `已标 ${formatCount(this.model.taggedX)} 篇 · ${formatCount(this.model.taggedZ)} 次归属`,
+      );
+      summary.setAttribute(
+        "title",
+        "已标：至少有一个可见标签的去重文件数（X）\n归属：文件—标签挂接次数（Z，跨标签多次计）\n字数：正文+标题非空白字符数，进入视图时快照",
+      );
+    } else {
+      summary.setText(this.localSummaryText());
+    }
+  }
+
+  private localSummaryText(): string {
+    const m = this.model;
+    if (!m) return "";
+    if (this.localScope === "tag") {
+      const node = this.selectedTag ? m.allNodes.get(this.selectedTag) : null;
+      return node ? `#${node.full} · ${formatRatio(node.x, node.z)}` : "当前标签";
+    }
+    const f = this.activeTargetFile();
+    return f ? `当前文件 · ${f.basename}` : "当前文件";
+  }
+
+  private openMoreMenu(evt: MouseEvent): void {
+    const menu = new Menu();
+    menu.addItem((i) => i.setTitle("排序").setIcon("arrow-down-wide-narrow").setDisabled(true));
+    const sortItems: Array<[TagTreeSortMode, string]> = [
+      ["name", "名称"],
+      ["files", "文件数（X）"],
+      ["words", "字数（W）"],
+    ];
+    for (const [mode, label] of sortItems) {
+      menu.addItem((i) =>
+        i
+          .setTitle(`${this.sortMode === mode ? "✓ " : "　"}${label}`)
+          .onClick(() => {
+            this.sortMode = mode;
+            this.forceNext = true;
+            this.persistUi();
+            this.refresh(0);
+          }),
+      );
+    }
+    menu.addSeparator();
+    menu.addItem((i) =>
+      i
+        .setTitle("特殊标签管理（忽略 / 去一级）")
+        .setIcon("settings-2")
+        .onClick(() => {
+          this.specialPanelOpen = !this.specialPanelOpen;
+          this.forceNext = true;
+          this.refresh(0);
+        }),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle("刷新字数（重新快照）")
+        .setIcon("refresh-cw")
+        .onClick(() => {
+          new Notice("正在重新统计字数…");
+          void this.refreshWords(true);
+        }),
+    );
+    if (this.mode === "tree") {
+      menu.addItem((i) =>
+        i
+          .setTitle("展开可见两层")
+          .setIcon("chevrons-down")
+          .onClick(() => {
+            this.collapsed.clear();
+            this.expandedDeep.clear();
+            this.expandedBig.clear();
+            this.forceNext = true;
+            this.persistCollapsed();
+            this.persistUi();
+            this.refresh(0);
+          }),
+      );
+      menu.addItem((i) =>
+        i
+          .setTitle("全部折叠")
+          .setIcon("chevrons-up")
+          .onClick(() => {
+            const m = this.model;
+            if (m) for (const n of m.allNodes.values()) this.collapsed.add(n.full);
+            this.forceNext = true;
+            this.persistCollapsed();
+            this.refresh(0);
+          }),
+      );
+      menu.addSeparator();
+      menu.addItem((i) =>
+        i
+          .setTitle(this.batchMode ? "退出多选" : "多选标签（批量改名 / 删除 / 新增）")
+          .setIcon("square-check-big")
+          .onClick(() => {
+            this.batchMode = !this.batchMode;
+            if (!this.batchMode) this.selectedTags.clear();
+            this.forceNext = true;
+            this.refresh(0);
+          }),
+      );
+    }
+    if (this.mode === "local") {
+      menu.addItem((i) =>
+        i
+          .setTitle("回到标签树")
+          .setIcon("arrow-left")
+          .onClick(() => {
+            this.mode = "tree";
+            this.forceNext = true;
+            this.persistUi();
+            this.refresh(0);
+          }),
+      );
+    }
+    menu.showAtMouseEvent(evt);
+  }
+
+  // ───────────────────────────── 标签树模式 ─────────────────────────────
+
+  private renderTreeMode(body: HTMLElement): void {
+    const m = this.model;
+    if (!m) return;
+    if (this.batchMode) this.renderBatchBar(body);
+    if (this.wordsReady && m.taggedX === 0 && m.untaggedX === 0) {
+      body.appendChild(
+        buildEmptyState({
+          icon: "tags",
+          text: "还没有任何标签。可在笔记 frontmatter 的 tags，或正文写 #标签 后回到这里查看。",
+        }),
+      );
+      return;
+    }
+    this.renderRootSummary(body, m);
+    const roots = flattenSkipRoots(m.roots, this.skipRoots);
+    const filter = this.filterText.trim().toLowerCase();
+    for (const root of sortTagNodes(roots, this.sortMode)) {
+      this.renderFolder(body, root, 1, filter);
+    }
+    this.renderUntagged(body, m, filter);
+  }
+
+  private renderRootSummary(body: HTMLElement, m: TagTreeModel): void {
+    const row = body.createDiv({ cls: "wtt-rootsum" });
+    this.bindDropTarget(row, "__root__");
+    const line1 = row.createDiv({ cls: "wtt-line1" });
+    const ico = line1.createSpan({ cls: "wtt-folder-ico" });
+    setIcon(ico, "tags");
+    line1.createSpan({ cls: "wtt-name wtt-rootsum-name", text: "全部标签" });
+    line1.createSpan({
+      cls: "wtt-ratio",
+      text: formatRatio(m.taggedX, m.taggedZ),
+      attr: {
+        title: `X 文件数 ${m.taggedX}（去重） / Z 归属数 ${m.taggedZ}（文件—标签挂接次数）`,
+      },
+    });
+    const info = row.createDiv({ cls: "wtt-info" });
+    info.createSpan({
+      cls: "wtt-words",
+      text: formatWordCount(m.taggedWords),
+      attr: { title: "已标文件字数合计（正文+标题非空白字符数，去重）" },
+    });
+  }
+
+  private isRawCollapsed(node: TagTreeNode, depth: number): boolean {
+    if (this.collapsed.has(node.full)) return true;
+    if (depth >= 2 && !this.expandedDeep.has(node.full)) return true;
+    if (
+      node.children.size > this.branchCap &&
+      !this.expandedDeep.has(node.full) &&
+      !this.expandedBig.has(node.full)
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  private toggleFolder(node: TagTreeNode, depth: number): void {
+    const wasCollapsed = this.isRawCollapsed(node, depth);
+    if (wasCollapsed) {
+      this.collapsed.delete(node.full);
+      this.expandedDeep.add(node.full);
+      this.expandedBig.add(node.full);
+    } else {
+      this.collapsed.add(node.full);
+      this.expandedDeep.delete(node.full);
+      this.expandedBig.delete(node.full);
+    }
+    this.forceNext = true;
+    this.persistCollapsed();
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  private branchMatches(node: TagTreeNode, filter: string): boolean {
+    if (!filter) return true;
+    if (node.full.toLowerCase().includes(filter) || node.name.toLowerCase().includes(filter)) return true;
+    if (node.directFiles.some((f) => f.basename.toLowerCase().includes(filter))) return true;
+    for (const child of node.children.values()) {
+      if (this.branchMatches(child, filter)) return true;
+    }
+    return false;
+  }
+
+  /** 单链压缩：联邦制(无直属) › 德国(无直属) › 普鲁士 压成一行展示，分叉处才真正缩进。 */
+  private compressChain(node: TagTreeNode, filter: string): { target: TagTreeNode; label: string } {
+    let target = node;
+    const names = [node.name];
+    if (!filter) {
+      while (target.children.size === 1 && target.direct === 0) {
+        const only = Array.from(target.children.values())[0];
+        if (!only) break;
+        names.push(only.name);
+        target = only;
+      }
+    }
+    return { target, label: names.join(" › ") };
+  }
+
+  private renderFolder(
+    parent: HTMLElement,
+    node: TagTreeNode,
+    depth: number,
+    filter: string,
+  ): void {
+    if (filter && !this.branchMatches(node, filter)) return;
+    const { target, label } = this.compressChain(node, filter);
+    const selfMatch =
+      !filter ||
+      target.full.toLowerCase().includes(filter) ||
+      target.name.toLowerCase().includes(filter) ||
+      node.full.toLowerCase().includes(filter) ||
+      node.name.toLowerCase().includes(filter);
+    const hasChildren = target.children.size > 0;
+    const hasDirect = target.direct > 0;
+    const hasSub = hasChildren || hasDirect;
+    const isCollapsed = !!filter ? false : this.isRawCollapsed(target, depth);
+    const dAttr = String(Math.min(3, depth));
+
+    const row = parent.createDiv({ cls: "wtt-folder" });
+    row.dataset.tag = target.full;
+    row.dataset.depth = dAttr;
+    row.dataset.collapsed = isCollapsed ? "1" : "0";
+    if (this.batchMode) row.addClass("is-batch");
+    row.dataset.selected = this.batchMode && this.selectedTags.has(target.full) ? "1" : "0";
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-expanded", hasSub ? String(!isCollapsed) : "0");
+
+    const line1 = row.createDiv({ cls: "wtt-line1" });
+    if (this.batchMode) {
+      const check = line1.createSpan({
+        cls: "wtt-check",
+        attr: { role: "checkbox", "aria-checked": String(this.selectedTags.has(target.full)) },
+      });
+      setIcon(check, this.selectedTags.has(target.full) ? "square-check-big" : "square");
+    }
+    const toggle = line1.createEl("button", {
+      cls: "wtt-toggle",
+      attr: {
+        type: "button",
+        "aria-label": isCollapsed ? `展开 ${target.full}` : `折叠 ${target.full}`,
+        title: isCollapsed ? "展开" : "折叠",
+      },
+    });
+    setIcon(toggle, hasChildren ? (isCollapsed ? "chevron-right" : "chevron-down") : "chevron-right");
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!hasSub) return;
+      this.toggleFolder(target, depth);
+    });
+
+    const folderIco = line1.createSpan({ cls: "wtt-folder-ico" });
+    setIcon(folderIco, hasChildren ? (isCollapsed ? "folder" : "folder-open") : "tag");
+
+    const name = line1.createSpan({
+      cls: "wtt-name" + (this.highlightTag === target.full ? " is-hit" : ""),
+      text: label,
+      attr: { title: target.full },
+    });
+    void name;
+
+    if (!this.batchMode) {
+      const rel = line1.createEl("button", {
+        cls: "wtt-rel-btn",
+        attr: {
+          type: "button",
+          title: `查看 #${target.full} 的局部关系`,
+          "aria-label": `查看 #${target.full} 的局部关系`,
+        },
+      });
+      setIcon(rel, "waypoints");
+      rel.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.enterLocalTag(target.full);
+      });
+    }
+
+    const ratio = line1.createSpan({
+      cls: "wtt-ratio",
+      text: formatRatio(target.x, target.z),
+      attr: {
+        title:
+          `X 文件数 ${target.x}（子树去重） / Z 归属数 ${target.z}（文件—标签挂接次数）` +
+          (target.x === target.z ? "（X=Z，只显示一个数）" : ""),
+      },
+    });
+    void ratio;
+
+    const info = row.createDiv({ cls: "wtt-info" });
+    info.createSpan({
+      cls: "wtt-words",
+      text: formatWordCount(target.words),
+      attr: { title: `字数 W ${target.words}（子树去重）` },
+    });
+    if (target.direct > 0) {
+      info.createSpan({ cls: "wtt-info-dot", text: "·" });
+      info.createSpan({
+        cls: "wtt-direct-n",
+        text: `直属 ${formatCount(target.direct)}`,
+        attr: { title: "直属 = 文件标签里明确写了本标签的文件数，不含子孙" },
+      });
+    }
+
+    const activate = (): void => {
+      if (Date.now() - this.lastDragEndAt < 250) return;
+      if (this.batchMode) {
+        this.toggleSelect(target.full);
+        return;
+      }
+      if (!hasSub) return;
+      this.toggleFolder(target, depth);
+    };
+    row.addEventListener("click", activate);
+    row.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if ((e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      activate();
+    });
+    row.addEventListener("contextmenu", (e) => {
+      if (this.batchMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.openTagMenu(e, target);
+    });
+    if (!this.batchMode) {
+      this.bindDragTag(row, target.full);
+      this.bindDropTarget(row, target.full);
+    }
+
+    if (isCollapsed) return;
+
+    const childNodes = sortTagNodes(Array.from(target.children.values()), this.sortMode);
+    for (const child of childNodes) {
+      this.renderFolder(parent, child, depth + 1, filter);
+    }
+    if (hasDirect) {
+      const directFiles =
+        !filter || selfMatch
+          ? target.directFiles
+          : target.directFiles.filter((f) => f.basename.toLowerCase().includes(filter));
+      if (directFiles.length) {
+        this.renderDirectGroup(parent, target, directFiles, depth + 1, filter);
+      }
+    }
+    void ratio;
+  }
+
+  private isDirectExpanded(node: TagTreeNode, depth: number): boolean {
+    if (this.filterText.trim()) return true;
+    if (this.collapsedDirect.has(node.full)) return false;
+    if (this.expandedDirect.has(node.full)) return true;
+    return depth <= 2 && node.directFiles.length <= 12;
+  }
+
+  private toggleDirect(node: TagTreeNode, depth: number): void {
+    const expanded = this.isDirectExpanded(node, depth);
+    if (expanded) {
+      this.collapsedDirect.add(node.full);
+      this.expandedDirect.delete(node.full);
+    } else {
+      this.collapsedDirect.delete(node.full);
+      this.expandedDirect.add(node.full);
+    }
+    this.forceNext = true;
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  private renderDirectGroup(
+    parent: HTMLElement,
+    node: TagTreeNode,
+    files: TagFileInput[],
+    depth: number,
+    filter: string,
+  ): void {
+    const expanded = this.isDirectExpanded(node, depth);
+    const row = parent.createDiv({ cls: "wtt-folder wtt-direct" });
+    row.dataset.tag = `direct:${node.full}`;
+    row.dataset.depth = String(Math.min(3, depth));
+    row.dataset.collapsed = expanded ? "0" : "1";
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-expanded", String(expanded));
+    this.bindDropTarget(row, node.full);
+
+    const line1 = row.createDiv({ cls: "wtt-line1" });
+    const toggle = line1.createEl("button", {
+      cls: "wtt-toggle",
+      attr: { type: "button", "aria-label": expanded ? "折叠直属文件" : "展开直属文件" },
+    });
+    setIcon(toggle, expanded ? "chevron-down" : "chevron-right");
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.toggleDirect(node, depth);
+    });
+    const ico = line1.createSpan({ cls: "wtt-folder-ico wtt-direct-ico" });
+    setIcon(ico, "files");
+    line1.createSpan({ cls: "wtt-name wtt-direct-name", text: "直属文件" });
+    line1.createSpan({
+      cls: "wtt-ratio",
+      text: formatCount(files.length),
+      attr: { title: `直属 #${node.full} 的文件数；点开是文件，不是标签分类` },
+    });
+    const info = row.createDiv({ cls: "wtt-info" });
+    info.createSpan({
+      cls: "wtt-words",
+      text: formatWordCount(node.directWords),
+      attr: { title: `直属文件字数 ${node.directWords}` },
+    });
+    const activate = (): void => this.toggleDirect(node, depth);
+    row.addEventListener("click", activate);
+    row.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if ((e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      activate();
+    });
+    if (!expanded) return;
+    for (const file of [...files].sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"))) {
+      this.renderFileRow(parent, file, node.full, depth + 1, filter);
+    }
+  }
+
+  private renderFileRow(
+    parent: HTMLElement,
+    file: TagFileInput,
+    branchFull: string,
+    depth: number,
+    filter: string,
+  ): void {
+    if (filter && !file.basename.toLowerCase().includes(filter) && !branchFull.toLowerCase().includes(filter)) {
+      // 标签名命中时整支文件都显示；仅文件名筛选时只留下命中的文件
+      const branchMatch = branchFull.toLowerCase().includes(filter);
+      if (!branchMatch) return;
+    }
+    const row = parent.createDiv({ cls: "wtt-file" });
+    row.dataset.depth = String(Math.min(3, depth));
+    row.dataset.path = file.path;
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("role", "link");
+    this.bindDragFile(row, file);
+
+    const l1 = row.createDiv({ cls: "wtt-file-line1" });
+    l1.createSpan({ cls: "wtt-file-title", text: file.basename });
+    const info = row.createDiv({ cls: "wtt-info wtt-file-info" });
+    info.createSpan({
+      cls: "wtt-words",
+      text: formatWordCount(file.words),
+      attr: { title: `字数 ${file.words}（正文+标题非空白字符数）` },
+    });
+
+    const others = outsideTags(file, branchFull).filter((t) => !isIgnoredTag(t, this.ignoreRoots));
+    if (others.length === 1) {
+      const l3 = row.createDiv({ cls: "wtt-file-tags" });
+      this.mkTagChip(l3, others[0]);
+    } else if (others.length > 1) {
+      const l3 = row.createDiv({ cls: "wtt-file-tags" });
+      const btn = l3.createEl("button", {
+        cls: "wtt-tag-more",
+        attr: {
+          type: "button",
+          "aria-expanded": "false",
+          title: `还属于其他 ${others.length} 个标签，点击展开`,
+        },
+      });
+      const ico = btn.createSpan({ cls: "wtt-tag-more-ico" });
+      setIcon(ico, "info");
+      btn.createSpan({ text: String(others.length) });
+      const chips = l3.createDiv({ cls: "wtt-tag-chips" });
+      chips.hidden = true;
+      for (const t of others) this.mkTagChip(chips, t);
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = chips.hidden;
+        chips.hidden = !open;
+        btn.setAttribute("aria-expanded", String(open));
+      });
+    }
+
+    const open = (): void => {
+      if (Date.now() - this.lastDragEndAt < 250) return;
+      const tf = this.app.vault.getAbstractFileByPath(file.path);
+      if (tf instanceof TFile) {
+        void this.app.workspace.getLeaf(false).openFile(tf);
+      } else {
+        new Notice("文件已不存在，标签将在下次刷新后更新。");
+      }
+    };
+    row.addEventListener("click", (e) => {
+      if ((e.target as HTMLElement).closest("button")) return;
+      open();
+    });
+    row.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if ((e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      open();
+    });
+  }
+
+  private mkTagChip(parent: HTMLElement, tag: string): HTMLElement {
+    const chip = parent.createEl("button", {
+      cls: "wtt-chip",
+      attr: {
+        type: "button",
+        title: `跳到标签 #${tag}`,
+        "aria-label": `跳到标签 ${tag}`,
+      },
+      text: tag,
+    });
+    chip.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.revealTag(tag);
+    });
+    return chip;
+  }
+
+  private isUntaggedExpanded(): boolean {
+    if (this.filterText.trim()) return true;
+    if (this.untaggedTouched) return this.untaggedOpen;
+    // 默认：未分类 <= 12 篇时展开，直接能看到这些零散文件；更多时折叠但行始终可见。
+    return (this.model?.untaggedX ?? 0) <= 12;
+  }
+
+  private toggleUntagged(): void {
+    const was = this.isUntaggedExpanded();
+    this.untaggedTouched = true;
+    this.untaggedOpen = !was;
+    this.forceNext = true;
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  private renderUntagged(body: HTMLElement, m: TagTreeModel, filter: string): void {
+    const expanded = this.isUntaggedExpanded();
+    if (filter && !m.untaggedFiles.some((f) => f.basename.toLowerCase().includes(filter))) {
+      if (!"未分类".includes(filter)) return;
+    }
+    const row = body.createDiv({ cls: "wtt-folder wtt-untagged" });
+    row.dataset.tag = "__untagged__";
+    row.dataset.depth = "1";
+    row.dataset.collapsed = expanded ? "0" : "1";
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-expanded", String(expanded));
+    const line1 = row.createDiv({ cls: "wtt-line1" });
+    const toggle = line1.createEl("button", {
+      cls: "wtt-toggle",
+      attr: { type: "button", "aria-label": expanded ? "折叠未分类" : "展开未分类" },
+    });
+    setIcon(toggle, expanded ? "chevron-down" : "chevron-right");
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.toggleUntagged();
+    });
+    const ico = line1.createSpan({ cls: "wtt-folder-ico" });
+    setIcon(ico, "circle-slash");
+    line1.createSpan({ cls: "wtt-name wtt-untagged-name", text: "未分类" });
+    line1.createSpan({
+      cls: "wtt-ratio",
+      text: formatCount(m.untaggedX),
+      attr: { title: `没有任何可见标签的文件数 ${m.untaggedX}（含只有被忽略标签的文件）` },
+    });
+    const info = row.createDiv({ cls: "wtt-info" });
+    info.createSpan({ cls: "wtt-words", text: formatWordCount(m.untaggedWords) });
+    const activate = (): void => this.toggleUntagged();
+    row.addEventListener("click", activate);
+    row.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if ((e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      activate();
+    });
+    this.bindDropTarget(row, "__untagged__");
+    if (!expanded) return;
+    const files = filter
+      ? m.untaggedFiles.filter((f) => f.basename.toLowerCase().includes(filter))
+      : m.untaggedFiles;
+    for (const f of [...files].sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"))) {
+      this.renderFileRow(body, f, "", 2, "");
+    }
+  }
+
+  // ───────────────────────────── 局部关系模式 ─────────────────────────────
+
+  private enterLocalTag(full: string): void {
+    this.selectedTag = full;
+    this.localScope = "tag";
+    this.mode = "local";
+    this.forceNext = true;
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  private activeTargetFile(): TFile | null {
+    if (this.pinnedPath) {
+      const f = this.app.vault.getAbstractFileByPath(this.pinnedPath);
+      return f instanceof TFile ? f : null;
+    }
+    const af = this.app.workspace.getActiveFile();
+    return af instanceof TFile && af.extension === "md" ? af : null;
+  }
+
+  private renderLocalMode(body: HTMLElement): void {
+    const m = this.model;
+    if (!m) return;
+    const head = body.createDiv({ cls: "wtt-local-head" });
+    const back = head.createEl("button", {
+      cls: "wtt-backbtn",
+      attr: { type: "button", title: "回到标签树" },
+    });
+    setIcon(back.createSpan({ cls: "wtt-backico" }), "arrow-left");
+    back.createSpan({ text: "标签树" });
+    back.addEventListener("click", () => {
+      this.mode = "tree";
+      this.forceNext = true;
+      this.persistUi();
+      this.refresh(0);
+    });
+    const scopeSeg = head.createDiv({ cls: "wtt-seg wtt-seg-sm", attr: { role: "tablist", "aria-label": "局部关系范围" } });
+    const mkScope = (scope: LocalScope, label: string) => {
+      const b = scopeSeg.createEl("button", {
+        cls: "wtt-seg-btn",
+        attr: { type: "button", role: "tab", "aria-selected": String(this.localScope === scope) },
+        text: label,
+      });
+      b.dataset.on = this.localScope === scope ? "1" : "0";
+      b.addEventListener("click", () => {
+        if (scope === "tag" && !this.selectedTag) {
+          new Notice("先在标签树里点一个标签的「局部关系」按钮。");
+          return;
+        }
+        this.localScope = scope;
+        this.forceNext = true;
+        this.persistUi();
+        this.refresh(0);
+      });
+    };
+    mkScope("tag", "当前标签");
+    mkScope("file", "当前文件");
+
+    if (this.localScope === "tag") this.renderLocalTag(body, m);
+    else this.renderLocalFile(body);
+  }
+
+  private renderLocalTag(body: HTMLElement, m: TagTreeModel): void {
+    const node = this.selectedTag ? m.allNodes.get(this.selectedTag) : null;
+    if (!node) {
+      body.appendChild(
+        buildEmptyState({
+          icon: "waypoints",
+          text: "还没有选择标签。回到标签树，点某个标签行右侧的关系按钮进入。",
+        }),
+      );
+      return;
+    }
+    const head = body.createDiv({ cls: "wtt-local-title" });
+    const ico = head.createSpan({ cls: "wtt-folder-ico" });
+    setIcon(ico, "tag");
+    head.createSpan({ cls: "wtt-local-name", text: `#${node.full}` });
+    head.createSpan({ cls: "wtt-ratio", text: formatRatio(node.x, node.z) });
+    const meta = body.createDiv({ cls: "wtt-local-meta" });
+    meta.setText(`${formatWordCount(node.words)} · 直属 ${formatCount(node.direct)}`);
+
+    this.renderSection(body, "直属文件", node.directFiles.length, (list) => {
+      if (!node.directFiles.length) {
+        list.createDiv({ cls: "wtt-hint", text: "本标签没有直属文件；文件都在子标签里。" });
+        return;
+      }
+      for (const f of [...node.directFiles].sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"))) {
+        this.renderFileRow(list, f, node.full, 1, "");
+      }
+    });
+
+    const kids = sortTagNodes(Array.from(node.children.values()), this.sortMode);
+    if (kids.length) {
+      this.renderSection(body, "子标签", kids.length, (list) => {
+        for (const k of kids) {
+          const row = list.createDiv({ cls: "wtt-local-tag-row" });
+          row.setAttribute("tabindex", "0");
+          row.setAttribute("role", "button");
+          const ico2 = row.createSpan({ cls: "wtt-folder-ico" });
+          setIcon(ico2, k.children.size ? "folder" : "tag");
+          row.createSpan({ cls: "wtt-local-tag-name", text: k.name });
+          row.createSpan({ cls: "wtt-local-tag-words", text: formatWordCount(k.words) });
+          row.createSpan({ cls: "wtt-ratio", text: formatRatio(k.x, k.z) });
+          const go = (): void => this.enterLocalTag(k.full);
+          row.addEventListener("click", go);
+          row.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              go();
+            }
+          });
+        }
+      });
+    }
+
+    const cross = [...node.subtreeFiles.values()]
+      .filter((f) => outsideTags(f, node.full).length > 0)
+      .sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"));
+    this.renderSection(body, "跨标签笔记", cross.length, (list) => {
+      if (!cross.length) {
+        list.createDiv({
+          cls: "wtt-hint",
+          text: "这个分支里的笔记没有挂到分支外的其他标签；跨主题的文件会出现在这里。",
+        });
+        return;
+      }
+      const limit = 60;
+      for (const f of cross.slice(0, limit)) {
+        this.renderFileRow(list, f, node.full, 1, "");
+      }
+      if (cross.length > limit) {
+        list.createDiv({ cls: "wtt-hint", text: `还有 ${cross.length - limit} 篇跨标签笔记未显示。` });
+      }
+    });
+  }
+
+  private renderSection(
+    parent: HTMLElement,
+    title: string,
+    count: number,
+    build: (list: HTMLElement) => void,
+  ): void {
+    const sec = parent.createDiv({ cls: "wtt-section" });
+    const h = sec.createDiv({ cls: "wtt-sec-head" });
+    h.createSpan({ cls: "wtt-sec-title", text: title });
+    h.createSpan({ cls: "wtt-sec-count", text: String(count) });
+    const list = sec.createDiv({ cls: "wtt-sec-body" });
+    build(list);
+  }
+
+  private renderLocalFile(body: HTMLElement): void {
+    const file = this.activeTargetFile();
+    if (!file) {
+      body.appendChild(
+        buildEmptyState({
+          icon: "crosshair",
+          text: "打开一篇笔记后，这里会显示它的标签、同标签笔记和出链 / 反链。",
+        }),
+      );
+      return;
+    }
+    const head = body.createDiv({ cls: "wtt-local-title" });
+    const ico = head.createSpan({ cls: "wtt-folder-ico" });
+    setIcon(ico, "file-text");
+    head.createSpan({ cls: "wtt-local-name", text: file.basename });
+    const pin = body.createEl("button", {
+      cls: "wtt-pinbtn",
+      attr: { type: "button", title: this.pinnedPath ? "已锁定：切换笔记不跟随" : "跟随当前笔记" },
+      text: this.pinnedPath ? "已锁定" : "跟随",
+    });
+    pin.addEventListener("click", () => {
+      this.pinnedPath = this.pinnedPath ? null : file.path;
+      this.forceNext = true;
+      this.refresh(0);
+    });
+
+    const tags = getNoteTags(this.app, file);
+    if (!tags.length) {
+      const hint = body.createDiv({
+        cls: "wtt-hint",
+        text: "「" + file.basename + "」还没有标签：可在 frontmatter 加 tags，或在正文写 #标签。",
+      });
+      void hint;
+    } else {
+      const chips = body.createDiv({ cls: "wtt-local-chips" });
+      for (const t of tags) {
+        const chip = chips.createEl("button", {
+          cls: "wtt-chip",
+          attr: { type: "button", title: `查看 #${t} 的局部关系`, text: t },
+        });
+        chip.addEventListener("click", () => this.enterLocalTag(t));
+      }
+    }
+
+    // 同标签的其他笔记（去重，最多 40）
+    const seen = new Set<string>([file.path]);
+    const siblings: TagFileInput[] = [];
+    for (const t of tags) {
+      const node = this.model?.allNodes.get(t);
+      if (!node) continue;
+      for (const f of node.subtreeFiles.values()) {
+        if (seen.has(f.path)) continue;
+        seen.add(f.path);
+        siblings.push(f);
+      }
+    }
+    siblings.sort((a, b) => a.basename.localeCompare(b.basename, "zh-CN"));
+    this.renderSection(body, "同标签的其他笔记", siblings.length, (list) => {
+      if (!siblings.length) {
+        list.createDiv({ cls: "wtt-hint", text: "这些标签下目前没有其他笔记。" });
+        return;
+      }
+      for (const f of siblings.slice(0, 40)) this.renderLocalLink(list, f.path, f.basename, formatWordCount(f.words));
+      if (siblings.length > 40) {
+        list.createDiv({ cls: "wtt-hint", text: `还有 ${siblings.length - 40} 篇未显示。` });
+      }
+    });
+
+    const resolved = this.app.metadataCache.resolvedLinks as Record<string, Record<string, unknown>>;
+    const outgoing = Object.keys(resolved?.[file.path] ?? {}).filter((p) => {
+      return this.app.vault.getAbstractFileByPath(p) instanceof TFile;
+    });
+    const incoming = (this.inboundIndex().get(file.path) ?? []).slice();
+    this.renderSection(body, "出链", outgoing.length, (list) => {
+      if (!outgoing.length) {
+        list.createDiv({ cls: "wtt-hint", text: "这篇笔记没有引用其他笔记。" });
+        return;
+      }
+      for (const p of outgoing.slice(0, 30)) this.renderLocalLink(list, p, this.labelOfPath(p), "");
+      if (outgoing.length > 30) list.createDiv({ cls: "wtt-hint", text: `还有 ${outgoing.length - 30} 条出链。` });
+    });
+    this.renderSection(body, "反链", incoming.length, (list) => {
+      if (!incoming.length) {
+        list.createDiv({ cls: "wtt-hint", text: "还没有其他笔记引用它。" });
+        return;
+      }
+      for (const p of incoming.slice(0, 30)) this.renderLocalLink(list, p, this.labelOfPath(p), "");
+      if (incoming.length > 30) list.createDiv({ cls: "wtt-hint", text: `还有 ${incoming.length - 30} 条反链。` });
+    });
+  }
+
+  private labelOfPath(path: string): string {
+    const tf = this.app.vault.getAbstractFileByPath(path);
+    return tf instanceof TFile ? tf.basename : path.replace(/\.md$/, "");
+  }
+
+  private renderLocalLink(parent: HTMLElement, path: string, label: string, words: string): void {
+    const row = parent.createDiv({ cls: "wtt-local-link" });
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("role", "link");
+    const ico = row.createSpan({ cls: "wtt-local-link-ico" });
+    setIcon(ico, "file-text");
+    row.createSpan({ cls: "wtt-local-link-name", text: label });
+    if (words) row.createSpan({ cls: "wtt-local-link-words", text: words });
+    const open = (): void => {
+      const tf = this.app.vault.getAbstractFileByPath(path);
+      if (tf instanceof TFile) void this.app.workspace.getLeaf(false).openFile(tf);
+    };
+    row.addEventListener("click", open);
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    });
+  }
+
+  private inboundIndex(): Map<string, string[]> {
+    if (this.inboundCache) return this.inboundCache;
+    const resolved = this.app.metadataCache.resolvedLinks as Record<string, Record<string, unknown>>;
+    const map = new Map<string, string[]>();
+    for (const [src, targets] of Object.entries(resolved ?? {})) {
+      for (const tgt of Object.keys(targets ?? {})) {
+        let arr = map.get(tgt);
+        if (!arr) {
+          arr = [];
+          map.set(tgt, arr);
+        }
+        arr.push(src);
+      }
+    }
+    this.inboundCache = map;
+    return map;
+  }
+
+  // ───────────────────────────── 拖拽：文件 / 标签 ─────────────────────────────
+
+  private setDragPayload(evt: DragEvent, payload: DragPayload, row: HTMLElement): void {
+    const dt = evt.dataTransfer;
+    if (!dt) return;
+    dt.setData(DND_MIME, JSON.stringify(payload));
+    dt.setData("text/plain", payload.type === "file" ? payload.path : `#${payload.tag}`);
+    dt.effectAllowed = payload.type === "file" ? "copy" : "move";
+    row.addClass("is-dragging");
+  }
+
+  private readDragPayload(evt: DragEvent): DragPayload | null {
+    const raw = evt.dataTransfer?.getData(DND_MIME);
+    if (!raw) return null;
+    try {
+      const p = JSON.parse(raw) as Partial<DragPayload>;
+      if (p.type === "file" && typeof p.path === "string") return { type: "file", path: p.path };
+      if (p.type === "tag" && typeof p.tag === "string") return { type: "tag", tag: p.tag };
+    } catch {
+      /* noop */
+    }
+    return null;
+  }
+
+  private dragHasPayload(evt: DragEvent): boolean {
+    const types = Array.from(evt.dataTransfer?.types ?? []);
+    return types.includes(DND_MIME);
+  }
+
+  private bindDragFile(row: HTMLElement, file: TagFileInput): void {
+    if (this.batchMode) return;
+    row.setAttribute("draggable", "true");
+    row.addEventListener("dragstart", (evt) => {
+      this.setDragPayload(evt, { type: "file", path: file.path }, row);
+    });
+    row.addEventListener("dragend", () => {
+      row.removeClass("is-dragging");
+      this.lastDragEndAt = Date.now();
+    });
+  }
+
+  private bindDragTag(row: HTMLElement, tag: string): void {
+    row.setAttribute("draggable", "true");
+    row.addEventListener("dragstart", (evt) => {
+      this.setDragPayload(evt, { type: "tag", tag }, row);
+    });
+    row.addEventListener("dragend", () => {
+      row.removeClass("is-dragging");
+      this.lastDragEndAt = Date.now();
+    });
+  }
+
+  /** 所有文件夹行 / 直属文件组 / 根汇总 / 未分类都可作为放置目标。 */
+  private bindDropTarget(row: HTMLElement, target: string): void {
+    let enterDepth = 0;
+    const clear = (): void => {
+      enterDepth = 0;
+      row.removeClass("is-drop-target");
+    };
+    row.addEventListener("dragenter", (evt) => {
+      if (!this.dragHasPayload(evt)) return;
+      evt.preventDefault();
+      enterDepth += 1;
+      row.addClass("is-drop-target");
+    });
+    row.addEventListener("dragover", (evt) => {
+      if (!this.dragHasPayload(evt)) return;
+      evt.preventDefault();
+      if (evt.dataTransfer) {
+        evt.dataTransfer.dropEffect = target === "__untagged__" || target === "__root__" ? "move" : "copy";
+      }
+      row.addClass("is-drop-target");
+    });
+    row.addEventListener("dragleave", (evt) => {
+      enterDepth = Math.max(0, enterDepth - 1);
+      const rt = evt.relatedTarget;
+      if (enterDepth === 0 && !(rt instanceof Node && row.contains(rt))) {
+        row.removeClass("is-drop-target");
+      }
+    });
+    row.addEventListener("drop", (evt) => {
+      clear();
+      if (!this.dragHasPayload(evt)) return;
+      evt.preventDefault();
+      evt.stopPropagation();
+      this.lastDragEndAt = Date.now();
+      const payload = this.readDragPayload(evt);
+      if (!payload) return;
+      if (payload.type === "file") {
+        if (target === "__root__") return;
+        if (target === "__untagged__") this.dropFileToUntagged(payload.path);
+        else this.dropFileToTag(payload.path, target);
+        return;
+      }
+      if (target === "__untagged__") return;
+      if (target === "__root__") this.dropTagToRoot(payload.tag);
+      else this.dropTagIntoTag(payload.tag, target);
+    });
+  }
+
+  /** 拖文件到标签：添加该标签（不删旧标签；标签本就是多归属）。 */
+  private dropFileToTag(filePath: string, tag: string): void {
+    const tf = this.app.vault.getAbstractFileByPath(filePath);
+    if (!(tf instanceof TFile)) return;
+    const want = normalizeTag(tag);
+    if (!want) return;
+    const cur = getNoteTags(this.app, tf).map((t) => normalizeTag(t));
+    if (cur.includes(want)) {
+      new Notice(`「${tf.basename}」已经有 #${want}。`);
+      return;
+    }
+    runBulkAction(this.plugin, {
+      title: `添加标签 #${want}`,
+      detail: `把 #${want} 添加到「${tf.basename}」（原有标签保留；标签是多归属，不是剪切移动）。`,
+      req: { files: [tf], kind: "tag", mode: "add", tags: [want], existing: "skip" },
+      onDone: () => {
+        this.forceNext = true;
+        this.refresh(0);
+      },
+    });
+  }
+
+  /** 拖文件到未分类：清空该文件的全部标签（含子孙/内联），执行前有确认弹窗。 */
+  private dropFileToUntagged(filePath: string): void {
+    const tf = this.app.vault.getAbstractFileByPath(filePath);
+    if (!(tf instanceof TFile)) return;
+    const tags = getNoteTags(this.app, tf);
+    if (!tags.length) {
+      new Notice("这篇笔记本来就没有标签。");
+      return;
+    }
+    runBulkAction(this.plugin, {
+      title: `移到未分类：清除「${tf.basename}」的全部标签`,
+      detail: `将清除 ${tags.map((t) => `#${t}`).join(" ")}（frontmatter 与正文内联一起清理），文件本身保留。`,
+      req: { files: [tf], kind: "tag", mode: "delete", tags, includeDescendants: false },
+      onDone: () => {
+        this.forceNext = true;
+        this.refresh(0);
+      },
+    });
+  }
+
+  private dropTagToRoot(fromTag: string): void {
+    const from = normalizeTag(fromTag);
+    if (!from.includes("/")) {
+      new Notice(`#${from} 已经在顶层。`);
+      return;
+    }
+    const leaf = from.split("/").pop() ?? from;
+    this.dropTagTo(from, leaf);
+  }
+
+  /** 拖标签到另一标签：整棵子树改挂到目标标签下（如 德国 → 联邦制：德国 → 联邦制/德国）。 */
+  private dropTagIntoTag(fromTag: string, targetTag: string): void {
+    const from = normalizeTag(fromTag);
+    const target = normalizeTag(targetTag);
+    if (!from || !target) return;
+    if (from === target) return;
+    if (target === from || target.startsWith(`${from}/`)) {
+      new Notice("不能把标签拖进它自己或它的子标签里。");
+      return;
+    }
+    const leaf = from.split("/").pop() ?? from;
+    const newTag = `${target}/${leaf}`;
+    this.dropTagTo(from, newTag);
+  }
+
+  private dropTagTo(from: string, newTag: string): void {
+    if (from === newTag) return;
+    const node = this.model?.allNodes.get(from);
+    if (!node) return;
+    const files = this.collectSubtreeFiles(node, true);
+    if (!files.length) {
+      new Notice(`#${from} 下没有笔记可改挂。`);
+      return;
+    }
+    runBulkAction(this.plugin, {
+      title: `移动标签 #${from} → #${newTag}`,
+      detail: `把 #${from}（含子标签，${files.length} 篇）整体改挂到 #${newTag}（标签重命名，frontmatter + 正文内联）。`,
+      req: {
+        files,
+        kind: "tag",
+        mode: "rename",
+        tag: from,
+        tagNewName: newTag,
+        includeDescendants: true,
+      },
+      onDone: () => {
+        // 若特殊标签列表里写的是旧名，同步成新名，避免规则悬空
+        const ig = this.ignoreRoots;
+        const ni = ig.map((r) => (r === from ? newTag : r));
+        if (ni.some((r, i) => r !== ig[i])) {
+          this.plugin.settings.tagTreeIgnoreTags = ni;
+          void this.plugin.saveSettings();
+        }
+        const sk = [...this.skipRoots];
+        const ns = sk.map((r) => (r === from ? newTag : r));
+        if (ns.some((r, i) => r !== sk[i])) {
+          this.plugin.settings.tagTreeSkipRoots = ns;
+          void this.plugin.saveSettings();
+        }
+        this.forceNext = true;
+        this.refresh(0);
+      },
+    });
+  }
+
+  // ───────────────────────────── 特殊标签管理 ─────────────────────────────
+
+  private renderSpecialPanel(parent: HTMLElement): void {
+    const box = parent.createDiv({ cls: "wtt-special" });
+    const head = box.createDiv({ cls: "wtt-special-head" });
+    head.createSpan({ cls: "wtt-special-title", text: "特殊标签" });
+    const close = head.createEl("button", {
+      cls: "wtt-special-close",
+      attr: { type: "button", title: "关闭特殊标签面板", "aria-label": "关闭特殊标签面板" },
+    });
+    setIcon(close, "x");
+    close.addEventListener("click", () => {
+      this.specialPanelOpen = false;
+      this.forceNext = true;
+      this.refresh(0);
+    });
+
+    const mkBlock = (
+      title: string,
+      hint: string,
+      items: string[],
+      placeholder: string,
+      onAdd: (v: string) => void,
+      onRemove: (v: string) => void,
+    ): void => {
+      const block = box.createDiv({ cls: "wtt-special-block" });
+      const label = block.createDiv({ cls: "wtt-special-label" });
+      label.createSpan({ cls: "wtt-special-label-text", text: title });
+      label.createSpan({ cls: "wtt-special-hint", text: hint });
+      const chips = block.createDiv({ cls: "wtt-special-chips" });
+      if (!items.length) {
+        chips.createSpan({ cls: "wtt-special-empty", text: "未设置" });
+      } else {
+        for (const item of items) {
+          const chip = chips.createSpan({ cls: "wtt-special-chip" });
+          chip.createSpan({ text: item });
+          const x = chip.createEl("button", {
+            cls: "wtt-special-x",
+            attr: { type: "button", title: `移除 ${item}`, "aria-label": `移除 ${item}` },
+          });
+          setIcon(x, "x");
+          x.addEventListener("click", (e) => {
+            e.stopPropagation();
+            onRemove(item);
+          });
+        }
+      }
+      const form = block.createDiv({ cls: "wtt-special-form" });
+      const input = form.createEl("input", {
+        cls: "wtt-special-input",
+        attr: { type: "text", placeholder, "aria-label": placeholder },
+      });
+      const add = form.createEl("button", {
+        cls: "wtt-special-add",
+        attr: { type: "button", title: "添加" },
+        text: "添加",
+      });
+      const commit = (): void => {
+        const v = normalizeTag(input.value);
+        if (!v) return;
+        input.value = "";
+        onAdd(v);
+      };
+      add.addEventListener("click", commit);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        }
+      });
+    };
+
+    mkBlock(
+      "忽略（整根隐藏）",
+      "前缀匹配：默认忽略「高亮块」；命中的标签根及其子标签不建树，但文件仍留在未分类。",
+      this.ignoreRoots,
+      "添加要忽略的标签根或前缀…",
+      (v) => this.addIgnoreRoot(v),
+      (v) => this.removeIgnoreRoot(v),
+    );
+    mkBlock(
+      "去一级（只作命名空间根）",
+      "仅当该根没有直属文件时生效：跳过该根，把它的二级标签提升到顶层。",
+      [...this.skipRoots],
+      "添加要去一级的标签根…",
+      (v) => this.addSkipRoot(v),
+      (v) => this.removeSkipRoot(v),
+    );
+  }
+
+  private addIgnoreRoot(value: string): void {
+    const v = normalizeTag(value);
+    if (!v) return;
+    const list = this.ignoreRoots;
+    if (list.some((x) => x === v)) return;
+    this.plugin.settings.tagTreeIgnoreTags = [...list, v];
+    void this.plugin.saveSettings();
+    this.forceNext = true;
+    this.refresh(0);
+  }
+
+  private removeIgnoreRoot(value: string): void {
+    const v = normalizeTag(value);
+    this.plugin.settings.tagTreeIgnoreTags = this.ignoreRoots.filter((x) => x !== v);
+    void this.plugin.saveSettings();
+    this.forceNext = true;
+    this.refresh(0);
+  }
+
+  private addSkipRoot(value: string): void {
+    const v = normalizeTag(value);
+    if (!v) return;
+    const list = [...this.skipRoots];
+    if (list.includes(v)) return;
+    this.plugin.settings.tagTreeSkipRoots = [...list, v];
+    void this.plugin.saveSettings();
+    this.forceNext = true;
+    this.refresh(0);
+  }
+
+  private removeSkipRoot(value: string): void {
+    const v = normalizeTag(value);
+    this.plugin.settings.tagTreeSkipRoots = [...this.skipRoots].filter((x) => x !== v);
+    void this.plugin.saveSettings();
+    this.forceNext = true;
+    this.refresh(0);
+  }
+
+  /** 供其它视图调用：跳到标签树并定位 / 展开该标签。 */
+  revealTag(full: string): void {
+    const tag = String(full ?? "").trim().replace(/^#+/, "");
+    if (!tag) return;
+    this.mode = "tree";
+    this.filterText = "";
+    if (this.searchEl) this.searchEl.value = "";
+    for (const anc of collectAncestors(tag)) {
+      this.collapsed.delete(anc);
+      this.expandedDeep.add(anc);
+      this.expandedBig.add(anc);
+    }
+    this.highlightTag = tag;
+    this.forceNext = true;
+    this.persistCollapsed();
+    this.persistUi();
+    this.refresh(0);
+  }
+
+  // ───────────────────────────── 右键菜单 / 批量 ─────────────────────────────
+
+  private collectSubtreeFiles(node: TagTreeNode, includeDescendants: boolean): TFile[] {
+    const out: TFile[] = [];
+    const seen = new Set<string>();
+    const push = (arr: Iterable<TagFileInput>): void => {
+      for (const f of arr) {
+        if (seen.has(f.path)) continue;
+        seen.add(f.path);
+        const tf = this.app.vault.getAbstractFileByPath(f.path);
+        if (tf instanceof TFile) out.push(tf);
+      }
+    };
+    if (includeDescendants) push(node.subtreeFiles.values());
+    else push(node.directFiles);
+    return out;
+  }
+
+  private openTagMenu(evt: MouseEvent, node: TagTreeNode): void {
+    const menu = new Menu();
+    const allFiles = this.collectSubtreeFiles(node, true);
+    const exactFiles = this.collectSubtreeFiles(node, false);
+    menu.addItem((i) => i.setTitle(`标签 #${node.full} · ${node.x} 篇 / ${node.z} 次归属`).setIcon("tag").setDisabled(true));
+    menu.addItem((i) =>
+      i
+        .setTitle("查看局部关系")
+        .setIcon("waypoints")
+        .onClick(() => this.enterLocalTag(node.full)),
+    );
+    const root = tagRootOf(node.full);
+    const skipped = this.skipRoots.has(root);
+    menu.addItem((i) =>
+      i
+        .setTitle(`忽略标签根 #${root}（整根隐藏）`)
+        .setIcon("eye-off")
+        .onClick(() => this.addIgnoreRoot(root)),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle(skipped ? `取消去一级 #${root}` : `去一级 #${root}（只作命名空间根）`)
+        .setIcon("folders")
+        .onClick(() => {
+          if (skipped) this.removeSkipRoot(root);
+          else this.addSkipRoot(root);
+        }),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle("重命名标签…（含子标签）")
+        .setIcon("pencil")
+        .setDisabled(allFiles.length === 0)
+        .onClick(() => void this.renameTagPrompt(node, allFiles)),
+    );
+    menu.addSeparator();
+    menu.addItem((i) =>
+      i
+        .setTitle(`删除此标签（仅精确，${exactFiles.length} 篇）`)
+        .setIcon("trash")
+        .setDisabled(exactFiles.length === 0)
+        .onClick(() => this.deleteTag(node.full, exactFiles, false)),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle(`删除标签及子标签（${allFiles.length} 篇）`)
+        .setIcon("trash-2")
+        .setDisabled(allFiles.length === 0)
+        .onClick(() => this.deleteTag(node.full, allFiles, true)),
+    );
+    menu.addSeparator();
+    menu.addItem((i) =>
+      i
+        .setTitle("清除正文内联 #标签（保留 frontmatter）")
+        .setIcon("eraser")
+        .setDisabled(allFiles.length === 0)
+        .onClick(() =>
+          runBulkAction(this.plugin, {
+            title: `清除正文内联 #${node.full}`,
+            detail: `将从 ${allFiles.length} 篇笔记的正文里移除内联 #${node.full}（含子标签）；frontmatter 的 tags 保留不动。`,
+            req: {
+              files: allFiles,
+              kind: "tag",
+              mode: "delete",
+              tag: node.full,
+              includeDescendants: true,
+              inlineOnly: true,
+            },
+            onDone: () => {
+              this.forceNext = true;
+              this.refresh(0);
+            },
+          }),
+        ),
+    );
+    menu.showAtMouseEvent(evt);
+  }
+
+  private deleteTag(tag: string, files: TFile[], desc: boolean): void {
+    runBulkAction(this.plugin, {
+      title: `删除标签 #${tag}`,
+      detail: `将从 ${files.length} 篇笔记里删除标签 #${tag}${desc ? "（含子标签）" : "（仅精确）"}：frontmatter 与正文内联一起清理。`,
+      req: { files, kind: "tag", mode: "delete", tag, includeDescendants: desc },
+      onDone: () => {
+        this.forceNext = true;
+        this.refresh(0);
+      },
+    });
+  }
+
+  private async renameTagPrompt(node: TagTreeNode, files: TFile[]): Promise<void> {
+    const nn = await promptText(this.plugin, {
+      title: `重命名标签 #${node.full}`,
+      label: `把 ${files.length} 篇笔记里的 #${node.full}（含子标签）重命名为：`,
+      placeholder: "新标签名（可用 / 分层）",
+      initial: node.full,
+      validate: (v) => (v === node.full ? "与新名相同" : /[\s#]/.test(v) ? "标签名不能含空格或 #" : null),
+    });
+    if (!nn || nn === node.full) return;
+    runBulkAction(this.plugin, {
+      title: `重命名 #${node.full} → #${nn}`,
+      detail: `将把 ${files.length} 篇笔记里的 #${node.full}（含子标签）重命名为 #${nn}（frontmatter + 正文内联）。`,
+      req: {
+        files,
+        kind: "tag",
+        mode: "rename",
+        tag: node.full,
+        tagNewName: nn,
+        includeDescendants: true,
+      },
+      onDone: () => {
+        this.forceNext = true;
+        this.refresh(0);
+      },
+    });
+  }
+
+  private toggleSelect(tag: string): void {
+    if (this.selectedTags.has(tag)) this.selectedTags.delete(tag);
+    else this.selectedTags.add(tag);
+    this.forceNext = true;
+    this.refresh(0);
+  }
+
+  private renderBatchBar(root: HTMLElement): void {
+    const bar = root.createDiv({ cls: "wtt-batchbar" });
+    bar.createSpan({ cls: "wtt-batch-stat", text: this.batchStatText() });
+    const acts = bar.createDiv({ cls: "wtt-batch-actions" });
+    const mk = (icon: string, label: string, title: string, onClick: () => void): void => {
+      const b = acts.createEl("button", {
+        cls: "wtt-batch-btn",
+        attr: { type: "button", title, "aria-label": title },
+      });
+      setIcon(b.createSpan({ cls: "wtt-batch-ico" }), icon);
+      b.createSpan({ text: label });
+      b.disabled = this.selectedTags.size === 0;
+      b.addEventListener("click", onClick);
+    };
+    mk("tag", "新增", "给所选标签下的笔记批量添加标签", () => this.batchAddTagsToSelected());
+    mk("pencil", "改名", "批量重命名所选标签（仅精确匹配所选标签）", () => this.batchRenameSelectedTags());
+    mk("trash-2", "删除", "批量删除所选标签本身（子标签保留）", () => this.batchDeleteSelectedTags());
+    const exit = acts.createEl("button", {
+      cls: "wtt-batch-btn is-ghost",
+      attr: { type: "button", title: "退出多选", "aria-label": "退出多选" },
+      text: "退出",
+    });
+    exit.addEventListener("click", () => {
+      this.batchMode = false;
+      this.selectedTags.clear();
+      this.forceNext = true;
+      this.refresh(0);
+    });
+  }
+
+  private batchStatText(): string {
+    const n = this.selectedTags.size;
+    return n ? `已选 ${n} 个标签` : "多选：点标签行勾选";
+  }
+
+  private filesUnderSelectedTags(includeDescendants: boolean): TFile[] {
+    const m = this.model;
+    if (!m) return [];
+    const out: TFile[] = [];
+    const seen = new Set<string>();
+    for (const tag of this.selectedTags) {
+      const node = m.allNodes.get(tag);
+      if (!node) continue;
+      for (const f of this.collectSubtreeFiles(node, includeDescendants)) {
+        if (seen.has(f.path)) continue;
+        seen.add(f.path);
+        out.push(f);
+      }
+    }
+    return out;
+  }
+
+  private batchAddTagsToSelected(): void {
+    const files = this.filesUnderSelectedTags(true);
+    if (!files.length) {
+      new Notice("所选标签下没有笔记可添加。");
+      return;
+    }
+    openBulkPropsFor(this.plugin, files, "add", undefined, "tag");
+  }
+
+  private batchRenameSelectedTags(): void {
+    const names = Array.from(this.selectedTags);
+    if (!names.length) return;
+    const files = this.filesUnderSelectedTags(false);
+    if (!files.length) {
+      new Notice("所选标签下没有笔记可改写。");
+      return;
+    }
+    openKeyBatchRenameModal(this.plugin.app, {
+      kind: "tag",
+      names,
+      onSubmit: (pairs) => {
+        runBulkAction(this.plugin, {
+          title: `批量重命名标签（${pairs.length} 个）`,
+          detail: `将把 ${files.length} 篇笔记里的 ${pairs.length} 个所选标签分别改名（仅精确匹配；子标签保留原样，需要改子标签请一并选中）：${pairs.map((p) => `#${p.from} → #${p.to}`).join("、")}。`,
+          req: {
+            files,
+            kind: "tag",
+            mode: "rename",
+            tagRenames: pairs,
+            includeDescendants: false,
+          },
+          onDone: () => {
+            this.selectedTags.clear();
+            this.forceNext = true;
+            this.refresh(0);
+          },
+        });
+      },
+    });
+  }
+
+  private batchDeleteSelectedTags(): void {
+    const tags = Array.from(this.selectedTags);
+    if (!tags.length) return;
+    const files = this.filesUnderSelectedTags(false);
+    if (!files.length) {
+      new Notice("所选标签下没有笔记可删除。");
+      return;
+    }
+    runBulkAction(this.plugin, {
+      title: `批量删除标签（${tags.length} 个）`,
+      detail: `将从 ${files.length} 篇笔记里删除所选标签 ${tags.map((t) => `#${t}`).join(" ")}（仅精确匹配，子标签保留）。`,
+      req: { files, kind: "tag", mode: "delete", tags, includeDescendants: false },
+      onDone: () => {
+        this.selectedTags.clear();
+        this.forceNext = true;
+        this.refresh(0);
+      },
+    });
+  }
 }
-
