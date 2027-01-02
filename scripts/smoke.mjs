@@ -1195,6 +1195,16 @@ async function main() {
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);
   console.log(`[smoke] 已注册命令：${cmdIds.length} 条（去重 ${new Set(cmdIds).size}）`);
+  try {
+    fs.mkdirSync(path.join(ROOT, ".audit-out"), { recursive: true });
+    fs.writeFileSync(
+      path.join(ROOT, ".audit-out", "active-commands.json"),
+      JSON.stringify({ generatedAt: new Date().toISOString(), count: new Set(cmdIds).size, ids: [...new Set(cmdIds)].sort() }, null, 2) + "\n",
+      "utf8",
+    );
+  } catch (e) {
+    console.warn("[smoke] 写 active-commands.json 失败:", e);
+  }
   if (new Set(cmdIds).size !== cmdIds.length) {
     const dup = [...new Set(cmdIds.filter((id, i) => id && cmdIds.indexOf(id) !== i))];
     errors.push(`存在重复注册的命令 id：${dup.join(", ")}`);
@@ -1213,6 +1223,19 @@ async function main() {
   // 2027-01-02：快速大纲搜索自 legacy 03 迁回，并上原生 ribbon 常用命令
   if (!cmdIds.includes("quick-outline-search")) errors.push("快速搜索大纲命令 quick-outline-search 未注册");
   if (!cmdIds.includes("compare-heading-content")) errors.push("悬浮大纲依赖的 compare-heading-content 命令未注册");
+  // 2027-01-02 1.1.8：悬浮大纲 4 个可选回调 + 旧命令别名/恢复项
+  for (const need of [
+    "merge-duplicate-headings",
+    "normalize-headings",
+    "check-outline-health",
+    "search-heading-duplicate",
+    "export-heading-section",
+    "tag-heading-time",
+    "clean-time-tags",
+    "open-health-center",
+  ]) {
+    if (!cmdIds.includes(need)) errors.push(`旧 03 能力恢复/别名命令 ${need} 未注册`);
+  }
   const ribbonLabels = (plugin._ribbons ?? []).map((el) => el?.getAttribute?.("aria-label") ?? "");
   for (const label of [
     "大纲：快速搜索大纲（全库即时）",

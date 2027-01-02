@@ -320,6 +320,9 @@ const PATCHED = new Set([
   // 改走统一模态外壳 applyModalLanguage 与 --wb-* 语义令牌，业务匹配/排序口径不变）。
   "03/quick-outline-search-core.ts",
   "03/quick-outline-search.ts",
+  // 2027-01-02：悬浮大纲 4 个可选回调（分组收藏/时间弹窗/规范化/字数概览）在装配根接齐，
+  // 浮层菜单改为「宿主注入了才显示入口」，不再留点了提示不可用的死按钮；业务逻辑不变。
+  "03/floating-toc-view.ts",
 ]);
 
 /**

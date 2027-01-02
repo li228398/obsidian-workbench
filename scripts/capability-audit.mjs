@@ -17,6 +17,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const GROUPS = {
@@ -217,6 +218,83 @@ const ownBodyMissing = ownMissing.filter(([, r]) => r.body > 0);
 const ownBodyExempt = ownBodyMissing.filter(([name]) => EXEMPT_BODY_CLASSES[name]);
 const ownBodyGap = ownBodyMissing.filter(([name]) => !EXEMPT_BODY_CLASSES[name]);
 
+// ── 三之三、命令 id 对账（2027-01-02 加）───────────────────────────
+// 根因：迁移按视图 import 依赖图复制，验收按文件号点名，导致旧命令「在 legacy 有、
+// 在 active 没注册」长期全绿。这里以 smoke 实际注册的命令快照（.audit-out/active-commands.json）
+// 对 legacy 命令 id 全集做逐条对账；未原样命中的必须登记替代入口或暂未迁原因，否则失败。
+const LEGACY_COMMAND_EQUIVALENTS = {
+  'bookmark-checkup': '替代入口：open-heading-bookmarks（收藏面板内「收藏体检」按钮）',
+  'bookmark-restore-backup': '替代入口：import-outline-bookmarks-backup（JSON 备份导入）',
+  'bookmark-import-native': '暂未迁：原生 Obsidian 书签导入；JSON 备份恢复由 import-outline-bookmarks-backup 承接',
+  'duplicate-self-check': '替代入口：workbench-self-check',
+  'export-duplicate-report': '替代入口：show-all-duplicates / export-html-report（重复报告导出）',
+  'highlight-blocks-open-function-hub': '替代入口：open-function-menu（统一功能菜单）',
+  'normalize-author-separators': '暂未迁：AuthorNormalizeModal 未搬，作者分隔符规范化待排期',
+  'open-capture-inbox': '替代入口：视图 vault-changelog-capture-inbox（功能菜单/首页进入）',
+  'open-knowledge-map': '替代入口：视图 vault-changelog-knowledge-map（功能菜单进入）',
+  'open-reading-profile': '替代入口：视图 vault-changelog-reading-profile（功能菜单进入）',
+  'probe-layout': '替代入口：workbench-probe-layout',
+  'roam-config': '已并入设置页（随机漫游范围在设置里，无独立命令）',
+  'roam-random-note': '替代入口：workbench-random-note',
+  'view-usage-log': '替代入口：view-usage-frequency',
+  'replace-in-files': '暂未迁：跨文件批量替换（MultiFileReplaceModal）高危，需干跑/勾选/批量撤销，单独排期',
+  'book-skeleton-check': '暂未迁：旧 runBookSkeleton 能力不在 active',
+  'outline-evolution': '暂未迁：旧 runOutlineEvolution 能力不在 active',
+  'show-doc-banner': '暂未迁：旧 docBanner.resetDismiss 无对应命令（文档横幅展示能力在 active）',
+};
+
+function extractLegacyCommandIds() {
+  const ids = new Map();
+  for (const g of ['01', '02', '03']) {
+    for (const f of walk(path.join(ROOT, GROUPS[g]))) {
+      const text = fs.readFileSync(f, 'utf8');
+      for (const m of text.matchAll(/addCommand\s*\(\s*\{[\s\S]{0,160}?\bid:\s*["']([a-z0-9-]+)["']/g)) {
+        if (!ids.has(m[1])) ids.set(m[1], f);
+      }
+      for (const m of text.matchAll(/reg\(\s*plugin\s*,\s*\{[\s\S]{0,160}?\bid:\s*["']([a-z0-9-]+)["']/g)) {
+        if (!ids.has(m[1])) ids.set(m[1], f);
+      }
+    }
+  }
+  return ids;
+}
+
+function readActiveCommandSnapshot() {
+  const snapPath = path.join(ROOT, '.audit-out', 'active-commands.json');
+  const bundle = path.join(ROOT, 'main.js');
+  try {
+    if (!fs.existsSync(snapPath)) return null;
+    if (fs.existsSync(bundle) && fs.statSync(snapPath).mtimeMs < fs.statSync(bundle).mtimeMs) return null;
+    const data = JSON.parse(fs.readFileSync(snapPath, 'utf8'));
+    return Array.isArray(data.ids) ? { ids: new Set(data.ids), generatedAt: data.generatedAt } : null;
+  } catch {
+    return null;
+  }
+}
+
+let activeSnap = readActiveCommandSnapshot();
+if (!activeSnap && fs.existsSync(path.join(ROOT, 'main.js'))) {
+  // 快照缺失或比 main.js 旧：自动跑一次 smoke 取实注册命令（失败则保持 null，下方明示跳过）
+  spawnSync(process.execPath, ['scripts/smoke.mjs'], { cwd: ROOT, stdio: 'ignore', timeout: 240000 });
+  activeSnap = readActiveCommandSnapshot();
+}
+
+const legacyCmdIds = extractLegacyCommandIds();
+const cmdRows = [];
+let cmdUnaccounted = 0;
+let cmdHits = 0;
+if (activeSnap) {
+  for (const [id] of [...legacyCmdIds.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (activeSnap.ids.has(id)) {
+      cmdHits++;
+      continue;
+    }
+    const note = LEGACY_COMMAND_EQUIVALENTS[id];
+    if (!note) cmdUnaccounted++;
+    cmdRows.push({ id, note: note ?? '未登记（需判定：恢复 / 映射 / 注销）' });
+  }
+}
+
 // ── 输出 ─────────────────────────────────────────────────────────
 const keys = Object.keys(PATTERNS);
 const out = [];
@@ -321,6 +399,31 @@ if (builtinGaps.length) {
   for (const { g, s } of builtinGaps.slice(0, 40)) out.push(`- **${g}** \`${s.slice(0, 160)}\``);
 } else {
   out.push('真缺 **0** 条。');
+}
+out.push('');
+out.push('## 三之三、命令 id 对账（legacy → active 实注册）');
+out.push('');
+if (activeSnap) {
+  out.push(
+    `- legacy 命令 id **${legacyCmdIds.size}** 条；active 实注册 **${activeSnap.ids.size}** 条（快照 ${activeSnap.generatedAt ?? '未知时间'}）。`
+  );
+  out.push(
+    `- 旧 id 原样命中 **${cmdHits}**；未原样命中 **${cmdRows.length}**，其中已登记替代入口/暂未迁 **${cmdRows.length - cmdUnaccounted}**，未登记 **${cmdUnaccounted}**。`
+  );
+  out.push('');
+  if (cmdRows.length) {
+    out.push('| 旧命令 id | 判定与现入口 |');
+    out.push('| --- | --- |');
+    for (const r of cmdRows) out.push(`| \`${r.id}\` | ${r.note} |`);
+    out.push('');
+  }
+  if (cmdUnaccounted === 0) out.push('未登记 **0** 条。');
+  else {
+    out.push(`**未登记 ${cmdUnaccounted} 条**：必须恢复命令、登记替代入口，或在脚本 LEGACY_COMMAND_EQUIVALENTS 说明暂未迁原因。`);
+    process.exitCode = 1;
+  }
+} else {
+  out.push('- 未找到 `.audit-out/active-commands.json`（或比 main.js 旧且自动 smoke 失败）：跳过实注册对账。请先 `npm run build && npm run smoke`。');
 }
 out.push('');
 out.push('## 四、文件量');

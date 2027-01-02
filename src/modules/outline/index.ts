@@ -43,6 +43,14 @@ import type { HeadingBookmark } from "./ports/03/bookmark-store.ts";
 import { FLOATING_TOC_DEFAULTS } from "./public.ts";
 import { toggleHeadingIrrelevant, setHeadingScore } from "./ports/03/outline-attr-writer.ts";
 import { isExcludedMark, stripScoreMark } from "./ports/03/section-score-markup.ts";
+import {
+  findOrphanTimeTagLines,
+  readTimeTagAt,
+  removeLinesAt,
+  writeTimeTagAt,
+} from "./ports/03/floating-toc.ts";
+import { ConfirmModal } from "./ports/03/confirm-modal.ts";
+import { collectNormalizeItems, HeadingNormalizeModal } from "./heading-normalize-modal.ts";
 import type {
   EditorToolbarHandle,
   EditorToolbarSettingsHost,
@@ -199,6 +207,102 @@ async function toggleHeadingBookmarkAt(services: OutlineServices, filePath: stri
     }
   } else {
     new Notice("收藏未生效：该标题可能已在收藏中，或数据校验未通过。");
+  }
+}
+
+async function addHeadingBookmarkAtGroup(
+  services: OutlineServices,
+  filePath: string,
+  line: number,
+  groupId?: string,
+): Promise<"added" | "duplicate" | "skipped"> {
+  const heading = services.headingIndex.getHeadingAtCursorForBookmark(filePath, line);
+  if (!heading) return "skipped";
+  const existing = services.bookmarkStore.findByLocation(filePath, heading.coreTitle, line);
+  if (existing) return "duplicate";
+  const result = services.bookmarkStore.addBookmark(
+    {
+      filePath,
+      title: heading.original || heading.coreTitle,
+      coreTitle: heading.coreTitle,
+      level: heading.level ?? 1,
+      line,
+      ancestorTitles: [],
+      contentFingerprint: "",
+      occurrence: 1,
+      wordCount: 0,
+    },
+    groupId,
+  );
+  if (!result.ok) return result.reason === "duplicate" ? "duplicate" : "skipped";
+  services.bookmarkStore.notifyChange();
+  const label = heading.original || heading.coreTitle;
+  const bookmarkId = result.bookmark?.id;
+  if (bookmarkId) {
+    undoStack.push({
+      kind: "bookmark",
+      label: `收藏「${label}」`,
+      run: () => {
+        const removed = services.bookmarkStore.removeNode(bookmarkId);
+        services.bookmarkStore.notifyChange();
+        if (removed) new Notice(`已取消收藏：${label}`);
+        return true;
+      },
+    });
+  }
+  return "added";
+}
+
+function openHeadingNormalizeModal(view: MarkdownView): void {
+  const file = view.file;
+  if (!file) {
+    new Notice("请先打开一个文件");
+    return;
+  }
+  try {
+    const enabled = new Set<"trim" | "dedupe-suffix">(["trim", "dedupe-suffix"]);
+    const items = collectNormalizeItems(view.app, file, enabled);
+    new HeadingNormalizeModal(view.app, file, items).open();
+  } catch (e) {
+    console.error("[heading-normalize] 扫描失败:", e);
+    new Notice("标题规范化扫描失败，详情见控制台。");
+  }
+}
+
+async function promptHeadingTimeForActive(
+  services: OutlineServices,
+  target: { line: number; text: string },
+): Promise<void> {
+  const file = services.appPort.workspace.getActiveFile() as TFile | null;
+  if (!file) {
+    new Notice("请先打开一篇 markdown 文档");
+    return;
+  }
+  try {
+    const raw = await services.appPort.vault.cachedRead(file as never);
+    const cur = readTimeTagAt(String(raw).split("\n"), target.line);
+    const input = await promptText(
+      services.appPort as never,
+      `给「${target.text}」打时间标记`,
+      "如 1368-1420 清初 顾炎武（也支持 2026-05、公元前221、清初）",
+      cur ?? "",
+      [],
+    );
+    if (input === null) return;
+    const latest = String(await services.appPort.vault.cachedRead(file as never));
+    const before = latest.split("\n");
+    const res = writeTimeTagAt(before, target.line, input.trim());
+    if (!res.changed) {
+      new Notice("内容没变，未改动文件");
+      return;
+    }
+    await services.appPort.vault.modify(file as never, res.lines.join("\n"));
+    const delta = res.lines.length - before.length;
+    if (delta !== 0) services.bookmarkStore.shiftLines(file.path, target.line + 1, delta);
+    new Notice(input.trim() ? "已保存时间标记" : "已删除时间标记");
+  } catch (e) {
+    console.error("[HDD] 写入时间标记失败:", e);
+    new Notice("写入时间标记失败，详情见控制台。");
   }
 }
 
@@ -716,6 +820,12 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           // 体检视图 onOpen 首次无结果会自动 scan；已有结果时保留滚动/勾选，强制重扫用视图内按钮。
           ["check-link-health", "链接体检：标题链接（[[笔记#标题]] 锚点）", () => ctx.navigate.openView("link-checkup-view")],
           ["check-meaningless-links", "链接体检：无意义链接（死链 / 页码 / 空文字）", () => ctx.navigate.openView("meaningless-link-view")],
+          ["check-outline-health", "章节健康度体检（空章节/跳级/过深/占比失衡）", () => ctx.navigate.openView("workbench-outline-governance", { tab: "quality:overview" })],
+          ["search-heading-duplicate", "搜索大纲是否重复（打开重复大纲浏览器）", () => ctx.navigate.openView("workbench-outline-governance", { tab: "dup:headings" })],
+          // 旧 id 薄映射（2027-01-02）：能力已在对应视图，仅补命令入口避免旧快捷键失效
+          ["open-health-center", "打开体检中心（章节健康与质量治理）", () => ctx.navigate.openView("workbench-outline-governance", { tab: "quality:overview" })],
+          ["global-merge-preview", "全局合并去重预览（打开重复大纲）", () => ctx.navigate.openView("workbench-outline-governance", { tab: "dup:headings" })],
+          ["scan-all-duplicates", "全库体检：扫描全部重复标题", () => host.showAllDuplicates()],
         ];
         for (const [id, name, run] of actions) {
           registerAction({ id, name, callback: () => runGuarded(id, run) });
@@ -828,6 +938,15 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               await exportSectionAtCursor(services.appPort as unknown as App, ed, mdView);
             }),
         });
+        // 旧命令 id 别名：旧快捷键/宏/外部调用仍认 export-heading-section
+        registerAction({
+          id: "export-heading-section",
+          name: "导出当前大纲章节为 Markdown（旧命令别名）",
+          editorCallback: (editor, view) =>
+            runEditor("export-heading-section", editor, view, async (ed, mdView) => {
+              await exportSectionAtCursor(services.appPort as unknown as App, ed, mdView);
+            }),
+        });
 
         registerAction({
           id: "ignore-heading-at-cursor",
@@ -870,34 +989,128 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             }),
         });
 
-        // 2027-01-02 审计补齐：旧命令 compare-heading-content 从未迁入，
-        // 悬浮大纲「与同名标题对比（Diff）」仍按旧插件前缀调用 → 升级桥接后查无此命令。
-        // 复用已在仓的 DiffMergeHost.openDirectContentDiff（与重复大纲浏览器同一套 DiffModal），不重写 diff。
+        // 旧命令 tag-heading-time 恢复：与悬浮大纲菜单共用 promptHeadingTimeForActive
         registerAction({
-          id: "compare-heading-content",
-          name: "对比大纲内容（Diff）",
+          id: "tag-heading-time",
+          name: "给当前大纲打时间标记（在悬浮大纲中显示）",
           editorCallback: (editor, view) =>
-            runEditor("compare-heading-content", editor, view, async (ed, mdView) => {
+            runEditor("tag-heading-time", editor, view, async (ed, mdView) => {
               const file = mdView.file;
               if (!file) {
                 new Notice("请先打开一个文件");
                 return;
               }
-              const heading = services.headingIndex.getHeadingAtCursor(file.path, ed.getCursor().line);
+              const heading = services.headingIndex.getHeadingAtCursorForBookmark(
+                file.path,
+                ed.getCursor().line,
+              );
               if (!heading) {
                 new Notice("请将光标放在标题行上。");
                 return;
               }
-              const allRelated = services.headingIndex.getAllRelated(heading.coreTitle);
-              const others = allRelated.filter(
-                (h) => !(h.filePath === file.path && h.position.startLine === heading.position.startLine),
-              );
-              if (others.length === 0) {
-                new Notice("没有找到与此标题重复或相似的标题。");
+              await promptHeadingTimeForActive(services, {
+                line: heading.position.startLine,
+                text: heading.original || heading.coreTitle,
+              });
+            }),
+        });
+
+        // 旧命令 clean-time-tags 恢复：清理当前文档中上一行已不是标题的孤儿 %%ht:…%% 行
+        registerAction({
+          id: "clean-time-tags",
+          name: "清理当前文档残留的时间标记",
+          editorCallback: (editor, view) =>
+            runEditor("clean-time-tags", editor, view, async (_ed, mdView) => {
+              const file = mdView.file;
+              if (!file) {
+                new Notice("请先打开一个文件");
                 return;
               }
-              // openDirectContentDiff 以 infos[0] 为左侧基准：本地标题必须排第一位
-              await host.openDirectContentDiff([heading, ...others]);
+              const raw = String(await services.appPort.vault.cachedRead(file as never));
+              const lines = raw.split("\n");
+              const orphans = findOrphanTimeTagLines(lines);
+              if (orphans.length === 0) {
+                new Notice("当前文档没有残留的时间标记");
+                return;
+              }
+              new ConfirmModal(
+                mdView.app,
+                "清理残留时间标记",
+                `将删除《${file.basename}》中 ${orphans.length} 行孤儿时间标记（其上方已不是标题）。`,
+                `清理 ${orphans.length} 行`,
+                false,
+                () => {
+                  void (async () => {
+                    try {
+                      const latest = String(await services.appPort.vault.cachedRead(file as never));
+                      const latestLines = latest.split("\n");
+                      const targets = findOrphanTimeTagLines(latestLines);
+                      if (targets.length === 0) {
+                        new Notice("残留时间标记已被清理");
+                        return;
+                      }
+                      const next = removeLinesAt(latestLines, targets);
+                      await services.appPort.vault.modify(file as never, next.join("\n"));
+                      for (const ln of [...targets].sort((a, b) => b - a)) {
+                        services.bookmarkStore.shiftLines(file.path, ln, -1);
+                      }
+                      services.bookmarkStore.notifyChange();
+                      new Notice(`已清理 ${targets.length} 行残留时间标记`);
+                    } catch (e) {
+                      console.error("[HDD] 清理残留时间标记失败:", e);
+                      new Notice("清理残留时间标记失败，详情见控制台。");
+                    }
+                  })();
+                },
+              ).open();
+            }),
+        });
+
+        // 2027-01-02 审计补齐：旧命令 compare-heading-content 从未迁入，
+        // 悬浮大纲「与同名标题对比（Diff）」仍按旧插件前缀调用 → 升级桥接后查无此命令。
+        // 复用已在仓的 DiffMergeHost.openDirectContentDiff（与重复大纲浏览器同一套 DiffModal），不重写 diff。
+        const runHeadingDiff = (editor: unknown, view: unknown): void => {
+          runEditor("compare-heading-content", editor, view, async (ed, mdView) => {
+            const file = mdView.file;
+            if (!file) {
+              new Notice("请先打开一个文件");
+              return;
+            }
+            const heading = services.headingIndex.getHeadingAtCursor(file.path, ed.getCursor().line);
+            if (!heading) {
+              new Notice("请将光标放在标题行上。");
+              return;
+            }
+            const allRelated = services.headingIndex.getAllRelated(heading.coreTitle);
+            const others = allRelated.filter(
+              (h) => !(h.filePath === file.path && h.position.startLine === heading.position.startLine),
+            );
+            if (others.length === 0) {
+              new Notice("没有找到与此标题重复或相似的标题。");
+              return;
+            }
+            // openDirectContentDiff 以 infos[0] 为左侧基准：本地标题必须排第一位
+            await host.openDirectContentDiff([heading, ...others]);
+          });
+        };
+        registerAction({
+          id: "compare-heading-content",
+          name: "对比大纲内容（Diff）",
+          editorCallback: (editor, view) => runHeadingDiff(editor, view),
+        });
+        // 旧命令 id 别名：与重复大纲浏览器同一套 DiffModal（支持合并）
+        registerAction({
+          id: "merge-duplicate-headings",
+          name: "合并重复大纲内容（对比并合并）",
+          editorCallback: (editor, view) => runHeadingDiff(editor, view),
+        });
+        // 旧命令 normalize-headings 补回：复用 heading-normalize 纯函数 + 新弹窗
+        registerAction({
+          id: "normalize-headings",
+          name: "标题规范化（清理副本后缀/多余空白）",
+          editorCallback: (editor, view) =>
+            runEditor("normalize-headings", editor, view, async (_ed, mdView) => {
+              openHeadingNormalizeModal(mdView);
             }),
         });
 
@@ -1103,6 +1316,22 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           },
           headingIndex: services.headingIndex,
           bookmarkStore: services.bookmarkStore,
+          toggleBookmarkAt: (filePath, line) => toggleHeadingBookmarkAt(services, filePath, line),
+          addBookmarkAtGroup: (filePath, line, groupId) => {
+            if (ctx.settings.get<boolean>("bookmarks-enabled") === false) return Promise.resolve("skipped");
+            return addHeadingBookmarkAtGroup(services, filePath, line, groupId);
+          },
+          openWordCountView: () => {
+            void ctx.navigate.openView("outline-board-view").catch((error: unknown) => {
+              console.error("[outline] 打开大纲看板失败:", error);
+            });
+          },
+          runNormalizeHeadings: async (view) => {
+            openHeadingNormalizeModal(view);
+          },
+          promptHeadingTime: async (target) => {
+            await promptHeadingTimeForActive(services, target);
+          },
           // 2026-12-24 豆包工作：接入章节评分/不相关（与看板、体检共用同一写回器，标题行尾 ★ 单真源）
           sectionReview: {
             async setScore(filePath: string, line: number, title: string, score: number | "exclude" | null) {
@@ -1158,7 +1387,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             void ftocHandle.toggle();
           },
         });
-        ctx.log("悬浮大纲主链路已挂载（迁移 P2-2：跟随/层级/进度/收藏角标；治理动作降级）");
+        ctx.log("悬浮大纲主链路已挂载（迁移 P2-2：跟随/层级/进度/收藏角标；分组收藏/时间弹窗/规范化/字数概览已接齐）");
       }
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建

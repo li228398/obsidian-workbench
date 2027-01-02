@@ -765,7 +765,9 @@ export class FloatingToc extends Component {
         mk("chevrons-up-down", "全部展开 · 所有层级", () => this.expandAll(), "ftoc-expand-all");
         mk("chevrons-down-up", "全部折叠 · 所有层级", () => this.collapseAll(), "ftoc-collapse-all");
         mk("files", "在重复大纲浏览器中查看本篇", () => this.openDupBrowser());
-        mk("hash", "在大纲看板查看全库字数概览", () => this.openWordCountView());
+        if (typeof this.host.openWordCountView === "function") {
+            mk("hash", "在大纲看板查看全库字数概览", () => this.openWordCountView());
+        }
         const more = mk("more-horizontal", "更多操作…", () => this.openToolsMenu(more), "ftoc-btn-more");
         // 「只看空小节」现在是 ⋯ 里的一项，但过滤开启时仍要有个可见提示 →
         // 让 ⋯ 按钮自己亮起 is-on（toggleOnlyEmpty 会切它）。
@@ -1943,7 +1945,7 @@ export class FloatingToc extends Component {
                 .setIcon(starred ? "bookmark-x" : "bookmark")
                 .onClick(() => void this.toggleBookmark(n))
         );
-        if (!starred) {
+        if (!starred && typeof this.host.addBookmarkAtGroup === "function") {
             // OD-15 ②：平时一键收藏到默认位置；这里补一条「自己挑/新建分组」的路
             menu.addItem((i) =>
                 i.setTitle("收藏到指定分组…（可新建）")
@@ -1964,11 +1966,15 @@ export class FloatingToc extends Component {
                     .onClick(() => void this.clearTime(n))
             );
         }
-        menu.addItem((i) =>
-            i.setTitle("规范化这一节的标题")
-                .setIcon("wand-sparkles")
-                .onClick(() => void this.normalizeHeading(n))
-        );
+        // 宿主注入规范化执行面才给入口，不留点了降级提示的死按钮
+        const normRun = (this.host as unknown as { runNormalizeHeadings?: unknown }).runNormalizeHeadings;
+        if (typeof normRun === "function") {
+            menu.addItem((i) =>
+                i.setTitle("规范化这一节的标题")
+                    .setIcon("wand-sparkles")
+                    .onClick(() => void this.normalizeHeading(n))
+            );
+        }
         // P4-4：宿主注入了导出执行面才给入口，不留点了降级提示的死按钮
         const exportRun = (this.host as unknown as { runExportSection?: unknown }).runExportSection;
         if (typeof exportRun === "function") {

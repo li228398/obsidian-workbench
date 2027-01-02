@@ -5,6 +5,15 @@
 > 只记**用户可感知**的变化：新视图、新功能、行为变更、修复。
 > 纯内部重构（字节搬迁、装配层调整、测试替身、令牌接线）不记。
 
+## 1.1.8 · 2027-01-02 插件审计收尾：悬浮大纲回调接齐 + 旧命令恢复/映射 + 命令对账闸门
+
+- **悬浮大纲 5 个可选宿主回调全部接齐**（此前注释说“未迁/降级”）：`toggleBookmarkAt`、`addBookmarkAtGroup`（选择/新建分组）、`promptHeadingTime`（弹窗写 `%%ht:…%%` 时间标记）、`runNormalizeHeadings`（标题规范化）、`openWordCountView`（打开大纲看板字数概览）。
+- **标题规范化弹窗迁回**：新增 `src/modules/outline/heading-normalize-modal.ts`，只做高置信 `trim` / `dedupe-suffix` 两类规则；应用前先按旧标题修全库入链，再按「行号 + 原文」双白名单改标题行；预览期漂移的行跳过并提示；补 3 项单测。
+- **旧命令恢复/映射**：恢复 `normalize-headings`、`tag-heading-time`、`clean-time-tags`（清理孤儿时间标记，带二次确认）、`merge-duplicate-headings`（与 Diff 同一套对比合并）；补薄别名 `export-heading-section`、`check-outline-health`、`search-heading-duplicate`、`open-health-center`、`global-merge-preview`、`scan-all-duplicates`。
+- **不再留死按钮**：悬浮大纲行菜单的「收藏到指定分组」「规范化这一节」以及工具栏字数概览按钮改为宿主注入后才显示。
+- **能力审计新增命令对账**：`scripts/smoke.mjs` 输出 `.audit-out/active-commands.json`；`scripts/capability-audit.mjs` 新增「三之三、命令 id 对账」，以实注册命令对账 legacy 168 条命令，未原样命中的 18 条全部登记替代入口或暂未迁原因，未登记 0 条时通过、否则退出码 1。
+- 已注册命令 266 条（去重 266）。
+
 ## 1.1.7 · 2027-01-02 审计补齐：悬浮大纲「与同名标题对比（Diff）」命令
 
 - **修复死命令入口**：审计发现旧 03 命令 `compare-heading-content` 从未迁入，但悬浮大纲「更多」菜单「与同名标题对比（Diff）」仍按旧前缀 `heading-duplicate-detector:compare-heading-content` 调用，经旧命令前缀桥接后查无此命令、点击无反应。

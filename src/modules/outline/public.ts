@@ -3,7 +3,7 @@
 // 铁律：App 只在装配根手里。模块内部看不见 App，main 也只能从这里拿到"造好的服务"，
 // 拿不到 App 本身 —— 这样搬迁件那句 `plugin.app.vault...` 才有唯一的收口处。
 
-import type { App, PluginManifest } from "obsidian";
+import type { App, MarkdownView, PluginManifest } from "obsidian";
 import { HeadingIndex } from "./ports/03/heading-index.ts";
 import { BookEntryIgnoreStore } from "./ports/03/book-entry-ignores.ts";
 import { BookmarkStore } from "./ports/03/bookmark-store.ts";
@@ -155,6 +155,16 @@ export interface FloatingTocSettingsHost {
   saveSettings(): Promise<void>;
   readonly headingIndex: HeadingIndex;
   readonly bookmarkStore: BookmarkStore;
+  /** 收藏 / 取消收藏某文件某行的标题（与命令 toggle-heading-bookmark 同一实现） */
+  toggleBookmarkAt?(filePath: string, line: number): Promise<void>;
+  /** 只加不取消，可指定归属分组（悬浮大纲「收藏到指定分组…」） */
+  addBookmarkAtGroup?(filePath: string, line: number, groupId?: string): Promise<"added" | "duplicate" | "skipped">;
+  /** 打开大纲看板（全库字数概览已并入） */
+  openWordCountView?(): void;
+  /** 标题规范化（基于光标行/当前视图） */
+  runNormalizeHeadings?(view: MarkdownView): Promise<void>;
+  /** 弹窗询问时间并写入标题下方 %%ht:...%% 标记 */
+  promptHeadingTime?(target: { line: number; text: string }): Promise<void>;
   /**
    * 导出当前章节为新笔记（P4-4 补接）：基于光标行，由模块侧用纯函数
    * `section-export.ts` 实现；不提供时浮层自行隐藏该入口，不留死按钮。
