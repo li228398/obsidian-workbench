@@ -1236,6 +1236,15 @@ async function main() {
   ]) {
     if (!cmdIds.includes(need)) errors.push(`旧 03 能力恢复/别名命令 ${need} 未注册`);
   }
+  // 2027-01-02 1.1.9：剩余高危/独立模态旧能力迁回（跨文件替换 / 作者分隔符 / 原生书签导入 / 横幅恢复）
+  for (const need of [
+    "replace-in-files",
+    "normalize-author-separators",
+    "bookmark-import-native",
+    "show-doc-banner",
+  ]) {
+    if (!cmdIds.includes(need)) errors.push(`旧 03 剩余能力迁回命令 ${need} 未注册`);
+  }
   const ribbonLabels = (plugin._ribbons ?? []).map((el) => el?.getAttribute?.("aria-label") ?? "");
   for (const label of [
     "大纲：快速搜索大纲（全库即时）",

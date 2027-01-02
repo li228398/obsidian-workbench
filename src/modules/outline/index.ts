@@ -51,6 +51,7 @@ import {
 } from "./ports/03/floating-toc.ts";
 import { ConfirmModal } from "./ports/03/confirm-modal.ts";
 import { collectNormalizeItems, HeadingNormalizeModal } from "./heading-normalize-modal.ts";
+import { runNativeBookmarkImport } from "./bookmark-native-import.ts";
 import type {
   EditorToolbarHandle,
   EditorToolbarSettingsHost,
@@ -926,6 +927,78 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               }
               services.openDocReplaceModal(file.path, exclusions);
             }),
+        });
+
+        // 跨文件批量替换（旧 03 MultiFileReplaceModal 迁回）：默认干跑统计 → 逐文件/逐行勾选 →
+        // 二次确认 → 原文备份 + 可整批撤销；保护规则与文档内替换共用 replace-core。
+        registerAction({
+          id: "replace-in-files",
+          name: "跨文件批量替换",
+          callback: () => {
+            const DEFAULT_EXCLUSIONS = "!\nline:> [!highlight\nline:%%ht:";
+            const exclusions =
+              ctx.settings.get<string>(LEGACY_SETTING_KEYS.replaceExclusions!) || DEFAULT_EXCLUSIONS;
+            if (!services.openMultiReplaceModal) {
+              new Notice("跨文件批量替换当前不可用（装配根未注入模态入口）");
+              return;
+            }
+            services.openMultiReplaceModal(exclusions);
+          },
+        });
+
+        // 作者分隔符规范化（旧 AuthorNormalizeModal 迁回）：全库扫描，逐条勾选后应用。
+        registerAction({
+          id: "normalize-author-separators",
+          name: "规范化作者分隔符（：/空格 → |）",
+          callback: () => {
+            if (!services.openAuthorNormalizeModal) {
+              new Notice("规范化作者分隔符当前不可用（装配根未注入模态入口）");
+              return;
+            }
+            services.openAuthorNormalizeModal();
+          },
+        });
+
+        // 从 Obsidian 原生书签导入大纲收藏（旧 bookmark-import.ts 迁回）：纯增量，不删已有收藏。
+        registerAction({
+          id: "bookmark-import-native",
+          name: "从 Obsidian 书签导入大纲收藏",
+          callback: () => {
+            void (async () => {
+              if (services.settings?.bookmarksEnabled === false) {
+                new Notice("请先在设置中开启「书签 · 启用」");
+                return;
+              }
+              try {
+                const modeRaw = ctx.settings.get<string>(LEGACY_SETTING_KEYS.wordCountMode!) || "chinese";
+                const wordCountMode = modeRaw === "english" ? "english" : "chinese";
+                const res = await runNativeBookmarkImport({
+                  store: services.bookmarkStore,
+                  headingIndex: services.headingIndex,
+                  configDir: services.appPort.vault.configDir || ".obsidian",
+                  readConfigFile: (path) => services.adapter.read(path),
+                  wordCountMode,
+                });
+                new Notice(res.message, res.ok ? undefined : 7000);
+              } catch (e) {
+                console.error("[bookmark-import-native] 导入失败:", e);
+                new Notice("从 Obsidian 书签导入失败，详情见控制台。", 7000);
+              }
+            })();
+          },
+        });
+
+        // 恢复被 × 隐藏的当前文档重复提醒横幅（旧 docBanner.resetDismiss 迁回）。
+        registerAction({
+          id: "show-doc-banner",
+          name: "显示当前文档内重复提醒横幅",
+          callback: () => {
+            if (!duplicateMark) {
+              new Notice("重复提醒横幅尚未就绪");
+              return;
+            }
+            duplicateMark.resetBannerDismiss();
+          },
         });
 
         // P4-4 补接：局部大纲导出（旧 03 runExportSection）。只读源笔记、只新建目标笔记，

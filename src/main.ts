@@ -50,6 +50,8 @@ import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar
 import { FloatingTocManager } from "./modules/outline/ports/03/floating-toc-view.ts";
 import { HeadingTimeTagService } from "./modules/outline/ports/03/heading-time-tag.ts";
 import { DocReplaceModal } from "./modules/outline/ports/03/doc-replace-modal.ts";
+import { MultiFileReplaceModal } from "./modules/outline/multi-replace-modal.ts";
+import { AuthorNormalizeModal } from "./modules/outline/author-normalize-modal.ts";
 import { QuickOutlineIndex, QuickOutlineSearchModal } from "./modules/outline/ports/03/quick-outline-search.ts";
 import { openBookmarkBackupImport } from "./modules/outline/bookmark-backup-import.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
@@ -289,6 +291,12 @@ export default class WorkbenchPlugin extends Plugin {
         // Obsidian Modal 构造依赖 app.scope，只读 App 门面会报 pushScope 未定义，必须走真 App
         openDocReplaceModal: (filePath, exclusions) => {
           new DocReplaceModal(this.app, filePath, exclusions).open();
+        },
+        openMultiReplaceModal: (exclusions) => {
+          new MultiFileReplaceModal(this.app, exclusions).open();
+        },
+        openAuthorNormalizeModal: () => {
+          new AuthorNormalizeModal(this.app).open();
         },
         // 2026-12-27：大纲收藏 JSON 备份回导（文件选择 + 真 App 定位标题 + 预览模态）
         openBookmarkBackupImport: (store, headingIndex) => {

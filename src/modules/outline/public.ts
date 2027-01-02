@@ -241,6 +241,10 @@ export interface OutlineServices {
    * app.scope.pushScope()，只读 App 门面缺 scope，故必须由装配根用真 App 打开。
    */
   openDocReplaceModal?(filePath: string, exclusions: string): void;
+  /** 打开跨文件批量替换模态（干跑 → 逐文件勾选 → 二次确认 → 可整批撤销） */
+  openMultiReplaceModal?(exclusions: string): void;
+  /** 打开作者分隔符规范化模态（全库扫描候选，逐条确认后应用） */
+  openAuthorNormalizeModal?(): void;
   /**
    * 打开「从 JSON 备份回导大纲收藏」：文件选择器 + 预览模态依赖真 App 的 vault / metadataCache，
    * 由装配根实现注入；缺省时菜单 / 设置按钮 / 命令给出不可用提示。
@@ -273,6 +277,9 @@ export function createOutlineServices(
     openFolderBookManager?: (store: FolderBookStore) => void;
     /** 装配根用真 App 开文档内批量替换模态（Modal 构造需要 app.scope） */
     openDocReplaceModal?: (filePath: string, exclusions: string) => void;
+    /** 装配根用真 App 开跨文件批量替换模态（Modal 构造需要 app.scope） */
+    openMultiReplaceModal?: (exclusions: string) => void;
+    openAuthorNormalizeModal?: () => void;
     /** 装配根用真 App 开大纲收藏 JSON 回导（文件选择 + 标题重新定位） */
     openBookmarkBackupImport?: (store: BookmarkStore, headingIndex: HeadingIndex) => void;
     /** 装配根用真 App 启动编辑工具栏；设置读写由模块经 host 提供 */
@@ -343,6 +350,8 @@ export function createOutlineServices(
       ? { openFolderBookManager: () => openFolderBook(folderBookStore) }
       : {}),
     ...(ui?.openDocReplaceModal ? { openDocReplaceModal: ui.openDocReplaceModal } : {}),
+    ...(ui?.openMultiReplaceModal ? { openMultiReplaceModal: ui.openMultiReplaceModal } : {}),
+    ...(ui?.openAuthorNormalizeModal ? { openAuthorNormalizeModal: ui.openAuthorNormalizeModal } : {}),
     ...(openBookmarkImport
       ? { openBookmarkBackupImport: () => openBookmarkImport(bookmarkStore, headingIndex) }
       : {}),

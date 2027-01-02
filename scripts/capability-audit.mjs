@@ -225,11 +225,9 @@ const ownBodyGap = ownBodyMissing.filter(([name]) => !EXEMPT_BODY_CLASSES[name])
 const LEGACY_COMMAND_EQUIVALENTS = {
   'bookmark-checkup': '替代入口：open-heading-bookmarks（收藏面板内「收藏体检」按钮）',
   'bookmark-restore-backup': '替代入口：import-outline-bookmarks-backup（JSON 备份导入）',
-  'bookmark-import-native': '暂未迁：原生 Obsidian 书签导入；JSON 备份恢复由 import-outline-bookmarks-backup 承接',
   'duplicate-self-check': '替代入口：workbench-self-check',
   'export-duplicate-report': '替代入口：show-all-duplicates / export-html-report（重复报告导出）',
   'highlight-blocks-open-function-hub': '替代入口：open-function-menu（统一功能菜单）',
-  'normalize-author-separators': '暂未迁：AuthorNormalizeModal 未搬，作者分隔符规范化待排期',
   'open-capture-inbox': '替代入口：视图 vault-changelog-capture-inbox（功能菜单/首页进入）',
   'open-knowledge-map': '替代入口：视图 vault-changelog-knowledge-map（功能菜单进入）',
   'open-reading-profile': '替代入口：视图 vault-changelog-reading-profile（功能菜单进入）',
@@ -237,10 +235,8 @@ const LEGACY_COMMAND_EQUIVALENTS = {
   'roam-config': '已并入设置页（随机漫游范围在设置里，无独立命令）',
   'roam-random-note': '替代入口：workbench-random-note',
   'view-usage-log': '替代入口：view-usage-frequency',
-  'replace-in-files': '暂未迁：跨文件批量替换（MultiFileReplaceModal）高危，需干跑/勾选/批量撤销，单独排期',
   'book-skeleton-check': '暂未迁：旧 runBookSkeleton 能力不在 active',
   'outline-evolution': '暂未迁：旧 runOutlineEvolution 能力不在 active',
-  'show-doc-banner': '暂未迁：旧 docBanner.resetDismiss 无对应命令（文档横幅展示能力在 active）',
 };
 
 function extractLegacyCommandIds() {

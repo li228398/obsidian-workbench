@@ -223,6 +223,12 @@ export class DuplicateHeadingMark {
         }
     }
 
+    /** 恢复被 × 隐藏的重复提醒横幅并重新渲染（旧命令 show-doc-banner 迁回） */
+    resetBannerDismiss(): void {
+        this.dismissedBannerPaths.clear();
+        this.refresh();
+    }
+
     /** 设置变更 / 索引重建 / 忽略状态变化后调用：通知所有已打开的编辑器重建装饰 */
     refresh(): void {
         this.revision++;
