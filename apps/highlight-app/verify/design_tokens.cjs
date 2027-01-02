@@ -69,10 +69,16 @@ for (const [file, max] of Object.entries(baseline)) {
 ok('新增页面样式表 galaxy.css / library-hub.css 保持 0 !important',
   ['galaxy.css', 'library-hub.css'].every((f) => !/!important/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))))
 
-// 新拆分出的 app-rhythm.js 不夹带内联样式/新类名（页面结构仍在 usage-pages.js 统一生成）
-const rhythmSrc = fs.readFileSync(path.join(ROOT, 'src', 'app-rhythm.js'), 'utf8')
-ok('app-rhythm.js 不引入 !important', !/!important/.test(rhythmSrc))
-ok('app-rhythm.js 不写死主题色（无 hex 颜色）', !/#[0-9a-fA-F]{3,8}\b/.test(rhythmSrc))
+// 新拆分出的页面模块不夹带内联样式/硬编码主题色（页面结构仍由语义令牌与既有组件样式承载）
+for (const mod of ['app-rhythm.js', 'app-pages.js']) {
+  const modSrc = fs.readFileSync(path.join(ROOT, 'src', mod), 'utf8')
+  ok(`${mod} 不引入 !important`, !/!important/.test(modSrc))
+  ok(`${mod} 不写死主题色（无 hex 颜色）`, !/#[0-9a-fA-F]{3,8}\b/.test(modSrc))
+}
+const html15 = fs.readFileSync(path.join(ROOT, 'highlight-app.html'), 'utf8')
+const sw15 = fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8')
+ok('app-pages.js 在 app.js 前加载且已加入 SW SHELL',
+  html15.indexOf('src="src/app-pages.js"') > 0 && html15.indexOf('src="src/app-pages.js"') < html15.indexOf('src="src/app.js"') && sw15.includes("'./src/app-pages.js'"))
 
 console.log(`design_tokens: ${pass} pass / ${fail} fail`)
 process.exit(fail ? 1 : 0)

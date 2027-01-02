@@ -1,6 +1,6 @@
 # 工作台 App（原高亮块 App）· 开发与验证入口（豆包工作）
 
-> **当前版本指针**：最新稳定交付 **1.4（2027-01-01）**。功能说明、快速入口、APK / zip 链接、验证结果与已知边界，一律以 [`交付/工作台App-1.4/README.md`](./交付/工作台App-1.4/README.md) 为准。
+> **当前版本指针**：最新稳定交付 **1.5（2027-01-02）**。功能说明、快速入口、APK / zip 链接、验证结果与已知边界，一律以 [`交付/工作台App-1.5/README.md`](./交付/工作台App-1.5/README.md) 为准。
 >
 > 本 README 只保留「当前版本指针 + 怎么打开 + 怎么验证 + 目录约定」，不再复制各版本更新明细或历史指标（防止版本升级后这里变成过期口径）。历史版本说明见 `交付/工作台App-<版本>/README.md`。
 
@@ -9,7 +9,7 @@
 - **网页 / 桌面（推荐）**：在 `apps/highlight-app` 目录运行 `node tools/serve.cjs 4188`，浏览器打开 `http://127.0.0.1:4188/`；也可把整个目录放进任意静态托管。
 - **直接双击（file://）**：打开 `highlight-app.html` 即可（演示快照内嵌在 `sample/snapshot.demo.js`，不受本地 fetch 限制）。
 - **入口页**：`index.html`（保留 query / hash 参数跳到 App 本体）；`highlight-app.html` 是 App 本体，APK 壳同样加载它。
-- **安卓安装包 / 交付包**：见最新交付目录 [`交付/工作台App-1.4/`](./交付/工作台App-1.4/)（APK、zip、一键安装 bat、SHA-256 与回滚说明都以该目录 README 为准）。
+- **安卓安装包 / 交付包**：见最新交付目录 [`交付/工作台App-1.5/`](./交付/工作台App-1.5/)（APK、zip、一键安装 bat、SHA-256 与回滚说明都以该目录 README 为准）。
 - **数据只读**：App 只读取 `高亮块镜像/snapshot.json`（或演示快照），不修改、不删除、不写回镜像目录；本机草稿 / 草稿库 / 星图书签 / 云同步配置存本地。
 
 ## 二、怎么验证（App 回归）
@@ -37,7 +37,7 @@ node verify/run-all.cjs --log=reports/my-run.log   # 默认写 reports/verify-la
 
 | 路径 | 用途 |
 |---|---|
-| `src/` | App 源码（`app.js` 主体、`app-rhythm.js` 屏幕节律/插件使用页面胶水层，以及 `contract.js` / `views.js` / `docview.js` / `export.js` / `jump.js`、`rhythm-store.js`、`screentime.js`、`native-bridge.js` 等） |
+| `src/` | App 源码（`app.js` 主体、`app-rhythm.js` 屏幕节律/插件使用页面胶水层、`app-pages.js` 数据页与文档/大纲页渲染层，以及 `contract.js` / `views.js` / `docview.js` / `export.js` / `jump.js`、`rhythm-store.js`、`screentime.js`、`native-bridge.js` 等） |
 | `highlight-app.html` / `index.html` | App 本体与入口跳转页 |
 | `styles.css` / `redesign.css` / `usage-pages.css` / `galaxy.css` / `library-hub.css` | 主题、组件与页面样式 |
 | `service-worker.js` / `manifest.webmanifest` / `icons/` | PWA 离线缓存与图标 |

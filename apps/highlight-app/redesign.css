@@ -3551,3 +3551,65 @@ html.fx #phone .searchrow{position:absolute}
   .dt-grow-legend{gap:4px 9px}
   .dt-heat-d{gap:2px}
 }
+
+/* ==========================================================================
+   2027-01-02 v1.5 设置页搜索与分区快速跳转（只用语义令牌，不加 important）
+   ========================================================================== */
+.settings .set-tools{
+  position:sticky;top:var(--tb,0px);z-index:5;
+  display:flex;flex-direction:column;gap:8px;
+  padding:8px 0 6px;
+  background:var(--bg);
+  border-bottom:1px solid var(--line-2);
+}
+.settings .set-search{
+  display:flex;align-items:center;gap:8px;
+  min-height:40px;padding:0 10px 0 12px;
+  border:1px solid var(--line);border-radius:var(--radius-s);
+  background:var(--panel);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.settings .set-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.settings .set-search-i{display:inline-flex;flex:0 0 auto;color:var(--dim-2)}
+.settings .set-search-i .ico{width:16px;height:16px}
+.settings .set-search input{
+  flex:1;min-width:0;min-height:38px;padding:0;border:0;outline:0;
+  background:transparent;color:var(--text);font-size:14px;
+}
+.settings .set-search input::placeholder{color:var(--dim-2)}
+.settings .set-search input::-webkit-search-cancel-button{display:none}
+.settings .set-search-clear{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:30px;height:30px;padding:0;border:0;border-radius:999px;
+  background:transparent;color:var(--dim);cursor:pointer;
+}
+.settings .set-search-clear:hover{background:var(--grp-bg-hover);color:var(--text)}
+.settings .set-jump{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.settings .set-jump::-webkit-scrollbar{display:none}
+.settings .set-jump-chip{
+  flex:0 0 auto;min-height:30px;padding:0 10px;
+  border:1px solid var(--line);border-radius:999px;
+  background:var(--panel);color:var(--dim);
+  font-size:12px;white-space:nowrap;cursor:pointer;
+}
+.settings .set-jump-chip:hover{color:var(--text);border-color:var(--accent)}
+.settings .set-sec{scroll-margin-top:calc(var(--tb,0px) + 108px)}
+.settings .set-empty{
+  display:flex;flex-direction:column;gap:4px;
+  margin-top:12px;padding:16px;
+  border:1px solid var(--line);border-radius:var(--radius-s);
+  background:var(--panel);color:var(--dim);font-size:12px;
+}
+.settings .set-empty b{font-size:14px;color:var(--text)}
+.settings .set-link-btn{
+  padding:0;border:0;background:transparent;color:var(--accent);
+  font:inherit;text-decoration:underline;cursor:pointer;
+}
+.settings .set-sec[hidden],
+.settings .set-jump[hidden],
+.settings .set-search-clear[hidden],
+.settings .set-empty[hidden]{display:none}
+@media (max-width:560px){
+  .settings .set-tools{padding:6px 0 5px}
+  .settings .set-jump-chip{min-height:32px}
+}

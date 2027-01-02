@@ -17,6 +17,7 @@
   'use strict'
 
   const STORE_KEY = 'hlb:ghsync:cfg'
+  const TOKEN_SESSION_KEY = 'hlb:ghsync:token'
   const API_BASE = 'https://api.github.com'
   const DEFAULT_PATH = 'workbench-backup/latest.hlbpack.json'
   const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
@@ -24,11 +25,15 @@
   const AUTO_PUSH_MIN_GAP_MS = 20 * 60 * 1000
 
   function defaultConfig() {
-    return { token: '', repo: '', branch: 'main', path: DEFAULT_PATH, autoPush: false, lastPushAt: 0, lastPullAt: 0, lastCommit: '', lastChecksum: '', lastMsg: '' }
+    return { token: '', repo: '', branch: 'main', path: DEFAULT_PATH, autoPush: false, sessionOnly: false, lastPushAt: 0, lastPullAt: 0, lastCommit: '', lastChecksum: '', lastMsg: '' }
   }
 
   function getLS() {
     try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null }
+  }
+  // v1.5：可选的「仅本次会话记住 Token」——Token 单独放 sessionStorage，持久配置里不落 token 字段
+  function getSS() {
+    try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null } catch { return null }
   }
 
   /** 解析仓库输入：支持 owner/repo、完整 https://github.com/owner/repo(.git)、或单独拆好的两段 */
@@ -64,6 +69,7 @@
       branch: branch || d.branch,
       path: sanitizePath(o.path || d.path),
       autoPush: !!o.autoPush,
+      sessionOnly: !!o.sessionOnly,
       lastPushAt: Number(o.lastPushAt) || 0,
       lastPullAt: Number(o.lastPullAt) || 0,
       lastCommit: String(o.lastCommit || ''),
@@ -75,14 +81,33 @@
   function loadConfig(ls) {
     const L = ls || getLS()
     if (!L) return defaultConfig()
-    try { return normalizeConfig(JSON.parse(L.getItem(STORE_KEY) || '{}')) } catch { return defaultConfig() }
+    let c
+    try { c = normalizeConfig(JSON.parse(L.getItem(STORE_KEY) || '{}')) } catch { return defaultConfig() }
+    if (c.sessionOnly) {
+      const SS = getSS()
+      if (SS) {
+        try { c.token = String(SS.getItem(TOKEN_SESSION_KEY) || '') } catch { c.token = '' }
+      }
+    }
+    return c
   }
 
   function saveConfig(cfg, ls) {
     const L = ls || getLS()
     const c = normalizeConfig(cfg)
+    const shown = Object.assign({}, c)
+    if (c.sessionOnly) {
+      const SS = getSS()
+      if (SS) {
+        try { if (c.token) SS.setItem(TOKEN_SESSION_KEY, c.token); else SS.removeItem(TOKEN_SESSION_KEY) } catch { /* 会话存储不可用时退回仅内存 */ }
+        c.token = ''
+      }
+    } else {
+      const SS = getSS()
+      if (SS) { try { SS.removeItem(TOKEN_SESSION_KEY) } catch { /* ignore */ } }
+    }
     if (L) { try { L.setItem(STORE_KEY, JSON.stringify(c)) } catch { /* 配额满时忽略，不阻断本次同步 */ } }
-    return c
+    return shown
   }
 
   /** UTF-8 安全的 Base64 编解码（纯 JS 位运算，Node 与浏览器行为完全一致；中文不会触发 btoa Latin1 异常） */

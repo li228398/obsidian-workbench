@@ -100,9 +100,9 @@ function keyEv(type, key, opts) {
   ok('外链 script 全带 defer 且最后一个是 src/app.js', srcTags.every((t) => /\bdefer\b/.test(t)) && /src="src\/app\.js"/.test(srcTags[srcTags.length - 1]))
   ok('SW SHELL 收录 galaxy.css 与两个新 JS', ['./galaxy.css', './src/galaxy-model.js', './src/galaxy-view.js'].every((p) => swSrc.includes(`'${p}'`)))
   const { ver, cache } = readVersion(HERE)
-  ok('SW_VER 与 SW CACHE 一致且升级到 v1.4', ver === cache && ver === 'v1.4' && swSrc.includes("hlb-shell-v1.4"), `${ver} / ${cache}`)
+  ok('SW_VER 与 SW CACHE 一致且升级到 v1.5', ver === cache && ver === 'v1.5' && swSrc.includes("hlb-shell-v1.5"), `${ver} / ${cache}`)
   ok('打包白名单含 galaxy.css，src/*.js 全量复制覆盖新 JS', ps1Src.includes("'galaxy.css'") && ps1Src.includes('src\\*.js'))
-  ok('Gradle versionCode 18 / versionName 1.4', /versionCode\s+18/.test(gradleSrc) && /versionName\s+'1\.4'/.test(gradleSrc))
+  ok('Gradle versionCode 19 / versionName 1.5', /versionCode\s+19/.test(gradleSrc) && /versionName\s+'1\.5'/.test(gradleSrc))
   ok('galaxy CSS 规则挂在 .gx-page 作用域不污染全局 .modal', !/(^|\n)\s*\.modal\s*\{/.test(cssGalaxy))
 
   await tick(40)

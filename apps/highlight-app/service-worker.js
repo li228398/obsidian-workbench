@@ -5,7 +5,7 @@
  *   - 每次发布都升 CACHE 版本，旧缓存一次性清掉。
  */
 // 与 src/app.js 的 SW_VER 保持一致；verify/version.cjs 会拦住不一致与回退。
-const CACHE = 'hlb-shell-v1.4'
+const CACHE = 'hlb-shell-v1.5'
 const SHELL = [
   './',
   './highlight-app.html',
@@ -45,6 +45,7 @@ const SHELL = [
   './src/galaxy-model.js',
   './src/galaxy-view.js',
   './src/app-rhythm.js',
+  './src/app-pages.js',
   './src/app.js',
   './sample/snapshot.demo.js',
 ]
