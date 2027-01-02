@@ -235,8 +235,7 @@ const LEGACY_COMMAND_EQUIVALENTS = {
   'roam-config': '已并入设置页（随机漫游范围在设置里，无独立命令）',
   'roam-random-note': '替代入口：workbench-random-note',
   'view-usage-log': '替代入口：view-usage-frequency',
-  'book-skeleton-check': '暂未迁：旧 runBookSkeleton 能力不在 active',
-  'outline-evolution': '暂未迁：旧 runOutlineEvolution 能力不在 active',
+  'book-skeleton-check': '暂缓完整成书体检（2027-01-02 用户拍板）；轻量跨篇大纲重复检查由 outline-duplicate-check 提供',
 };
 
 function extractLegacyCommandIds() {

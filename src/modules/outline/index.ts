@@ -1300,6 +1300,45 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             }),
         });
 
+        // 旧命令 outline-evolution 恢复（2027-01-02）：只读对比历史快照与当前正文结构。
+        registerAction({
+          id: "outline-evolution",
+          name: "演化史 · 当前笔记",
+          callback: () =>
+            runAsync("outline-evolution", async () => {
+              const file = services.appPort.workspace.getActiveFile() as ActiveFileLike | null;
+              if (!file) {
+                new Notice("请先打开一篇笔记，再查看它的大纲演化史。");
+                return;
+              }
+              if (!services.openEvolutionReport) {
+                new Notice("大纲演化史当前不可用（装配根未注入模态入口）");
+                return;
+              }
+              services.openEvolutionReport(file.path);
+            }),
+        });
+
+        // 轻量类成书体检（2027-01-02）：完整成书体检暂缓，只做跨篇大纲重复/相近检查，
+        // 服务于长篇创作时避免在不同章节重复写入类似大纲。
+        registerAction({
+          id: "outline-duplicate-check",
+          name: "类成书体检 · 跨篇大纲重复（当前文件夹）",
+          callback: () =>
+            runAsync("outline-duplicate-check", async () => {
+              const file = services.appPort.workspace.getActiveFile() as ActiveFileLike | null;
+              if (!file) {
+                new Notice("请先打开一篇笔记，再检查它所在文件夹的跨篇大纲重复。");
+                return;
+              }
+              if (!services.openOutlineDupCheckModal) {
+                new Notice("类成书体检当前不可用（装配根未注入模态入口）");
+                return;
+              }
+              services.openOutlineDupCheckModal(file.path);
+            }),
+        });
+
         ctx.log("已补注册编辑器/书库/撤销命令（迁移 P1b+P1c）");
       }
 

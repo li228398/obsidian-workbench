@@ -52,6 +52,8 @@ import { HeadingTimeTagService } from "./modules/outline/ports/03/heading-time-t
 import { DocReplaceModal } from "./modules/outline/ports/03/doc-replace-modal.ts";
 import { MultiFileReplaceModal } from "./modules/outline/multi-replace-modal.ts";
 import { AuthorNormalizeModal } from "./modules/outline/author-normalize-modal.ts";
+import { openEvolutionReport } from "./modules/outline/evolution-modal.ts";
+import { OutlineDupCheckModal } from "./modules/outline/outline-dup-check-modal.ts";
 import { QuickOutlineIndex, QuickOutlineSearchModal } from "./modules/outline/ports/03/quick-outline-search.ts";
 import { openBookmarkBackupImport } from "./modules/outline/bookmark-backup-import.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
@@ -297,6 +299,14 @@ export default class WorkbenchPlugin extends Plugin {
         },
         openAuthorNormalizeModal: () => {
           new AuthorNormalizeModal(this.app).open();
+        },
+        openEvolutionReport: (filePath) => {
+          const file = this.app.vault.getAbstractFileByPath(filePath);
+          if (file instanceof TFile) void openEvolutionReport(this.app, file);
+          else new Notice("找不到当前笔记。");
+        },
+        openOutlineDupCheckModal: (filePath) => {
+          new OutlineDupCheckModal(this.app, filePath).open();
         },
         // 2026-12-27：大纲收藏 JSON 备份回导（文件选择 + 真 App 定位标题 + 预览模态）
         openBookmarkBackupImport: (store, headingIndex) => {

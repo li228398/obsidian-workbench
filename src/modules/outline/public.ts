@@ -245,6 +245,10 @@ export interface OutlineServices {
   openMultiReplaceModal?(exclusions: string): void;
   /** 打开作者分隔符规范化模态（全库扫描候选，逐条确认后应用） */
   openAuthorNormalizeModal?(): void;
+  /** 打开当前笔记的大纲演化史模态（只读对比历史快照与当前正文结构） */
+  openEvolutionReport?(filePath: string): void;
+  /** 打开类成书体检模态（跨篇大纲重复检查，只读扫描当前笔记所在文件夹） */
+  openOutlineDupCheckModal?(filePath: string): void;
   /**
    * 打开「从 JSON 备份回导大纲收藏」：文件选择器 + 预览模态依赖真 App 的 vault / metadataCache，
    * 由装配根实现注入；缺省时菜单 / 设置按钮 / 命令给出不可用提示。
@@ -280,6 +284,8 @@ export function createOutlineServices(
     /** 装配根用真 App 开跨文件批量替换模态（Modal 构造需要 app.scope） */
     openMultiReplaceModal?: (exclusions: string) => void;
     openAuthorNormalizeModal?: () => void;
+    openEvolutionReport?: (filePath: string) => void;
+    openOutlineDupCheckModal?: (filePath: string) => void;
     /** 装配根用真 App 开大纲收藏 JSON 回导（文件选择 + 标题重新定位） */
     openBookmarkBackupImport?: (store: BookmarkStore, headingIndex: HeadingIndex) => void;
     /** 装配根用真 App 启动编辑工具栏；设置读写由模块经 host 提供 */
@@ -352,6 +358,8 @@ export function createOutlineServices(
     ...(ui?.openDocReplaceModal ? { openDocReplaceModal: ui.openDocReplaceModal } : {}),
     ...(ui?.openMultiReplaceModal ? { openMultiReplaceModal: ui.openMultiReplaceModal } : {}),
     ...(ui?.openAuthorNormalizeModal ? { openAuthorNormalizeModal: ui.openAuthorNormalizeModal } : {}),
+    ...(ui?.openEvolutionReport ? { openEvolutionReport: ui.openEvolutionReport } : {}),
+    ...(ui?.openOutlineDupCheckModal ? { openOutlineDupCheckModal: ui.openOutlineDupCheckModal } : {}),
     ...(openBookmarkImport
       ? { openBookmarkBackupImport: () => openBookmarkImport(bookmarkStore, headingIndex) }
       : {}),
