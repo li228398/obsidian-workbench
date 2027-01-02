@@ -200,14 +200,14 @@ function syntheticPluginUsage() {
   ok('无快照也能渲染屏幕节律页（不被 renderEmpty 截走）', !!$('.rt-page') && !!$('.rt-hero'))
   w.location.hash = '#/me'
   await tick(60)
-  ok('「我的」页为底部第 6 项且含全部视图入口按钮', !$('#mn-more') && $$('#mobnav [data-mtab]').length === 6 && !!$('[data-me-allviews]'))
+  ok('「我的」页为底部第 5 项且含全部视图入口按钮', !$('#mn-more') && $$('#mobnav [data-mtab]').length === 5 && !!$('[data-me-allviews]'))
   $('[data-me-allviews]').click()
   await tick(25)
   ok('从「我的」打开「全部视图」面板含 rhythm 与 plugin-usage 入口', !$('#drawer').hidden && $('#drawer-body').innerHTML.includes('rhythm') && $('#drawer-body').innerHTML.includes('plugin-usage'))
   $('#drawer').hidden = true
   w.location.hash = '#/rhythm'
   await tick(60)
-  ok('底部主导航为 6 项且健康管理页高亮「健康管理」', $$('#mobnav [data-mtab]').length === 6 && $('[data-mtab="rhythm"]').classList.contains('on') && !$('#mn-me').classList.contains('on'))
+  ok('底部主导航为 5 项且健康管理页高亮「健康管理」', $$('#mobnav [data-mtab]').length === 5 && $('[data-mtab="rhythm"]').classList.contains('on') && !$('#mn-me').classList.contains('on'))
   ok('未授权时显示原生 APK / 锚点录入引导而非报错', !!$('[data-rt-open-anchor]') && !!$('[data-rt-pick-file]'))
   ok('首屏无未捕获错误', B.errors.length === 0, B.errors.slice(0, 2).join(' | '))
 

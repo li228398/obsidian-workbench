@@ -99,16 +99,13 @@
 
 <main id="main" class="main"></main>
 
-<!-- v3.1 移动端底部导航（桌面隐藏）：4 个高频视图 + 更多 -->
+<!-- v3.1 移动端底部导航（桌面隐藏）：5 个高频视图；日历改由数据页 / 抽屉进入 -->
 <nav id="mobnav" class="mobnav" aria-label="主导航">
   <button type="button" class="mnb" data-mtab="data" aria-label="数据">
     <span class="mnb-i"><i class="i-slot" data-icon="stats"></i></span><span class="mnb-t">数据</span>
   </button>
   <button type="button" class="mnb" data-mtab="timeline" aria-label="时间流">
     <span class="mnb-i"><i class="i-slot" data-icon="timeline"></i></span><span class="mnb-t">时间流</span>
-  </button>
-  <button type="button" class="mnb" data-mtab="calendar" aria-label="日历">
-    <span class="mnb-i"><i class="i-slot" data-icon="calendar"></i></span><span class="mnb-t">日历</span>
   </button>
   <button type="button" class="mnb" data-mtab="library" aria-label="文档与大纲">
     <span class="mnb-i"><i class="i-slot" data-icon="book"></i></span><span class="mnb-t">文档与大纲</span>
@@ -230,6 +227,8 @@
 <!-- P1 拆分：屏幕节律 / 插件使用页面胶水层与数据/文档页渲染层，由 app.js 注入依赖 -->
 <script src="src/app-rhythm.js" defer></script>
 <script src="src/app-pages.js" defer></script>
+<script src="src/app-stats.js" defer></script>
+<script src="src/app-settings.js" defer></script>
 <script src="sample/snapshot.demo.js" defer></script>
 <script src="src/app.js" defer></script>
 <script>

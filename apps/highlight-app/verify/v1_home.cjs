@@ -28,6 +28,7 @@ html = html.replace(/<script src="(src\/[^"]+)"[^>]*><\/script>/g, (_, p) =>
 html = html.replace(/<script>\s*if \('serviceWorker'[\s\S]*?<\/script>/, '')
 const snapText = fs.readFileSync(SNAP, 'utf8')
 const appSrc = fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8')
+const settingsSrc = fs.readFileSync(path.join(HERE, 'src', 'app-settings.js'), 'utf8')
 const css = fs.readFileSync(path.join(HERE, 'styles.css'), 'utf8')
 const storeSrc = fs.readFileSync(path.join(HERE, 'src', 'store.js'), 'utf8')
 
@@ -70,7 +71,7 @@ function makeDom(extra) {
   ]) ok(`新 class 有 CSS：${name}`, cssSeg.includes(sel))
   ok('触摸目标 ≥34px', /\.hm-go\{[^}]*min-height:34px/.test(cssSeg) && /\.hm-chip\{[^}]*min-height:34px/.test(cssSeg))
   ok('启动页设置默认值是 data（v2.0 起默认进数据页）', /startView: 'data'/.test(storeSrc))
-  ok('设置页有启动页开关', /data-startview-pick/.test(appSrc))
+  ok('设置页有启动页开关', /data-startview-pick/.test(appSrc + settingsSrc))
   ok('命令面板仍由 NAV_ALL 自动带出 home', /id: 'view-' \+ v\.key/.test(appSrc))
 
   head('② jsdom 集成：数字真实、交互能跳')

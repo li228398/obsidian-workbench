@@ -132,6 +132,7 @@ ok('数据包层只用本机存储，不联网不写文件',
   !/fetch\(|XMLHttpRequest|showSaveFilePicker|FileSystemWritable|writeFile/.test(packSrc))
 ok('导入策略只有 merge / replace', /mode === 'replace'/.test(packSrc) && /'merge'/.test(packSrc))
 const appSrc = fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8')
+const settingsSrc = fs.readFileSync(path.join(HERE, 'src', 'app-settings.js'), 'utf8')
 const css = fs.readFileSync(path.join(HERE, 'styles.css'), 'utf8')
 const html = fs.readFileSync(path.join(HERE, 'highlight-app.html'), 'utf8')
 const sw = fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')
@@ -139,7 +140,7 @@ ok('导航唯一数据源里有数据健康', /key: 'health'/.test(appSrc))
 ok('有 #/health 分发与 renderHealth', /tab === 'health'\) return renderHealth\(\)/.test(appSrc) && /function renderHealth\(\)/.test(appSrc))
 ok('导入必须先解析预览、确认后才 apply', /S\.packPreview = \{ keys/.test(appSrc) && /function applyPack\(mode\)/.test(appSrc))
 ok('覆盖导入要二次确认', /packConfirmReplace/.test(appSrc))
-ok('设置页有导入与健康入口', /id="set-pack-import"/.test(appSrc) && /id="set-health"/.test(appSrc))
+ok('设置页有导入与健康入口', /id="set-pack-import"/.test(appSrc + settingsSrc) && /id="set-health"/.test(appSrc + settingsSrc))
 ok('导出文件名是 .hlbpack.json', /\.hlbpack\.json/.test(appSrc))
 for (const [name, sel] of [
   ['KPI 卡', '.hp-kpis{'], ['配额条', '.hp-quota-bar{'], ['明细行', '.hp-row{'],

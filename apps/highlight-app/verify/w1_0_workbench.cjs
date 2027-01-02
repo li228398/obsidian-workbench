@@ -4,7 +4,7 @@
  * 覆盖：
  *  1. 品牌与版本契约：工作台 1.0 / SW v1.0 / APK versionName 1.0 (versionCode 14) / 包名不变支持覆盖安装
  *  2. 文档变动纯函数口径：周一为界、只按 ctime 计新增、mtime 只进「本周有修改」、未来日期不算、平滑曲线无过冲
- *  3. 底部 6 项导航：数据/时间流/日历/文档与大纲/健康管理/我的，末位「我的」进个人中心页而非抽屉，无快照也可进
+ *  3. 底部 5 项导航：数据/时间流/文档与大纲/健康管理/我的，末位「我的」进个人中心页而非抽屉，无快照也可进
  *  4. 「我的」页交互：5 主题快切、常用功能跳转与高亮、全部视图抽屉
  *  5. 「文档与大纲」页：4 数据卡与本周/上周双折线、文档变动切换、喜欢与大纲状态本机标记（不冒泡打开文档）、置顶、
  *     来源/状态/分组筛选、按文档分组视图、搜索不丢焦点、备份含本机标记
@@ -37,11 +37,11 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0))
   const stringsXml = fs.readFileSync(path.join(HERE, 'android-shell/app/src/main/res/values/strings.xml'), 'utf8')
   const ps1 = fs.readFileSync(path.join(HERE, 'android-shell/build-apk.ps1'), 'utf8')
 
-  ok('SW_VER 与 SW CACHE 均为 v1.5', /const SW_VER = 'v1\.5'/.test(appSrc) && swSrc.includes("const CACHE = 'hlb-shell-v1.5'"))
+  ok('SW_VER 与 SW CACHE 均为 v1.6', /const SW_VER = 'v1\.6'/.test(appSrc) && swSrc.includes("const CACHE = 'hlb-shell-v1.6'"))
   ok('PWA 与 HTML 品牌为「工作台」', manifest.short_name === '工作台' && manifest.name.includes('工作台') && htmlRaw.includes('<span class="mh-title">工作台</span>') && htmlRaw.includes('content="工作台"'))
-  ok('APK versionCode 19 / versionName 1.5 且包名保持不变', /versionCode\s+19/.test(gradle) && /versionName\s+'1\.5'/.test(gradle) && gradle.includes("'com.highlightblock.reader'"))
+  ok('APK versionCode 20 / versionName 1.6 且包名保持不变', /versionCode\s+20/.test(gradle) && /versionName\s+'1\.6'/.test(gradle) && gradle.includes("'com.highlightblock.reader'"))
   ok('安卓桌面图标名改为「工作台」', stringsXml.includes('<string name="app_name">工作台</string>'))
-  ok('打包脚本默认输出 工作台-android-1.5.apk 且打包新 CSS', ps1.includes('工作台-android-1.5.apk') && ps1.includes("'library-hub.css'"))
+  ok('打包脚本默认输出 工作台-android-1.6.apk 且打包新 CSS', ps1.includes('工作台-android-1.6.apk') && ps1.includes("'library-hub.css'"))
   ok('library-hub.css / library-hub.js 已引入 HTML 并加入 SW 预缓存', htmlRaw.includes('href="library-hub.css"') && htmlRaw.includes('src="src/library-hub.js"') && swSrc.includes("'./library-hub.css'") && swSrc.includes("'./src/library-hub.js'"))
   ok('library-hub.css 0 !important 且无内联硬编码描边突兀样式', !cssSrc.includes('!important'))
 
@@ -78,7 +78,7 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0))
   ok('单调三次 Hermite 曲线平台不上下过冲', flatPath.indexOf('C') > 0 && /C[\d.,\-]+ [\d.,\-]+,80/.test(flatPath) && !/,-\d/.test(flatPath), flatPath)
   ok('两周均无新增时显示诚实空态提示', LH.weekChartSvg(LH.computeDocStats([], [], nowMs), {}).includes('本周和上周暂无新建文档'))
 
-  head('三、底部 6 项导航与「我的」页（含无快照态）')
+  head('三、底部 5 项导航与「我的」页（含无快照态）')
   let html = htmlRaw.replace(/<script src="(src\/[^"]+)"[^>]*><\/script>/g, (_, p) =>
     `<script>\n${fs.readFileSync(path.join(HERE, p), 'utf8')}\n</script>`)
   html = html.replace(/<script>\s*if \('serviceWorker'[\s\S]*?<\/script>/, '')
@@ -113,7 +113,7 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0))
   await tick(50)
 
   ok('无快照也能打开「我的」个人中心页（不被 renderEmpty 截走）', !!$('.me-page') && S().tab === 'me' && $('[data-mtab="me"]').classList.contains('on'))
-  ok('底部 6 项顺序正确、末位为「我的」人物图标且无旧「更多」按钮', $$('#mobnav [data-mtab]').map((b) => b.getAttribute('data-mtab')).join(',') === 'data,timeline,calendar,library,rhythm,me' && $('#mn-me') && $('#mn-more') === null && $$('#mn-me svg').length === 1)
+  ok('底部 5 项顺序正确（日历已并入数据页入口）、末位为「我的」人物图标且无旧「更多」按钮', $$('#mobnav [data-mtab]').map((b) => b.getAttribute('data-mtab')).join(',') === 'data,timeline,library,rhythm,me' && $('#mn-me') && $('#mn-more') === null && $$('#mn-me svg').length === 1)
 
   $('[data-me-theme="glass"]').click(); await tick(20)
   ok('「我的」主题快切立即切换主题并高亮对应色块', d.documentElement.getAttribute('data-theme') === 'glass' && $('.me-theme[data-me-theme="glass"]').classList.contains('on'))

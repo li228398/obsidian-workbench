@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-31T01:30:00.000Z",
+  "vaultName": "工作台模拟研究库",
+  "mode": "full",
+  "blockCount": 6,
+  "totalDocs": 4,
+  "withHighlights": 3,
+  "favoriteDocCount": 4,
+  "outlineBookmarkCount": 9,
+  "sha256": "7dd5cebad597cfbf27e0b8fdbe88225ddfa9596de9fb32a813505adff50db4ff",
+  "files": [
+    {
+      "path": "财政与公共选择/央地财政关系札记.md",
+      "name": "央地财政关系札记.md",
+      "ctime": 1796607000000,
+      "mtime": 1798507800000,
+      "blockCount": 4,
+      "wordCount": 723,
+      "hasHighlights": true
+    },
+    {
+      "path": "城市与聚落/台地边缘的水系与聚落.md",
+      "name": "台地边缘的水系与聚落.md",
+      "ctime": 1797125400000,
+      "mtime": 1798248600000,
+      "blockCount": 1,
+      "wordCount": 293,
+      "hasHighlights": true
+    },
+    {
+      "path": "方法工具箱/卡片写作与素材分流.md",
+      "name": "卡片写作与素材分流.md",
+      "ctime": 1797903000000,
+      "mtime": 1798594200000,
+      "blockCount": 1,
+      "wordCount": 268,
+      "hasHighlights": true
+    },
+    {
+      "path": "灵感收件箱/无高亮观察笔记.md",
+      "name": "无高亮观察笔记.md",
+      "ctime": 1798421400000,
+      "mtime": 1798597800000,
+      "blockCount": 0,
+      "wordCount": 241,
+      "hasHighlights": false
+    }
+  ],
+  "docs": [
+    {
+      "path": "财政与公共选择/央地财政关系札记.md",
+      "name": "央地财政关系札记.md",
+      "ctime": 1796607000000,
+      "mtime": 1798507800000,
+      "mode": "full",
+      "text": "---\n阅读状态: 在读\ntags:\n  - 财政\n  - 央地关系\n  - 读书笔记\n---\n\n# 央地财政关系札记\n\n梳理财政联邦制视角下中央与地方事权、财权与考核激励的错位问题，为年底那篇比较制度文章攒材料。\n\n## 一、分税制后的激励重构\n\n分税制集中了收入权，但支出责任更多留在地方，两者之间的缺口由转移支付和土地出让收入来填。\n\n> 财政体制表面上是分钱，实质上是重新配置地方政府的行为激励。\n> ^hl-cz0001\n\n### 1.1 转移支付的规模效应\n\n一般性转移支付给了地方自由裁量的空间，专项转移支付则带着更强的部门意图和配套要求。\n\n> [!quote] 外部观点摘录\n> 转移支付规模扩大后，地方自主性反而可能下降，关键在于资金使用规则由谁制定。\n> ^hl-cz0002\n\n### 1.2 激励相容的悖论\n\n当上级考核指标与地方长期利益不一致时，短期数字达标就会挤掉长期公共品投入，这在环保与债务领域最明显。\n\n> 当考核指标与地方长期利益错位时，短期达标就会替代长期发展，形成逆向激励。\n> ^hl-cz0003\n\n这里还要补一个反向案例：某些转移支付附带严格的绩效审计，反而逼着地方公开预算明细，值得继续追文献。\n\n## 二、横向竞争与公共品供给\n\n地方政府之间的标尺竞争会同时影响教育、医疗和基础设施的投放结构。\n\n### 小结\n\n第一章小结：收入上收与支出下沉共同塑造了地方政府的融资冲动，这是理解土地财政的起点。\n\n## 三、比较视野下的联邦制\n\n把国内地方竞争经验与联邦制国家做对照，能看清哪些问题是财政分权必然带来的，哪些是特定体制特有的。\n\n### 联邦制与地方分权的边界\n\n> 制度比较的关键不在于贴标签，而在于决策信息能否在距离问题最近的层级被充分使用。\n> ^hl-cz0004\n\n### 小结\n\n第三章小结：没有单纯好坏的集权或分权，只有激励与信息结构的匹配或错配。\n",
+      "textLength": 810,
+      "excerptChars": 810,
+      "wordCount": 723,
+      "blockCount": 4,
+      "hasHighlights": true,
+      "truncated": false
+    },
+    {
+      "path": "城市与聚落/台地边缘的水系与聚落.md",
+      "name": "台地边缘的水系与聚落.md",
+      "ctime": 1797125400000,
+      "mtime": 1798248600000,
+      "mode": "full",
+      "text": "---\n阅读状态: 已读\ntags:\n  - 聚落形态\n  - 水系\n---\n\n# 台地边缘的水系与聚落\n\n结合桃花峪一带的地形记录，整理季节性水体与早期聚落选址之间的关系。\n\n## 古荥泽与黄河冲积扇\n\n黄河冲积扇前缘的地下水溢出带，历史上形成过大片季节性湖沼与草甸。\n\n### 季节性积水与台地选址\n\n高台地既能避开夏季漫溢洪水，又能就近利用台缘湿地的水源与渔猎资源。\n\n> 台地边缘聚落的兴衰，本质上是对季节水位涨落的长期适应。\n> ^hl-td0001\n\n## 现代城市扩张中的水系退缩\n\n近二十年建成区扩张切断了自然排水通道，许多古荥泽遗留低洼地在地图上只剩下名字。\n\n### 建成区不透水面积增长\n\n不透水面比例上升后，同等降雨强度下的峰值汇流时间明显提前。\n",
+      "textLength": 336,
+      "excerptChars": 336,
+      "wordCount": 293,
+      "blockCount": 1,
+      "hasHighlights": true,
+      "truncated": false
+    },
+    {
+      "path": "方法工具箱/卡片写作与素材分流.md",
+      "name": "卡片写作与素材分流.md",
+      "ctime": 1797903000000,
+      "mtime": 1798594200000,
+      "mode": "full",
+      "text": "---\n阅读状态: 未读\ntags:\n  - 写作方法\n  - 工作流\n---\n\n# 卡片写作与素材分流\n\n记录一套从日常摘录到成稿的轻量分流法，减少高亮块越攒越多、真正写作用不上的囤积感。\n\n## 素材进入草稿前的三道筛\n\n第一道看相关性，第二道看证据强度，第三道看能不能改写成自己的话。\n\n### 相关性筛选\n\n> 卡片不是收藏得越多越好，能在写作当下被调用的才是有效素材。\n> ^hl-ff0001\n\n## 改写与转述的节奏\n\n摘录完成后隔一晚再回看，往往比当场点评更容易看出原论证里的漏洞。\n\n### 把引用变成自己的问题\n\n不要只把引用块搬进文章，先把它改写成一个你真正想回答的问题，再决定要不要保留原文。\n",
+      "textLength": 309,
+      "excerptChars": 309,
+      "wordCount": 268,
+      "blockCount": 1,
+      "hasHighlights": true,
+      "truncated": false
+    },
+    {
+      "path": "灵感收件箱/无高亮观察笔记.md",
+      "name": "无高亮观察笔记.md",
+      "ctime": 1798421400000,
+      "mtime": 1798597800000,
+      "mode": "full",
+      "text": "---\n阅读状态: 未读\ntags:\n  - 观察笔记\n---\n\n# 无高亮观察笔记\n\n这篇故意不放任何高亮块，用来验证纯文本文档与大纲收藏在 App 里能否正常读取、打开和定位。\n\n## 菜市场晨间观察\n\n早上七点半到八点之间，买菜人流最集中，摊主补货和定价牌更新都发生在这个窗口。\n\n### 摊位动线与人流节奏\n\n靠入口右手边第三个摊位前总是堵着人：不是货最便宜，而是称重台正好卡在过道收窄的位置，后面排队的人会被迫停下来挑旁边的菜。\n\n## 傍晚散步的感官记录\n\n雨后六点以后，柏油路温度下降很快，行道树的腥味和远处食堂的蒸汽混在一起。\n",
+      "textLength": 272,
+      "excerptChars": 272,
+      "wordCount": 241,
+      "blockCount": 0,
+      "hasHighlights": false,
+      "truncated": false
+    }
+  ],
+  "blocks": [
+    {
+      "id": "hl-cz0001",
+      "content": "财政体制表面上是分钱，实质上是重新配置地方政府的行为激励。",
+      "title": "",
+      "note": "",
+      "tags": [
+        "财政",
+        "央地关系",
+        "读书笔记"
+      ],
+      "theme": "财政",
+      "filePath": "财政与公共选择/央地财政关系札记.md",
+      "fileName": "央地财政关系札记.md",
+      "lineNumber": 16,
+      "createdAt": 1798500600000,
+      "updatedAt": 1798507800000,
+      "fileModifiedAt": 1798507800000,
+      "contentHash": "5d55937e3b87",
+      "meta": {
+        "copiedCount": 0,
+        "lastCopiedAt": null,
+        "isFavorite": false,
+        "isStar": false,
+        "lastAccessedAt": null,
+        "usageCount": 1,
+        "lastUsedAt": 1798500600000
+      },
+      "context": {
+        "sectionPath": [
+          "央地财政关系札记",
+          "一、分税制后的激励重构"
+        ],
+        "before": "分税制集中了收入权，但支出责任更多留在地方，两者之间的缺口由转移支付和土地出让收入来填。",
+        "after": "",
+        "lineStart": 16,
+        "lineEnd": 17
+      }
+    },
+    {
+      "id": "hl-cz0002",
+      "content": "外部观点摘录\n转移支付规模扩大后，地方自主性反而可能下降，关键在于资金使用规则由谁制定。",
+      "title": "",
+      "note": "",
+      "tags": [
+        "财政",
+        "央地关系",
+        "读书笔记"
+      ],
+      "theme": "财政",
+      "filePath": "财政与公共选择/央地财政关系札记.md",
+      "fileName": "央地财政关系札记.md",
+      "lineNumber": 23,
+      "createdAt": 1798497000000,
+      "updatedAt": 1798507800000,
+      "fileModifiedAt": 1798507800000,
+      "contentHash": "e31803ea13db",
+      "meta": {
+        "copiedCount": 0,
+        "lastCopiedAt": null,
+        "isFavorite": false,
+        "isStar": false,
+        "lastAccessedAt": null,
+        "usageCount": 1,
+        "lastUsedAt": 1798500600000
+      },
+      "context": {
+        "sectionPath": [
+          "央地财政关系札记",
+          "一、分税制后的激励重构",
+          "1.1 转移支付的规模效应"
+        ],
+        "before": "一般性转移支付给了地方自由裁量的空间，专项转移支付则带着更强的部门意图和配套要求。",
+        "after": "",
+        "lineStart": 23,
+        "lineEnd": 25
+      }
+    },
+    {
+      "id": "hl-cz0003",
+      "content": "当考核指标与地方长期利益错位时，短期达标就会替代长期发展，形成逆向激励。",
+      "title": "",
+      "note": "",
+      "tags": [
+        "财政",
+        "央地关系",
+        "读书笔记"
+      ],
+      "theme": "财政",
+      "filePath": "财政与公共选择/央地财政关系札记.md",
+      "fileName": "央地财政关系札记.md",
+      "lineNumber": 31,
+      "createdAt": 1798500600000,
+      "updatedAt": 1798507800000,
+      "fileModifiedAt": 1798507800000,
+      "contentHash": "a36a4740f914",
+      "meta": {
+        "copiedCount": 0,
+        "lastCopiedAt": null,
+        "isFavorite": false,
+        "isStar": false,
+        "lastAccessedAt": null,
+        "usageCount": 1,
+        "lastUsedAt": 1798500600000
+      },
+      "context": {
+        "sectionPath": [
+          "央地财政关系札记",
+          "一、分税制后的激励重构",
+          "1.2 激励相容的悖论"
+        ],
+        "before": "当上级考核指标与地方长期利益不一致时，短期数字达标就会挤掉长期公共品投入，这在环保与债务领域最明显。",
+        "after": "",
+        "lineStart": 31,
+        "lineEnd": 32
+      }
+    },
+    {
+      "id": "hl-cz0004",
+      "content": "制度比较的关键不在于贴标签，而在于决策信息能否在距离问题最近的层级被充分使用。",
+      "title": "",
+      "note": "",
+      "tags": [
+        "财政",
+        "央地关系",
+        "读书笔记"
+      ],
+      "theme": "财政",
+      "filePath": "财政与公共选择/央地财政关系札记.md",
+      "fileName": "央地财政关系札记.md",
+      "lineNumber": 50,
+      "createdAt": 1798500600000,
+      "updatedAt": 1798507800000,
+      "fileModifiedAt": 1798507800000,
+      "contentHash": "af798cac7f2f",
+      "meta": {
+        "copiedCount": 0,
+        "lastCopiedAt": null,
+        "isFavorite": false,
+        "isStar": false,
+        "lastAccessedAt": null,
+        "usageCount": 1,
+        "lastUsedAt": 1798500600000
+      },
+      "context": {
+        "sectionPath": [
+          "央地财政关系札记",
+          "三、比较视野下的联邦制",
+          "联邦制与地方分权的边界"
+        ],
+        "before": "### 联邦制与地方分权的边界",
+        "after": "",
+        "lineStart": 50,
+        "lineEnd": 51
+      }
+    },
+    {
+      "id": "hl-td0001",
+      "content": "台地边缘聚落的兴衰，本质上是对季节水位涨落的长期适应。",
+      "title": "",
+      "note": "",
+      "tags": [
+        "聚落形态",
+        "水系"
+      ],
+      "theme": "聚落形态",
+      "filePath": "城市与聚落/台地边缘的水系与聚落.md",
+      "fileName": "台地边缘的水系与聚落.md",
+      "lineNumber": 19,
+      "createdAt": 1798241400000,
+      "updatedAt": 1798248600000,
+      "fileModifiedAt": 1798248600000,
+      "contentHash": "dc0528a74c9b",
+      "meta": {
+        "copiedCount": 0,
+        "lastCopiedAt": null,
+        "isFavorite": false,
+        "isStar": false,
+        "lastAccessedAt": null,
+        "usageCount": 1,
+        "lastUsedAt": 1798241400000
+      },
+      "context": {
+        "sectionPath": [
+          "台地边缘的水系与聚落",
+          "古荥泽与黄河冲积扇",
+          "季节性积水与台地选址"
+        ],
+        "before": "高台地既能避开夏季漫溢洪水，又能就近利用台缘湿地的水源与渔猎资源。",
+        "after": "",
+        "lineStart": 19,
+        "lineEnd": 20
+      }
+    },
+    {
+      "id": "hl-ff0001",
+      "content": "卡片不是收藏得越多越好，能在写作当下被调用的才是有效素材。",
+      "title": "",
+      "note": "",
+      "tags": [
+        "写作方法",
+        "工作流"
+      ],
+      "theme": "写作方法",
+      "filePath": "方法工具箱/卡片写作与素材分流.md",
+      "fileName": "卡片写作与素材分流.md",
+      "lineNumber": 17,
+      "createdAt": 1798587000000,
+      "updatedAt": 1798594200000,
+      "fileModifiedAt": 1798594200000,
+      "contentHash": "fc17ffac9db6",
+      "meta": {
+        "copiedCount": 0,
+        "lastCopiedAt": null,
+        "isFavorite": true,
+        "isStar": true,
+        "lastAccessedAt": null,
+        "usageCount": 1,
+        "lastUsedAt": 1798587000000
+      },
+      "context": {
+        "sectionPath": [
+          "卡片写作与素材分流",
+          "素材进入草稿前的三道筛",
+          "相关性筛选"
+        ],
+        "before": "### 相关性筛选",
+        "after": "",
+        "lineStart": 17,
+        "lineEnd": 18
+      }
+    }
+  ],
+  "library": {
+    "docs": [
+      {
+        "path": "财政与公共选择/央地财政关系札记.md",
+        "name": "央地财政关系札记.md",
+        "ctime": 1796607000000,
+        "mtime": 1798507800000,
+        "hasHighlights": true,
+        "blockCount": 4,
+        "readState": "在读",
+        "excerpt": "梳理财政联邦制视角下中央与地方事权、财权与考核激励的错位问题，为年底那篇比较制度文章攒材料。"
+      },
+      {
+        "path": "城市与聚落/台地边缘的水系与聚落.md",
+        "name": "台地边缘的水系与聚落.md",
+        "ctime": 1797125400000,
+        "mtime": 1798248600000,
+        "hasHighlights": true,
+        "blockCount": 1,
+        "readState": "已读",
+        "excerpt": "结合桃花峪一带的地形记录，整理季节性水体与早期聚落选址之间的关系。"
+      },
+      {
+        "path": "方法工具箱/卡片写作与素材分流.md",
+        "name": "卡片写作与素材分流.md",
+        "ctime": 1797903000000,
+        "mtime": 1798594200000,
+        "hasHighlights": true,
+        "blockCount": 1,
+        "readState": "未读",
+        "excerpt": "记录一套从日常摘录到成稿的轻量分流法，减少高亮块越攒越多、真正写作用不上的囤积感。"
+      },
+      {
+        "path": "灵感收件箱/无高亮观察笔记.md",
+        "name": "无高亮观察笔记.md",
+        "ctime": 1798421400000,
+        "mtime": 1798597800000,
+        "hasHighlights": false,
+        "blockCount": 0,
+        "readState": "未读",
+        "excerpt": "这篇故意不放任何高亮块，用来验证纯文本文档与大纲收藏在 App 里能否正常读取、打开和定位。"
+      }
+    ],
+    "totalDocs": 4,
+    "hlDocs": 3,
+    "favoriteDocs": [
+      {
+        "path": "财政与公共选择/央地财政关系札记.md",
+        "name": "央地财政关系札记.md",
+        "source": "both",
+        "readState": "在读",
+        "blockCount": 4,
+        "excerpt": "梳理财政联邦制视角下中央与地方事权、财权与考核激励的错位问题，为年底那篇比较制度文章攒材料。",
+        "ctime": 1796607000000,
+        "mtime": 1798507800000
+      },
+      {
+        "path": "城市与聚落/台地边缘的水系与聚落.md",
+        "name": "台地边缘的水系与聚落.md",
+        "source": "bookmark",
+        "readState": "已读",
+        "blockCount": 1,
+        "excerpt": "结合桃花峪一带的地形记录，整理季节性水体与早期聚落选址之间的关系。",
+        "ctime": 1797125400000,
+        "mtime": 1798248600000
+      },
+      {
+        "path": "方法工具箱/卡片写作与素材分流.md",
+        "name": "卡片写作与素材分流.md",
+        "source": "favorite-block",
+        "readState": "未读",
+        "blockCount": 1,
+        "excerpt": "记录一套从日常摘录到成稿的轻量分流法，减少高亮块越攒越多、真正写作用不上的囤积感。",
+        "ctime": 1797903000000,
+        "mtime": 1798594200000
+      },
+      {
+        "path": "灵感收件箱/无高亮观察笔记.md",
+        "name": "无高亮观察笔记.md",
+        "source": "bookmark",
+        "readState": "未读",
+        "blockCount": 0,
+        "excerpt": "这篇故意不放任何高亮块，用来验证纯文本文档与大纲收藏在 App 里能否正常读取、打开和定位。",
+        "ctime": 1798421400000,
+        "mtime": 1798597800000
+      }
+    ],
+    "outlineBookmarks": [
+      {
+        "id": "bm-sim-01",
+        "filePath": "财政与公共选择/央地财政关系札记.md",
+        "fileName": "央地财政关系札记",
+        "title": "1.1 转移支付的规模效应",
+        "groupPath": [
+          "收藏夹",
+          "专题深读",
+          "财政与城市"
+        ],
+        "level": 3,
+        "readState": "done",
+        "progress": 100,
+        "note": "与地方债章节对照读，留意配套比例",
+        "status": "ok",
+        "wordCount": 486,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-02",
+        "filePath": "财政与公共选择/央地财政关系札记.md",
+        "fileName": "央地财政关系札记",
+        "title": "1.2 激励相容的悖论",
+        "groupPath": [
+          "收藏夹",
+          "专题深读",
+          "财政与城市"
+        ],
+        "level": 3,
+        "readState": "unread",
+        "progress": 0,
+        "note": "重点核对两个逆向激励反例",
+        "status": "ok",
+        "wordCount": 512,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-03",
+        "filePath": "财政与公共选择/央地财政关系札记.md",
+        "fileName": "央地财政关系札记",
+        "title": "小结",
+        "groupPath": [
+          "收藏夹",
+          "专题深读",
+          "财政与城市"
+        ],
+        "level": 3,
+        "occurrence": 1,
+        "ancestorTitles": [
+          "央地财政关系札记",
+          "三、比较视野下的联邦制"
+        ],
+        "readState": "reading",
+        "progress": 45,
+        "note": "注意：这篇有两个「小结」，我要看的是第三章末尾那个",
+        "status": "ok",
+        "wordCount": 210,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-04",
+        "filePath": "城市与聚落/台地边缘的水系与聚落.md",
+        "fileName": "台地边缘的水系与聚落",
+        "title": "季节性积水与台地选址",
+        "groupPath": [
+          "收藏夹",
+          "专题深读",
+          "财政与城市"
+        ],
+        "level": 3,
+        "readState": "unread",
+        "progress": 0,
+        "note": "结合卫星图看桃花峪台缘线",
+        "status": "ok",
+        "wordCount": 330,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-05",
+        "filePath": "方法工具箱/卡片写作与素材分流.md",
+        "fileName": "卡片写作与素材分流",
+        "title": "把引用变成自己的问题",
+        "displayName": "引用转化法速查",
+        "groupPath": [
+          "收藏夹",
+          "方法复盘"
+        ],
+        "level": 3,
+        "readState": "unread",
+        "progress": 0,
+        "note": "重命名了显示名，原标题仍保留可回导定位",
+        "status": "ok",
+        "wordCount": 290,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-06",
+        "filePath": "灵感收件箱/无高亮观察笔记.md",
+        "fileName": "无高亮观察笔记",
+        "title": "摊位动线与人流节奏",
+        "groupPath": [
+          "收藏夹",
+          "方法复盘",
+          "随手观察"
+        ],
+        "level": 3,
+        "readState": "unread",
+        "progress": 0,
+        "note": "这篇零高亮文档也有大纲收藏",
+        "status": "ok",
+        "wordCount": 128,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-07",
+        "filePath": "方法工具箱/卡片写作与素材分流.md",
+        "fileName": "卡片写作与素材分流",
+        "title": "相关性筛选",
+        "groupPath": [
+          "收藏夹",
+          "方法复盘"
+        ],
+        "level": 3,
+        "readState": "done",
+        "progress": 100,
+        "status": "ok",
+        "wordCount": 260,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-08",
+        "filePath": "财政与公共选择/央地财政关系札记.md",
+        "fileName": "央地财政关系札记",
+        "title": "一、分税制后的激励重构",
+        "groupPath": [
+          "收藏夹"
+        ],
+        "level": 2,
+        "readState": "unread",
+        "progress": 20,
+        "note": "放在收藏根目录（无分组）测试空分组路径",
+        "status": "ok",
+        "wordCount": 960,
+        "updatedAt": 1798507800000
+      },
+      {
+        "id": "bm-sim-09",
+        "filePath": "未导出资料/集市空间研究.md",
+        "fileName": "集市空间研究",
+        "title": "集市摊位密度",
+        "groupPath": [
+          "收藏夹"
+        ],
+        "level": 2,
+        "readState": "unread",
+        "progress": 0,
+        "note": "这篇不在镜像正文里，用来测试无离线全文时的兜底",
+        "status": "ok",
+        "wordCount": 410,
+        "updatedAt": 1798507800000
+      }
+    ],
+    "outlineBackup": {
+      "enabled": true,
+      "path": "大纲收藏备份.md",
+      "exists": true,
+      "exportedAt": "2026-12-31T01:30:00.000Z"
+    }
+  },
+  "warnings": []
+}

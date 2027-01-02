@@ -73,10 +73,10 @@ const S = () => w.__HLB.S
   ok('App 顶栏 #mobhead 含搜索 / 消息 / 导航三个按钮', !!$('#mobhead') && !!$('#mh-search') && !!$('#mh-bell') && !!$('#mob-nav-btn'))
   ok('顶栏有品牌、两行状态与演示徽章', $('.mh-title') && $('.mh-title').textContent === '工作台' && !!$('#mh-sub') && !!$('#mh-demo'))
   ok('顶栏品牌图标走图标槽（不是三横线）', $('.mh-mark .i-slot[data-icon="block"]') !== null && !!$('.mh-mark svg'))
-  ok('底部导航 #mobnav 6 项：数据 / 时间流 / 日历 / 文档与大纲 / 健康管理 / 我的',
-    $$('#mobnav [data-mtab]').length === 6 && $$('#mobnav [data-mtab]').map((b) => b.getAttribute('data-mtab')).join(',') === 'data,timeline,calendar,library,rhythm,me' &&
-    $$('#mobnav .mnb-t').map((b) => b.textContent).join(',') === '数据,时间流,日历,文档与大纲,健康管理,我的' && !!$('#mn-me') && $('#mn-me').getAttribute('data-mtab') === 'me')
-  ok('底部导航 6 个图标都已填充', $$('#mobnav .i-slot svg').length === 6, String($$('#mobnav .i-slot svg').length))
+  ok('底部导航 #mobnav 5 项：数据 / 时间流 / 文档与大纲 / 健康管理 / 我的',
+    $$('#mobnav [data-mtab]').length === 5 && $$('#mobnav [data-mtab]').map((b) => b.getAttribute('data-mtab')).join(',') === 'data,timeline,library,rhythm,me' &&
+    $$('#mobnav .mnb-t').map((b) => b.textContent).join(',') === '数据,时间流,文档与大纲,健康管理,我的' && !!$('#mn-me') && $('#mn-me').getAttribute('data-mtab') === 'me')
+  ok('底部导航 5 个图标都已填充', $$('#mobnav .i-slot svg').length === 5, String($$('#mobnav .i-slot svg').length))
   ok('搜索覆盖层带关闭按钮', !!$('#mh-search-close') && !!$('#mh-search-close svg'))
   ok('抽屉有「视图导航 / 标签筛选」分页', $$('.mseg [data-mseg]').length === 2 && $('[data-mseg="nav"]').classList.contains('on'))
   ok('iOS / PWA 元数据齐全', /name="apple-mobile-web-app-capable" content="yes"/.test(htmlRaw) && /name="apple-mobile-web-app-title" content="工作台"/.test(htmlRaw) && /rel="apple-touch-icon" href="icons\/icon-180\.png"/.test(htmlRaw))
@@ -115,7 +115,7 @@ const S = () => w.__HLB.S
   await goHash('#/files?mode=doc')
   ok('文件流（按文档）归入「我的」高亮', $('[data-mtab="me"]').classList.contains('on') && $('[data-mtab="data"]').classList.contains('on') === false)
   await goHash('#/calendar')
-  ok('日历页高亮「日历」', $('[data-mtab="calendar"]').classList.contains('on') && !$('#mn-me').classList.contains('on'))
+  ok('日历页归入「数据」高亮（底栏不再单列日历）', $('[data-mtab="data"]').classList.contains('on') && !$('[data-mtab="calendar"]') && !$('#mn-me').classList.contains('on'))
   await goHash('#/docs')
   ok('文档库页归入「我的」高亮', $('[data-mtab="me"]').classList.contains('on') && $('#mn-me').getAttribute('aria-current') === 'page' && $$('#mobnav .mnb.on').length === 1)
   await goHash('#/settings')

@@ -58,7 +58,7 @@ function makeDom() {
 
 ;(async () => {
   head('① 静态结构：两级路由 / 三来源 / 三出口 / 版本')
-  ok('HTML 在 app.js 前加载 channel.js', /src\/channel\.js[\s\S]{0,400}src\/app\.js/.test(html0))
+  ok('HTML 在 app.js 前加载 channel.js', html0.indexOf('src/channel.js') > 0 && html0.indexOf('src/channel.js') < html0.indexOf('src/app.js'))
   ok('SW 预缓存含 channel.js', /'\.\/src\/channel\.js'/.test(swSrc))
   ok('版本不低于 v1.1 且 SW 同版', (() => { const { readVersion, isAtLeast } = require('./version.cjs'); const r = readVersion(HERE); return r.ver === r.cache && isAtLeast(r.ver, 'v1.1') })())
   ok('TABS 含 channel', /const TABS = \[[\s\S]{0,400}'channel'[\s\S]{0,400}\]/.test(appSrc))
