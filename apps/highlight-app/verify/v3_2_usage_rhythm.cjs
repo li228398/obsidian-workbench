@@ -293,12 +293,15 @@ function syntheticPluginUsage() {
   await tick(120)
   ok('通过真实文件 input 导入 CSV 锚点（275 分）与事件', JSON.parse(w.localStorage.getItem('hlb:rhythm:anchors'))[dayKey] === 275)
 
-  // ADB 导入
-  const adbBase = st.dayStartMs(dayKey) + 8 * 3600000
+  // ADB 导入（2027-01-02：夹具改为相对当前时刻取过去时间，清晨/刚过零点跑也不再落到未来）
+  const adbNow = Date.now()
+  const adbDayStart = st.dayStartMs(dayKey)
+  const adbBase = Math.max(adbDayStart, Math.min(adbDayStart + 8 * 3600000, adbNow - 3 * 60000))
+  const adbSpan = Math.max(2000, Math.min(5400000, Math.floor((adbNow - adbBase - 1000) / 2)))
   const adbTxt = [
     `  time="${localStr(adbBase)}" type=ACTIVITY_RESUMED package=com.tencent.mm class=ui.MainActivity`,
-    `  time="${localStr(adbBase + 1800000)}" type=SCREEN_INTERACTIVE package=""`,
-    `  time="${localStr(adbBase + 5400000)}" type=SCREEN_NON_INTERACTIVE package=""`,
+    `  time="${localStr(adbBase + Math.floor(adbSpan / 3))}" type=SCREEN_INTERACTIVE package=""`,
+    `  time="${localStr(adbBase + adbSpan)}" type=SCREEN_NON_INTERACTIVE package=""`,
   ].join('\n')
   const adbFile = new w.File([adbTxt], 'usage.txt', { type: 'text/plain' })
   const fi2 = $('#rt-file-input')

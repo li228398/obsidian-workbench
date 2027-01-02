@@ -22,7 +22,7 @@
 - **直接双击（file://）**：v2.1 起 `sample/snapshot.demo.js` 内嵌了同一份演示快照；即使浏览器拦截 `fetch` 本地 JSON，自动演示也能正常载入，不再卡在空页。
 - **入口页**：`index.html`（会带参数跳转到 `highlight-app.html`）；`highlight-app.html` 是 App 本体，APK 壳也继续加载它。
 - **首次打开**：本机没有副本时会自动载入演示样例（优先 `sample/snapshot.json`，失败时回退 `sample/snapshot.demo.js`）；点右上角「换文件夹 / 换镜像」选择自己的 `高亮块镜像` 目录或 `snapshot.json`。
-- **PWA 旧缓存**：Service Worker 缓存已升到 `v1.3`（`hlb-shell-v1.3`）；如果之前装过 PWA，刷新两次或清除该站点缓存后再打开。v3.1 起 `manifest` 声明了 `icons/icon-192.png` 与 `icons/icon-512.png`，`apple-touch-icon` 指向 `icons/icon-180.png`。
+- **PWA 旧缓存**：Service Worker 缓存已升到 `v1.4`（`hlb-shell-v1.4`）；如果之前装过 PWA，刷新两次或清除该站点缓存后再打开。v3.1 起 `manifest` 声明了 `icons/icon-192.png` 与 `icons/icon-512.png`，`apple-touch-icon` 指向 `icons/icon-180.png`。
 
 ## 2. 本次重构内容
 
@@ -265,16 +265,16 @@
 - `verify/v2_2_themes.cjs`：**34 通过 / 0 失败**（五主题迷你预览、侧栏快切、材质令牌、三档卡片主题与标签芯片点击筛选、运行期无报错）。
 - `verify/v2_6_grow_heat.cjs`：**64 通过 / 0 失败**（养成页 / 双源热力 / 侧栏活跃节律断言更新到 v2.8，反向创作联动与旧快照降级保持）。
 - `verify/v2_3_data.cjs`：**52 通过 / 0 失败**（数据页断言已切换到阅读环 / 摘录钟 / 星期气泡 / 面积折线 / 名次榜）；`verify/v2_5_polish.cjs`：**39 / 0**（速览阅读进度改为小环规）；`verify/v2_calendar.cjs`：**36 / 0**；`verify/v40_calendar.cjs`：**67 / 0**；`verify/v31.cjs`：**48 / 0**；`verify/contrast.cjs`：**176 / 0**（五主题对比度）；`verify/v38_noflash.cjs`：**31 / 0**；`verify/v36_usage_display.cjs`：**26 / 0**；`verify/version.cjs`：**8 / 0**（`SW_VER` 与 `CACHE` 均为 `v1.3`）。
-- 全量回归：`verify/` 下 **62 套脚本 62 通过 / 0 失败**（2027-01-01 复跑；其中 `smoke`、`v2_7_themes_nav_heat`、`v39_polish` 的当月热力断言改为按真实当月天数/已过天数动态计算，`v3_3_pool_calendar` 测试夹具冻结在 2026-12-20，消除跨年/月初时间炸弹）。
+- 全量回归：`verify/` 下 **63 套脚本 63 通过 / 0 失败**（2027-01-02 复跑；`smoke`、`v2_7_themes_nav_heat`、`v39_polish` 的当月热力断言按真实当月天数/已过天数动态计算，`v3_3_pool_calendar` 夹具冻结在 2026-12-20，`v3_2_usage_rhythm` 的 ADB 事件夹具改为相对当前时刻取过去时间，消除跨年/月初/清晨时间炸弹）。
 - 仓库根 `npm run verify` 退出码 0（typecheck + 双 TS 核对 + 单测 + CSS 闸门 + build + 性能 + 冒烟全绿）。
 - 真浏览器性能基准 `tools/perf-v27.cjs`（Edge headless 1280×900 · 333 块 → 666 块）：首屏就绪 524 ms；滚动帧间隔 p50 16.6 ms / p95 16.9 ms / max 17.2 ms；视图切换中位 data 19.4 / library 13.9 / calendar 16.7 / grow 16.1 / timeline 17.2 ms；666 块窗口化渲染 45.7 ms（挂载 21/666 张），数据页 53 ms；666 块文件流：按文档首屏 77.9 ms、按增量首屏 36.3 ms、切日 33 ms、展开文档 33.3 ms；主题切换稳态约 67–195 ms，玻璃 / 奶油首次切换 220 / 292 ms（材质预热）；结果写入 `reports/perf-v27.json`。
 - 移动端 390px / 320px 与桌面 1280px 实拍：`预览/01~58` 已随 v3.1 样式重拍（58 张）；v3.1 新增 `48~58` 移动端组图（见 2.15），`29` / `30` 更名为抽屉导航 / 抽屉标签。真浏览器核查 390×844 与 320×640 均无横向溢出（`scrollW === clientW`），五主题（纸页 / 日报 / 墨夜 / 玻璃 / 奶油）移动壳层取色正常。
-- 完整验收复核：`verify/` 62 套脚本当前 62/62 通过；此前记录中“旧回归脚本失败”的条目已随本轮时间夹具修正清零。当前验收以 `verify/` 全量套件与 `交付/工作台App-1.3/README.md` 为准。
+- 完整验收复核：`verify/` 63 套脚本当前 63/63 通过；当前验收以 `verify/` 全量套件与 `交付/工作台App-1.4/README.md` 为准。
 
 ## 4. 已知问题与说明
 
-1. **APK 已随 1.3 重新出包（2027-01-01 可读性打磨后再次重打）**：`交付/工作台App-1.3/工作台App-1.3-android.apk`（`versionCode 17 / versionName 1.3`，2,292,237 字节，SHA-256 `6BAE8FC1352AE1A30E951FBC12F3797DAA992DB04587022A1D03F2233466F79A`）与 `交付/apk/工作台-android-1.3.apk` 同一 SHA-256；内置 Web 资源与交付目录一致。后续若改动 `src/` 或样式，记得同步交付目录并重打 APK 与 zip。
-2. **旧 v1.1 / v30 回归脚本**：历史脚本中针对已废弃设计的断言已在本轮修正或随现行设计更新，当前 `verify/` 62 套全部通过；若再改导航或默认页，请同步更新对应断言而不是跳过脚本。
+1. **APK 已随 1.4 出包**：`交付/工作台App-1.4/工作台App-1.4-android.apk`（`versionCode 18 / versionName 1.4`，2,021,088 字节，SHA-256 `12A90B88C5853AAD90C241033A0C0292B156DEFA76A12E82DBDE0A60493D2F35`）；1.3 旧包保留在 `交付/工作台App-1.3/` 作回滚参考。后续若改动 `src/` 或样式，记得同步交付目录并重打 APK 与 zip。
+2. **旧 v1.1 / v30 回归脚本**：历史脚本中针对已废弃设计的断言已在本轮修正或随现行设计更新，当前 `verify/` 63 套全部通过；若再改导航或默认页，请同步更新对应断言而不是跳过脚本。
 3. **服务端 / 托管缓存**：静态托管若配置了长缓存，需要把 `styles.css`、`redesign.css`、`src/app.js`、`sample/snapshot.demo.js`、`service-worker.js` 设为刷新或带版本号；本地 `tools/serve.cjs` 已禁用缓存。
 4. **演示样例时间较旧**：`sample/snapshot.json` 生成于 2026-10-18，因此示例里「本月新增」为 0、新鲜度显示 2 个月前，这是真实快照口径；数据页节奏图会自动锚定到样例最近记录的 30 天并标注截止日。导入自己的最新镜像后即恢复正常。
 5. **数据页的「文档数」**：区间内文档数按当前范围下出现过的 `filePath` 去重；「快照共 N 篇」取 `files` 总数。

@@ -5,6 +5,13 @@
 > 只记**用户可感知**的变化：新视图、新功能、行为变更、修复。
 > 纯内部重构（字节搬迁、装配层调整、测试替身、令牌接线）不记。
 
+## 1.1.7 · 2027-01-02 审计补齐：悬浮大纲「与同名标题对比（Diff）」命令
+
+- **修复死命令入口**：审计发现旧 03 命令 `compare-heading-content` 从未迁入，但悬浮大纲「更多」菜单「与同名标题对比（Diff）」仍按旧前缀 `heading-duplicate-detector:compare-heading-content` 调用，经旧命令前缀桥接后查无此命令、点击无反应。
+- **补齐**：在 outline 模块注册 `compare-heading-content`（对比大纲内容 Diff）命令，复用仓内 `DiffMergeHost.openDirectContentDiff` 与 `DiffModal`（与重复大纲浏览器同一套对比界面与合并回调），以光标所在标题为左侧基准、列出重复/相似标题；悬浮大纲菜单与命令面板入口同时恢复。
+- **冒烟护栏**：`scripts/smoke.mjs` 新增 `compare-heading-content` 注册断言；已注册命令 256 条。
+- **文档**：同步更新 App 根 README 的过期口径（SW 缓存 `v1.4`、63 套回归、1.4 APK 哈希），并把 `v3_2_usage_rhythm.cjs` 的 ADB 夹具改为相对当前时刻的过去时间，消除清晨时段假失败。
+
 ## 1.1.6 · 2027-01-02 快速搜索大纲模态迁回 + 原生 Ribbon 常用命令
 
 - **快速搜索大纲（全库即时）恢复**：自 legacy 03 迁回快速大纲搜索模态，命令 `快速搜索大纲（全库即时）` / 功能菜单「阅读」组 / 编辑工具栏「更多命令」/ 左侧 Ribbon 均可打开。

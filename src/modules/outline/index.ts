@@ -870,6 +870,37 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             }),
         });
 
+        // 2027-01-02 审计补齐：旧命令 compare-heading-content 从未迁入，
+        // 悬浮大纲「与同名标题对比（Diff）」仍按旧插件前缀调用 → 升级桥接后查无此命令。
+        // 复用已在仓的 DiffMergeHost.openDirectContentDiff（与重复大纲浏览器同一套 DiffModal），不重写 diff。
+        registerAction({
+          id: "compare-heading-content",
+          name: "对比大纲内容（Diff）",
+          editorCallback: (editor, view) =>
+            runEditor("compare-heading-content", editor, view, async (ed, mdView) => {
+              const file = mdView.file;
+              if (!file) {
+                new Notice("请先打开一个文件");
+                return;
+              }
+              const heading = services.headingIndex.getHeadingAtCursor(file.path, ed.getCursor().line);
+              if (!heading) {
+                new Notice("请将光标放在标题行上。");
+                return;
+              }
+              const allRelated = services.headingIndex.getAllRelated(heading.coreTitle);
+              const others = allRelated.filter(
+                (h) => !(h.filePath === file.path && h.position.startLine === heading.position.startLine),
+              );
+              if (others.length === 0) {
+                new Notice("没有找到与此标题重复或相似的标题。");
+                return;
+              }
+              // openDirectContentDiff 以 infos[0] 为左侧基准：本地标题必须排第一位
+              await host.openDirectContentDiff([heading, ...others]);
+            }),
+        });
+
         registerAction({
           id: "insert-reading-waypoint",
           name: "在光标下一行插入阅读路标",

@@ -278,7 +278,7 @@ const PATCHED = new Set([
   // 仅改合一后才成立的装配点——
   //   ① overflow 撤销命令前缀 heading-duplicate-detector: → obsidian-workbench:；
   //   ② 摘除指向「尚未迁移的快速搜索命令」和「旧插件设置 tab」的两个入口（目标在合一后不存在，
-  //      保留就是点了没反应的死按钮）；快速搜索随 P2 搜索块、设置入口随 P2-1b 排序面板迁回；
+  //      保留就是点了没反应的死按钮）；快速搜索 1.1.6 已迁回并补入 mustHave，设置入口随 P2-1b 排序面板迁回；
   //   ③ ToolbarCommandPicker 与 ShowProgress 字段：Picker 在 P2-1b 随自定义面板内聚到
   //      editor-toolbar-settings-ui.ts；ShowProgress 依赖尚未迁回的悬浮大纲，暂不放假开关。
   "03/editor-toolbar.ts",

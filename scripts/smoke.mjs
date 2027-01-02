@@ -1212,6 +1212,7 @@ async function main() {
   }
   // 2027-01-02：快速大纲搜索自 legacy 03 迁回，并上原生 ribbon 常用命令
   if (!cmdIds.includes("quick-outline-search")) errors.push("快速搜索大纲命令 quick-outline-search 未注册");
+  if (!cmdIds.includes("compare-heading-content")) errors.push("悬浮大纲依赖的 compare-heading-content 命令未注册");
   const ribbonLabels = (plugin._ribbons ?? []).map((el) => el?.getAttribute?.("aria-label") ?? "");
   for (const label of [
     "大纲：快速搜索大纲（全库即时）",
