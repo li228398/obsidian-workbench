@@ -176,9 +176,9 @@ const goHash = async (h) => { w.location.hash = h; await tick(40) }
   await tick(40)
 
   /* ------------------------------------------------------------ 一、导航 */
-  head('一、导航四分组')
+  head('一、导航分组')
   const groups = $$('.rail-sec').map((el) => el.textContent.trim())
-  ok('侧栏四个分组头齐全', ['浏览', '检索', '产出', '我的'].every((g) => groups.some((x) => x.indexOf(g) === 0)),
+  ok('侧栏五个分组头齐全（浏览/检索/产出/我的/探索）', ['浏览', '检索', '产出', '我的', '探索'].every((g) => groups.some((x) => x.indexOf(g) === 0)),
     groups.join(' / '))
   ok('侧栏至少 17 个入口（v1.0 新增数据健康，写「不低于」）', $$('.rail-item[data-nav]').length >= 17, String($$('.rail-item[data-nav]').length))
   ok('侧栏里能看到「每日回顾」', !!$('.rail-item[data-nav="review"]'))
@@ -188,7 +188,7 @@ const goHash = async (h) => { w.location.hash = h; await tick(40) }
   $('#tab-more').click()
   await tick(40)
   ok('``⋯`` 打开的是「全部视图」而不是「更多视图」', /全部视图/.test($('#drawer-title').textContent), $('#drawer-title').textContent)
-  ok('抽屉里有 4 个分组头', $$('#drawer-body .mv-grp-h').length === 4, String($$('#drawer-body .mv-grp-h').length))
+  ok('抽屉里有 5 个分组头', $$('#drawer-body .mv-grp-h').length === 5, String($$('#drawer-body .mv-grp-h').length))
   ok('抽屉列出全部入口（至少 17 个）', $$('#drawer-body [data-mtab]').length >= 17, String($$('#drawer-body [data-mtab]').length))
   ok('抽屉里分组标题带说明（看已有的内容）', /看已有的内容/.test($$('#drawer-body .mv-grp-h')[0].textContent),
     $$('#drawer-body .mv-grp-h')[0].textContent.trim())

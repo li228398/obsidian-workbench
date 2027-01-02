@@ -44,6 +44,7 @@ const SHELL = [
   './src/library-hub.js',
   './src/galaxy-model.js',
   './src/galaxy-view.js',
+  './src/app-rhythm.js',
   './src/app.js',
   './sample/snapshot.demo.js',
 ]

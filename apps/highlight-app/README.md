@@ -30,13 +30,14 @@ node verify/run-all.cjs --log=reports/my-run.log   # 默认写 reports/verify-la
 - **新增回归**：直接把 `verify/<name>.cjs` 放进 `verify/`，runner 会自动收录，无需改清单；脚本失败请用非 0 退出码（`process.exit(fail ? 1 : 0)`）。
 - **时间夹具 helper**：凡涉及「今天 / 凌晨 / 最近几小时 / ADB dumpsys 时间」的夹具，统一 `require('./helpers/time.cjs')`（`verify/helpers/time.cjs`）的 `pastWindow()` / `localStr()`，禁止写死 `dayStart + 8h` 这类未来时间（清晨或刚过零点跑会假失败）。参考 `verify/v3_2_usage_rhythm.cjs`，helper 自身由 `verify/time_fixture.cjs` 护栏。
 - **README 防漂移**：`verify/readme_pointer.cjs` 会检查本 README 是否指向最新交付目录、是否仍给出 `verify/run-all.cjs`、是否保持精简，并核对 `SW_VER` 与最新交付目录同版本、交付目录内入口页面与 APK 齐全。
+- **设计令牌护栏**：`verify/design_tokens.cjs` 检查五套主题在 `redesign.css` 的语义令牌键集完全一致（54 项，核心令牌齐全），并要求各样式表 `!important` 数量只减不增（新增页面样式表保持 0）。
 - **版本口径**：`verify/version.cjs` 统一解析/比较 `SW_VER` 与 Service Worker 缓存版本，并断言当前版本不低于历史线；改版本时同步 `src/app.js` 的 `SW_VER` 与 `service-worker.js` 的 `CACHE`，再按交付流程更新 `交付/工作台App-<版本>/` 与本 README 的当前版本指针。
 
 ## 三、目录约定
 
 | 路径 | 用途 |
 |---|---|
-| `src/` | App 源码（`app.js` 主体、`contract.js` / `views.js` / `docview.js` / `export.js` / `jump.js`、`rhythm-store.js`、`screentime.js`、`native-bridge.js` 等） |
+| `src/` | App 源码（`app.js` 主体、`app-rhythm.js` 屏幕节律/插件使用页面胶水层，以及 `contract.js` / `views.js` / `docview.js` / `export.js` / `jump.js`、`rhythm-store.js`、`screentime.js`、`native-bridge.js` 等） |
 | `highlight-app.html` / `index.html` | App 本体与入口跳转页 |
 | `styles.css` / `redesign.css` / `usage-pages.css` / `galaxy.css` / `library-hub.css` | 主题、组件与页面样式 |
 | `service-worker.js` / `manifest.webmanifest` / `icons/` | PWA 离线缓存与图标 |

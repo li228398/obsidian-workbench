@@ -423,7 +423,7 @@ async function goHash(h) {
   $('#tab-more').click(); await tick(10)
   ok('「全部视图」抽屉至少 17 个入口（不再是只收次级视图）', $$('#drawer-body [data-mtab]').length >= 17, `${$$('#drawer-body [data-mtab]').length} 个`)
   ok('抽屉里也有「数据健康」', $$('#drawer-body [data-mtab="health"]').length === 1)
-  ok('抽屉里也有四个分组头', $$('#drawer-body .mv-grp-h').length === 4, `${$$('#drawer-body .mv-grp-h').length} 个`)
+  ok('抽屉里也有五个分组头（浏览/检索/产出/我的/探索）', $$('#drawer-body .mv-grp-h').length === 5, `${$$('#drawer-body .mv-grp-h').length} 个`)
   ok('更多抽屉含「闪念」项', $$('#drawer-body [data-mtab="note"]').length === 1)
   ok('更多抽屉含「归档箱」项', $$('#drawer-body [data-mtab="archive"]').length === 1)
   ok('更多抽屉含「回复」项', $$('#drawer-body [data-mtab="reply"]').length === 1)
