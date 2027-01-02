@@ -146,9 +146,9 @@ async function main() {
   const hubSrc = fs.readFileSync(path.join(HERE, 'src', 'library-hub.js'), 'utf8')
   const gradle = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'build.gradle'), 'utf8')
   const pagesSrc = fs.readFileSync(path.join(HERE, 'src', 'app-pages.js'), 'utf8')
-  ok('SW_VER 与 service-worker 缓存已升到 1.6', /const SW_VER = 'v1\.6'/.test(appSrc) && /hlb-shell-v1\.6/.test(swSrc))
-  ok('关于页版本标签与下载卡指向 1.6', hubSrc.includes('me-ver-tag">1.6<') && hubSrc.includes('工作台App-1.6-android.apk') && hubSrc.includes('下载工作台 1.6 安装包'))
-  ok('Android versionName 1.6 / versionCode 20', /versionName '1\.6'/.test(gradle) && /versionCode 20/.test(gradle))
+  ok('SW_VER 与 service-worker 缓存已升到 1.7', /const SW_VER = 'v1\.7'/.test(appSrc) && /hlb-shell-v1\.7/.test(swSrc))
+  ok('关于页版本标签与下载卡指向 1.7', hubSrc.includes('me-ver-tag">1.7<') && hubSrc.includes('工作台App-1.7-android.apk') && hubSrc.includes('下载工作台 1.7 安装包'))
+  ok('Android versionName 1.7 / versionCode 21', /versionName '1\.7'/.test(gradle) && /versionCode 21/.test(gradle))
   ok('性能：概况统计带快照级缓存 + 频道帖子离屏跳过', (appSrc + pagesSrc).includes('vaultOverviewCache') && /\.ch-posts > \.ch-post\{content-visibility:auto/.test(fs.readFileSync(path.join(HERE, 'styles.css'), 'utf8')))
 
   ok('全程无未捕获页面 JS 异常', errs.length === 0, errs.join(' | '))

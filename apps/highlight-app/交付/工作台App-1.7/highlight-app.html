@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E9E5DB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="工作台">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>工作台 · 配套 App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+  /* v3.1：移动端 App 壳层标记。放在样式前执行，避免首屏闪一下桌面顶栏；
+     断点与 app.js 的 MOB_Q 保持一致；?frame=1 手机框预览也走移动壳层。 */
+  try {
+    if (/[?&]frame=1/.test(location.search || '') ||
+        (typeof matchMedia === 'function' && matchMedia('(max-width:760px), (pointer:coarse) and (max-height:500px)').matches)) {
+      document.documentElement.classList.add('mob-shell')
+    }
+  } catch (e) { }
+</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="redesign.css">
+<link rel="stylesheet" href="usage-pages.css">
+<link rel="stylesheet" href="library-hub.css">
+<link rel="stylesheet" href="galaxy.css">
+</head>
+<body>
+
+<header id="topbar">
+  <!-- v3.1 移动端 App 顶栏：品牌 + 紧凑状态 + 搜索 / 消息 / 导航三个触控按钮（桌面隐藏） -->
+  <div id="mobhead" class="mobhead">
+    <div class="mh-main">
+      <span class="mh-mark" aria-hidden="true"><i class="i-slot" data-icon="block"></i></span>
+      <div class="mh-tt">
+        <div class="mh-top"><span class="mh-title">工作台</span><span id="mh-demo" class="mh-demo" hidden>演示</span></div>
+        <span id="mh-sub" class="mh-sub">还没有导入数据</span>
+      </div>
+    </div>
+    <div class="mh-acts">
+      <button id="mh-draft-peek" class="mh-btn" type="button" aria-label="随身草稿快编与预览" title="随身草稿（不离开当前页）"><i class="i-slot" data-icon="draft"></i><i class="mh-dot" id="mh-draft-dot" hidden></i></button>
+      <button id="mh-search" class="mh-btn" type="button" aria-label="搜索" title="搜索"><i class="i-slot" data-icon="search"></i></button>
+      <button id="mh-bell" class="mh-btn" type="button" aria-label="消息" title="消息（最近发生了什么）"><i class="i-slot" data-icon="bell"></i><i class="mh-dot" hidden></i></button>
+      <button id="mob-nav-btn" class="mh-btn" type="button" aria-label="导航与筛选" title="导航与筛选" aria-controls="tagdrawer" aria-expanded="false"><i class="i-slot" data-icon="menu"></i></button>
+    </div>
+  </div>
+
+  <!-- 状态条：数据时间 · N 块 / N 文档 · x.xMB   [刷新] [换文件夹] -->
+  <div class="sb">
+    <div class="sb-row">
+      <span id="sb-info" class="sb-info">还没有导入数据</span>
+      <span class="sb-actions">
+        <button id="btn-draft-peek" class="mini" title="随身草稿：不离开当前页查看和编辑"><i class="i-slot" data-icon="draft"></i>随身草稿</button>
+        <button id="btn-cstyle" class="mini" title="切换卡片样式"><i class="i-slot" data-icon="list"></i>列表</button>
+        <button id="btn-tags" class="mini" title="导航栏（视图 / 标签筛选）" aria-controls="tagdrawer" aria-expanded="false"><i class="i-slot" data-icon="menu"></i>导航</button>
+        <button id="btn-refresh" class="mini" title="重新读取上一次的快照位置"><i class="i-slot" data-icon="refresh"></i>刷新</button>
+        <button id="btn-pick" class="mini"><i class="i-slot" data-icon="folder"></i>换文件夹</button>
+      </span>
+    </div>
+    <!-- warnings[] 必须显示在状态条下方，不许静默吞掉 -->
+    <div id="warnbar" class="warnbar" hidden></div>
+    <!-- 归档条（v23）：只有存在归档时才出现。状态条已经挤满，塞进去等于看不见 -->
+    <div id="arcbar" class="arcbar" hidden></div>
+  </div>
+
+  <div class="searchrow">
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M10 4a6 6 0 104 10.5l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
+      <input id="q" type="search" placeholder="搜索块正文 / 文档全文 / 标签" autocomplete="off">
+      <button id="q-clear" class="qclear" hidden aria-label="清空"><i class="i-slot" data-icon="close"></i></button>
+    </div>
+    <select id="scope" class="scope" aria-label="搜索范围"></select>
+    <button id="mh-search-close" class="mh-sclose" type="button" aria-label="关闭搜索" title="关闭搜索"><i class="i-slot" data-icon="close"></i></button>
+  </div>
+
+  <nav id="tabs" class="tabs">
+    <button data-tab="data" class="tab">数据</button>
+    <button data-tab="timeline" class="tab">时间流</button>
+    <button data-tab="flip" class="tab">翻阅</button>
+    <button data-tab="calendar" class="tab">日历</button>
+    <button data-tab="draft" class="tab">写作</button>
+    <button id="tab-more" class="tab tab-more" aria-label="更多视图"><i class="i-slot" data-icon="more"></i></button>
+    <button id="btn-bell" class="tab tab-bell" title="消息（最近发生了什么）" aria-label="消息">
+      <svg viewBox="0 0 24 24" class="bell-ico" aria-hidden="true"><path d="M12 3.2a5.2 5.2 0 0 0-5.2 5.2v3.4L5.3 15.2h13.4l-1.5-3.4V8.4A5.2 5.2 0 0 0 12 3.2z"/><path d="M9.9 17.6a2.2 2.2 0 0 0 4.2 0"/></svg>
+      <i class="bell-dot" hidden></i>
+    </button>
+    <button id="btn-fold" class="tab tab-fold" title="收起顶栏" aria-label="收起顶栏" aria-expanded="true">
+      <svg viewBox="0 0 24 24" class="fold-ico" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </nav>
+
+  <!-- 标签筛选条（激活时显示） -->
+  <div id="filterbar" class="filterbar" hidden></div>
+</header>
+
+<main id="main" class="main"></main>
+
+<!-- v3.1 移动端底部导航（桌面隐藏）：5 个高频视图；日历改由数据页 / 抽屉进入 -->
+<nav id="mobnav" class="mobnav" aria-label="主导航">
+  <button type="button" class="mnb" data-mtab="data" aria-label="数据">
+    <span class="mnb-i"><i class="i-slot" data-icon="stats"></i></span><span class="mnb-t">数据</span>
+  </button>
+  <button type="button" class="mnb" data-mtab="timeline" aria-label="时间流">
+    <span class="mnb-i"><i class="i-slot" data-icon="timeline"></i></span><span class="mnb-t">时间流</span>
+  </button>
+  <button type="button" class="mnb" data-mtab="library" aria-label="文档与大纲">
+    <span class="mnb-i"><i class="i-slot" data-icon="book"></i></span><span class="mnb-t">文档与大纲</span>
+  </button>
+  <button type="button" class="mnb" data-mtab="rhythm" aria-label="健康管理">
+    <span class="mnb-i"><i class="i-slot" data-icon="health"></i></span><span class="mnb-t">健康管理</span>
+  </button>
+  <button type="button" id="mn-me" class="mnb" data-mtab="me" aria-label="我的">
+    <span class="mnb-i"><i class="i-slot" data-icon="user"></i><i id="mn-dot" class="mnb-dot" hidden></i></span><span class="mnb-t">我的</span>
+  </button>
+</nav>
+
+<!-- 底部抽屉：目录 / 块列表 -->
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-mask" data-close="1"></div>
+  <div class="drawer-sheet" role="dialog" aria-modal="true">
+    <div class="drawer-head"><span id="drawer-title"></span><button class="mini" data-close="1">关闭</button></div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </div>
+</div>
+
+<!-- 左侧抽屉：导航栏（宽屏自动变常驻侧栏） -->
+<div id="tagdrawer" class="tagdrawer" hidden>
+  <div class="tagmask" data-close="1"></div>
+  <div class="tagsheet" role="dialog" aria-modal="true">
+    <div class="taghead">
+      <div class="th-top">
+        <div class="th-brand">
+          <span class="th-mark" aria-hidden="true"><i></i></span>
+          <span class="th-name">工作台</span>
+          <span class="th-theme" id="th-theme-name">纸页</span>
+        </div>
+        <button class="mini tag-close" data-close="1" aria-label="关闭导航">关闭</button>
+      </div>
+      <div class="theme-quick" role="group" aria-label="快速切换主题">
+        <button type="button" class="tq-btn" data-theme-quick="page" title="切换主题：纸页（暖纸 · 宋体）" aria-label="切换主题：纸页" aria-pressed="false"><i></i><span>纸页</span></button>
+        <button type="button" class="tq-btn" data-theme-quick="news" title="切换主题：日报（中性灰 · 报刊排版）" aria-label="切换主题：日报" aria-pressed="false"><i></i><span>日报</span></button>
+        <button type="button" class="tq-btn" data-theme-quick="night" title="切换主题：墨夜（深底 · 暖金）" aria-label="切换主题：墨夜" aria-pressed="false"><i></i><span>墨夜</span></button>
+        <button type="button" class="tq-btn" data-theme-quick="glass" title="切换主题：玻璃（Apple 风磨砂玻璃）" aria-label="切换主题：玻璃" aria-pressed="false"><i></i><span>玻璃</span></button>
+        <button type="button" class="tq-btn" data-theme-quick="cream" title="切换主题：奶油（森系奶油拟态 · 护眼）" aria-label="切换主题：奶油" aria-pressed="false"><i></i><span>奶油</span></button>
+      </div>
+      <!-- v3.1 移动端抽屉分页：视图导航 / 标签筛选（桌面隐藏） -->
+      <div class="mseg" role="tablist" aria-label="导航抽屉内容">
+        <button type="button" class="mseg-b on" data-mseg="nav" role="tab" aria-selected="true">视图导航</button>
+        <button type="button" class="mseg-b" data-mseg="tags" role="tab" aria-selected="false">标签筛选</button>
+      </div>
+    </div>
+    <div id="tagtree-body" class="tagbody"></div>
+    <div id="tagtree-foot" class="tagfoot"></div>
+  </div>
+</div>
+
+<!-- 文档页「高亮块位置切换器」（v25）：
+     只在文档详情里显示，用来在长文里逐块跳。没有「接受/拒绝」——镜像只读。
+     必须排在 #toast 前面：下面的 .docnav ~ .toast 靠兄弟顺序把 toast 抬到它上方。 -->
+<div id="docnav" class="docnav" hidden>
+  <button class="dn-b" id="dn-prev" aria-label="上一个高亮块"><i class="i-slot" data-icon="chev-up"></i></button>
+  <button class="dn-mid" id="dn-mid" aria-label="查看这篇里的块列表">
+    <b id="dn-i">1</b><span class="dn-sl">/</span><span id="dn-n">1</span><i id="dn-loc"></i>
+  </button>
+  <button class="dn-b" id="dn-next" aria-label="下一个高亮块"><i class="i-slot" data-icon="chev-down"></i></button>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<!-- 命令面板（v24）：搜块 / 跳视图 / 切主题 / 切字体 / 导出，一屏搞定。
+     11 个 tab 已经是导航上限，再加能力只能靠它。 -->
+<div id="cmdk" class="cmdk" hidden>
+  <div class="cmdk-mask" data-cmdclose="1"></div>
+  <div class="cmdk-box" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div class="cmdk-in">
+      <span class="cmdk-ico"><i class="i-slot" data-icon="command"></i></span>
+      <input id="cmdk-q" type="text" placeholder="搜块 / 跳视图 / 切主题…  ↑↓ 选择 · 回车执行" autocomplete="off" spellcheck="false">
+      <button class="cmdk-x" id="cmdk-close" aria-label="关闭"><i class="i-slot" data-icon="close"></i></button>
+    </div>
+    <div id="cmdk-list" class="cmdk-list" role="listbox"></div>
+  </div>
+</div>
+
+<input id="pick-file" type="file" accept=".json,application/json" hidden>
+<input id="pick-dir" type="file" webkitdirectory directory hidden>
+
+<!-- 图标字典：先于所有视图模块加载，后面各模块直接 HL.icons.ic() -->
+<script src="src/icons.js" defer></script>
+<script src="src/contract.js" defer></script>
+<script src="src/snapstore.js" defer></script>
+<script src="src/store.js" defer></script>
+<script src="src/views.js" defer></script>
+<script src="src/docview.js" defer></script>
+<script src="src/export.js" defer></script>
+<script src="src/jump.js" defer></script>
+<!-- 回复 ↔ 卡片相似度引擎（纯本地 3-gram，不联网） -->
+<script src="src/similar.js" defer></script>
+<script src="src/draft-tools.js" defer></script>
+<script src="src/query.js" defer></script>
+<!-- 闪念 → 插件块格式（闭环导出）：纯函数，逻辑照抄插件 blockToCallout -->
+<script src="src/notedoc.js" defer></script>
+<!-- 拼音首字母：GB2312 一级汉字按拼音排序反推，零依赖 -->
+<script src="src/pinyin.js" defer></script>
+<!-- 统计页多系列折线（主题趋势）：纯函数分桶 + 纯 SVG，回归可直接喂假数据 -->
+<script src="src/linechart.js" defer></script>
+<!-- 每日回顾选卡：纯函数（哈希定序 + 历史避重），同样可离线单测 -->
+<script src="src/review.js" defer></script>
+<!-- 原生壳（APK）桥：浏览器里 __HLBNative 不存在，本文件直接 return，零副作用 -->
+<script src="src/native-bridge.js" defer></script>
+<!-- v3.2：屏幕节律纯函数引擎、独立本机存储与「插件使用概况 / 屏幕节律」页面生成器（须在 app.js 前） -->
+<script src="src/screentime.js" defer></script>
+<script src="src/rhythm-store.js" defer></script>
+<script src="src/net-stats.js" defer></script>
+<script src="src/usage-pages.js" defer></script>
+<script src="src/pack.js" defer></script>
+<!-- GitHub 远程仓库云同步：复用 pack.js 数据包与差异预览，Token 仅存本机独立键 -->
+<script src="src/cloud-sync.js" defer></script>
+<!-- 频道数据层（v1.1）：自动派生 / 点选自建 / 三出口，只写 App 本机键 -->
+<script src="src/channel.js" defer></script>
+<script src="src/library-hub.js" defer></script>
+<script src="src/galaxy-model.js" defer></script>
+<script src="src/galaxy-view.js" defer></script>
+<!-- P1 拆分：屏幕节律 / 插件使用页面胶水层与数据/文档页渲染层，由 app.js 注入依赖 -->
+<script src="src/app-rhythm.js" defer></script>
+<script src="src/app-pages.js" defer></script>
+<script src="src/app-stats.js" defer></script>
+<script src="src/app-settings.js" defer></script>
+<script src="src/app-calendar.js" defer></script>
+<script src="src/app-flip.js" defer></script>
+<script src="sample/snapshot.demo.js" defer></script>
+<script src="src/app.js" defer></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('service-worker.js').catch(() => {}) })
+  }
+</script>
+</body>
+</html>
+

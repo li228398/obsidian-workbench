@@ -215,7 +215,7 @@ const goHash = async (h) => { w.location.hash = h; await tick(60) }
   ok('翻阅序列里能翻到有标题的卡（首行推导生效）', sawTitle,
     sawTitle ? `翻了 ${flipped} 张后命中：${titleText}` : `翻了 ${flipped} 张都没标题`)
   ok('静态：翻阅卡用 splitTitleBody 推导标题',
-    /tbFlip = splitTitleBody\(b\)/.test(fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8')))
+    /tbFlip = splitTitleBody\(b\)/.test(fs.readFileSync(path.join(HERE, 'src', 'app-flip.js'), 'utf8')))
   ok('静态：data-cstyle 写进 html', /setAttribute\('data-cstyle', CARD_STYLE\)/.test(
     fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8')))
   ok('静态：翻阅卡跟随样式的 CSS 在', /html\[data-cstyle="card"\] \.rev-title\{/.test(css) &&

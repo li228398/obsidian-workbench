@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v1.6'
+  const SW_VER = 'v1.7'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -3104,229 +3104,26 @@
     })
   }
 
-  function renderCalendar() {
-    // 按日聚合（尊重标签筛选）
-    const byDay = new Map()
-    for (const b of filteredBlocks()) {
-      const k = views.dayKey(views.blockCreatedAt(b))
-      if (!byDay.has(k)) byDay.set(k, [])
-      byDay.get(k).push(b)
-    }
-
-    const [y, m] = S.calYm.split('-').map(Number)
-    const first = new Date(y, m - 1, 1)
-    const daysInMonth = new Date(y, m, 0).getDate()
-    const offset = (first.getDay() + 6) % 7          // 周一开始：周日(0) → 6
-    const cells = []
-    const prevDays = new Date(y, m - 1, 0).getDate()
-    for (let i = offset - 1; i >= 0; i--) cells.push({ d: prevDays - i, out: true })
-    for (let d = 1; d <= daysInMonth; d++) cells.push({ d })
-    let nd = 1
-    while (cells.length % 7 !== 0) cells.push({ d: nd++, out: true })
-
-    const todayKey = views.dayKey(Date.now())
-    const monthN = Array.from(byDay.keys()).filter((k) => k.startsWith(S.calYm + '-'))
-      .reduce((n, k) => n + byDay.get(k).length, 0)
-
-    const modeSeg = `<span class="cal-mode">
-        <button data-mode="grid" class="${S.calMode === 'grid' ? 'on' : ''}">月历</button>
-        <button data-mode="heat" class="${S.calMode === 'heat' ? 'on' : ''}">热力</button>
-      </span>`
-    const y0 = Number(S.calYm.split('-')[0])
-
-    // flomo 风格年度热力图（v2.6：可切换摘录热力 / 创作热力，双数据源共用同一窗口）
-    if (S.calMode === 'heat') {
-      const heatSource = S.heatSource === 'create' ? 'create' : 'read'
-      const rcData = dataLibrary().reverseCreation
-      let heatByDay = byDay
-      if (heatSource === 'create') {
-        const createMap = new Map()
-        if (rcData) {
-          for (const d of rcData.daily) {
-            const n = Math.max(0, Number(d.clips) || 0) + Math.max(0, Number(d.artifacts) || 0) + Math.max(0, Number(d.used) || 0)
-            if (n > 0) createMap.set(d.date, new Array(n))
-          }
-        }
-        heatByDay = createMap
-      }
-      const heat = renderHeatBody(heatByDay, heatSource, rcData)
-      const srcSeg = `<span class="cal-src" role="group" aria-label="热力数据源">
-          <button data-heatsource="read" class="${heatSource === 'read' ? 'on' : ''}" aria-pressed="${heatSource === 'read'}">摘录热力</button>
-          <button data-heatsource="create" class="${heatSource === 'create' ? 'on' : ''}" aria-pressed="${heatSource === 'create'}">创作热力</button>
-        </span>`
-      const rcMissing = heatSource === 'create' && !rcData
-        ? `<div class="heat-rc-missing">${ic('spark')}<span>镜像里还没有反向创作数据；在 Obsidian 打开一次反向创作中心并导出镜像后，这里会出现创作热力。</span><button data-heatsource-open="1">打开反向创作中心</button></div>`
-        : ''
-      // v40：热力图原来只有一片小方格，补一张同窗口口径的「一年足迹」
-      main().innerHTML = `<div class="cal-head cal-head-heat">
-          <span class="cal-title">${heatSource === 'create' ? '近一年创作热力' : '近一年热力'}</span>
-          <span class="cal-head-tools">${srcSeg}${modeSeg}</span>
-        </div>` + calYearHeroHtml(calYearStats(heatByDay), heatSource) + rcMissing + heat.grid + (heat.panel ? heat.panel.bar : heat.tip)
-      main().querySelectorAll('[data-mode]').forEach((b) => {
-        b.onclick = () => { S.calMode = b.getAttribute('data-mode'); render() }
+  /* P2 拆分：日历 / 热力页渲染层迁至 src/app-calendar.js，本处只做 ctx 注入与入口转发 */
+  let appCalendar = null
+  function calendarApi() {
+    if (!appCalendar) {
+      const mod = window.HL && window.HL.appCalendar
+      if (!mod) return null
+      appCalendar = mod.create({
+        S, views, esc, ic, main, filteredBlocks, dataLibrary, renderHeatBody, calYearList,
+        calMonthStats, calYearHeroHtml, calYearStats, ymLabel, pad2, dayBucket, calDayPanel,
+        calHeroHtml, ymOf, calShift, calShiftDay, bindCalDayPanel, bindCalExtras,
+        mountUnits, bindCards, openReverseCenter, render,
       })
-      main().querySelectorAll('[data-heatsource]').forEach((b) => {
-        b.onclick = () => { S.heatSource = b.getAttribute('data-heatsource') === 'create' ? 'create' : 'read'; S.calDay = ''; calHeatScroll = null; render() }
-      })
-      const hsOpen = main().querySelector('[data-heatsource-open]')
-      if (hsOpen) hsOpen.onclick = openReverseCenter
-      // v2.6：年度热力默认停在最右（最近一周），否则窄屏/小宽度下先看到去年的空白，
-      // 会误以为没有数据；点日期重渲染时保持用户当前滚动位置。切数据源时回到最右。
-      const heatScroller = main().querySelector('.heat')
-      if (heatScroller) {
-        heatScroller.scrollLeft = calHeatScroll == null ? heatScroller.scrollWidth : calHeatScroll
-        heatScroller.addEventListener('scroll', () => { calHeatScroll = heatScroller.scrollLeft }, { passive: true })
-      }
-      bindCalDayPanel(heatByDay)
-      bindCalExtras()
-      if (heat.panel && heat.panel.units.length) mountUnits(main(), heat.panel.units)
-      bindCards()
-      return
     }
-
-    // v30 · P3-05：年份快跳 —— 原来回到 6 月要连点 4 次 ‹，
-    // 现在标题本身可点，列出「有数据的年份 + 当前年」，一步到位。
-    const yearList = calYearList(byDay)
-    const stats = calMonthStats(byDay, S.calYm)
-    const allDayKeys = [...byDay.keys()].filter((k) => byDay.get(k) && byDay.get(k).length).sort()
-    const latestKey = allDayKeys.length ? allDayKeys[allDayKeys.length - 1] : ''
-    const latestBtn = latestKey
-      ? `<button class="cal-latest" data-callatest="${latestKey}" title="跳到最近一次落笔：${latestKey}">最近落笔 ${latestKey.slice(5).replace('-', '/')}</button>`
-      : ''
-    const diffTxt = stats.diff > 0 ? ` · 比上月 <b class="up">+${stats.diff}</b> 块`
-      : stats.diff < 0 ? ` · 比上月 <b class="down">-${-stats.diff}</b> 块` : ' · 与上月持平'
-    const head = `<div class="cal-head">
-        <button class="cal-nav" data-cal="-1" aria-label="上个月">${ic('chev-left')}</button>
-        <button class="cal-title cal-title-btn" data-calpick="1" aria-haspopup="true" aria-expanded="${S.calYearPick ? 'true' : 'false'}">${ymLabel(S.calYm)}${ic('chev-down', 'cal-chev')}</button>
-        <button class="cal-nav" data-cal="1" aria-label="下个月">${ic('chev-right')}</button>
-        <span class="cal-head-sp"></span>
-        <button class="cal-today" data-cal="0">今天</button>
-        ${modeSeg}
-      </div>
-      ${S.calYearPick ? `<div class="cal-years">${yearList.map((y) =>
-        `<button class="cal-year${y.y === y0 ? ' on' : ''}${y.n ? '' : ' empty'}" data-calyear="${y.y}" title="${y.y} 年${y.n ? ` · ${y.n} 块` : ' · 无数据'}">${y.y}${y.n ? `<i>${y.n}</i>` : ''}</button>`).join('')}</div>` : ''}
-      <div class="cal-sum"><span>本月 <b>${monthN}</b> 块 · 活跃 <b>${stats.active}</b> 天${monthN ? diffTxt : ' · 点「今天」或翻月看看'}</span>${latestBtn}</div>`
-
-    const wd = ['一', '二', '三', '四', '五', '六', '日']
-      .map((w) => `<div class="cal-wd">${w}</div>`).join('')
-    // v30 · P3-05：月历格子走跟热力图同一套 5 档色深（dayBucket），
-    // 数字保留（角标形式），但底色跟着档位加深，密度一眼可读。
-    const grid = cells.map((c, ci) => {
-      if (c.out) return `<div class="cal-cell out" aria-hidden="true"><span class="d">${c.d}</span></div>`
-      const key = `${S.calYm}-${pad2(c.d)}`
-      const n = byDay.has(key) ? byDay.get(key).length : 0
-      const cls = ['cal-cell']
-      if (ci % 7 >= 5) cls.push('wknd')
-      if (n) cls.push('has', 'cal-lv' + dayBucket(n))
-      if (n && c.d === stats.peakDay) cls.push('peak')
-      if (key === todayKey) cls.push('today')
-      if (key === S.calDay) cls.push('sel')
-      const barW = n ? Math.max(18, Math.round(n / Math.max(1, stats.maxN) * 100)) : 0
-      return `<div class="${cls.join(' ')}" data-day="${key}" role="gridcell" aria-selected="${key === S.calDay}" aria-label="${c.d} 日，${n} 块${n && c.d === stats.peakDay ? '，本月最多' : ''}" title="${key} · ${n} 块">
-          <span class="d">${c.d}</span>${n ? `<span class="n">${n}</span>` : ''}${n ? `<i class="cal-bar" style="width:${barW}%"></i>` : ''}
-        </div>`
-    }).join('')
-
-    const panel = calDayPanel(byDay)   // { bar, units } | null
-    const board = `<section class="cal-board" aria-label="${esc(ymLabel(S.calYm))}日期表">
-        <div class="cal-grid" role="grid" tabindex="0" aria-label="${esc(ymLabel(S.calYm))}月历，方向键移动，回车查看当天">${wd}${grid}</div>
-        <div class="cal-board-foot">
-          <div class="cal-legend"><span>少</span>${[1, 2, 3, 4].map((i) => `<i class="cal-lg cal-lv${i}"></i>`).join('')}<span>多</span></div>
-          <span class="cal-kbd-hint">方向键选日 · 回车展开</span>
-        </div>
-      </section>`
-
-    main().innerHTML = head +
-      `<div class="cal-layout">${board}<div class="cal-side">${calHeroHtml(stats, S.calYm, byDay)}</div></div>` +
-      (panel ? panel.bar : `<div class="muted cal-tip">点一个日期，看那天的高亮块；${monthN ? '底色越深 = 当天块数越多' : '翻个月看看'}</div>`)
-
-    // 月历/热力 切换（必须在 main().innerHTML 之后绑定，否则按钮被替换后绑定丢失）
-    main().querySelectorAll('[data-mode]').forEach((b) => {
-      b.onclick = () => { S.calMode = b.getAttribute('data-mode'); render() }
-    })
-
-    main().querySelectorAll('[data-cal]').forEach((b) => {
-      b.onclick = () => {
-        const v = parseInt(b.getAttribute('data-cal'), 10)
-        if (v === 0) { S.calYm = ymOf(Date.now()); S.calDay = views.dayKey(Date.now()); render() }
-        else calShift(v)
-      }
-    })
-    // v2.1 · 日历键盘导航：方向键逐日 / 上下周，Home/End 月初月末，PageUp/PageDown 翻月
-    const calGridEl = main().querySelector('.cal-grid')
-    if (calGridEl) {
-      calGridEl.onkeydown = (e) => {
-        const k = e.key
-        const navKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', ' ']
-        if (!navKeys.includes(k)) return
-        e.preventDefault()
-        let cur = (S.calDay && S.calDay.startsWith(S.calYm + '-')) ? S.calDay
-          : (todayKey.startsWith(S.calYm + '-') ? todayKey : `${S.calYm}-01`)
-        let next = cur
-        if (k === 'ArrowLeft') next = calShiftDay(cur, -1)
-        else if (k === 'ArrowRight') next = calShiftDay(cur, 1)
-        else if (k === 'ArrowUp') next = calShiftDay(cur, -7)
-        else if (k === 'ArrowDown') next = calShiftDay(cur, 7)
-        else if (k === 'Home') next = `${S.calYm}-01`
-        else if (k === 'End') next = `${S.calYm}-${pad2(daysInMonth)}`
-        else if (k === 'PageUp' || k === 'PageDown') {
-          const [cy, cm] = cur.split('-').map(Number)
-          const nd = new Date(cy, cm - 1 + (k === 'PageUp' ? -1 : 1), 1)
-          const last = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate()
-          next = `${ymOf(nd.getTime())}-${pad2(Math.min(Number(cur.slice(8)), last))}`
-        } else if (k === 'Enter' || k === ' ') {
-          if (S.calDay === cur) { S.calDay = ''; render(); return }
-          next = cur
-        }
-        S.calDay = next
-        S.calYm = next.slice(0, 7)
-        render()
-        const g = main().querySelector('.cal-grid')
-        if (g) g.focus()
-      }
-    }
-    // 一键跳到最近一次落笔
-    main().querySelectorAll('[data-callatest]').forEach((b) => {
-      b.onclick = () => {
-        const k = b.getAttribute('data-callatest')
-        S.calYm = k.slice(0, 7)
-        S.calDay = k
-        render()
-        window.scrollTo(0, 0)
-      }
-    })
-    // v30 · P3-05：年份快跳
-    main().querySelectorAll('[data-calpick]').forEach((b) => {
-      b.onclick = () => { S.calYearPick = !S.calYearPick; render() }
-    })
-    main().querySelectorAll('[data-calyear]').forEach((b) => {
-      b.onclick = () => {
-        const y = parseInt(b.getAttribute('data-calyear'), 10)
-        if (!y) return
-        // 跳到该年：保留当前月；该年该月没数据就落在该年第一个有数据的月
-        const want = S.calYm.split('-')[1]
-        const has = byDay.has(`${y}-${want}`)
-        if (!has) {
-          const months = [...byDay.keys()].filter((k) => k.startsWith(String(y) + '-')).map((k) => k.slice(5)).sort()
-          S.calYm = months.length ? `${y}-${months[0]}` : `${y}-${want}`
-        } else {
-          S.calYm = `${y}-${want}`
-        }
-        S.calDay = ''
-        S.calYearPick = false
-        render()
-      }
-    })
-    main().querySelectorAll('[data-calclose]').forEach((b) => {
-      b.onclick = () => { S.calDay = ''; render() }
-    })
-    bindCalDayPanel(byDay)
-    bindCalExtras()
-    // 某天的块也可能很多（比如一天标了 200 条）→ 走窗口化
-    if (panel && panel.units.length) mountUnits(main(), panel.units)
-    bindCards()
+    return appCalendar
   }
-
+  function renderCalendar() {
+    const api = calendarApi()
+    if (!api) { main().innerHTML = '<div class="empty-box">日历组件未加载</div>'; return }
+    api.renderCalendar()
+  }
   /**
    * 年份快跳列表（v30 · P3-05）：
    * 只列「真的有块」的年份 + 当前年，最多 8 个（再早就用 ‹ 翻）。
@@ -3521,7 +3318,6 @@
   let incrDayMap = new Map()          // v3.0：当前月的日节点索引（切日只重绘右栏）
   let incrDayKeysCache = []           // v3.0：当前所选日全部文档展开 key
   let incrTreeCache = null
-  let calHeatScroll = null            // v2.6 年度热力滚动位置（null = 停在最右/最近）
 
   const WEEK_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
   const flowModeNow = () => (S.flowMode === 'incr' ? 'incr' : 'doc')
@@ -5035,147 +4831,26 @@
     return a
   }
 
-  function renderFlip() {
-    const byId = new Map(S.snap.blocks.map((b) => [b.id, b]))
-    const seq = flipSeq()
-    const N = seq.length
-
-    if (!N) {
-      const allRead = S.flipUnreadOnly
-      main().innerHTML = `<div class="reviewer"><div class="rev-empty">
-        <div class="big">${allRead ? ic('check') : ic('spark')}</div>
-        <div class="t1">${allRead ? '这一批都读完啦' : '没有可复习的卡片'}</div>
-        <div class="t2">${allRead ? '关闭「只看未读」可以重看全部，或去别的视图逛逛。' : '先去时间流 / 文件流里挑点内容吧。'}</div>
-        ${allRead ? '<button id="rev-all" class="rev-allbtn">查看全部</button>' : ''}
-      </div></div>`
-      const btn = $('rev-all')
-      if (btn) btn.onclick = () => { S.flipUnreadOnly = false; S.flip = 0; S.flipFlipped = false; render() }
-      return
+  /* P2 拆分：翻阅复习页渲染层迁至 src/app-flip.js，本处只做 ctx 注入与入口转发 */
+  let appFlip = null
+  function flipApi() {
+    if (!appFlip) {
+      const mod = window.HL && window.HL.appFlip
+      if (!mod) return null
+      appFlip = mod.create({
+        S, store, $, main, esc, ic, render, go, views, docview, jump, tagPill, likeTip,
+        likeIcon, splitTitleBody, wordCountOf, flipSeq, copyText, openDoc, openCardMenu,
+        toast, markAndAdvance, goPrev, goNext,
+      })
     }
-
-    if (S.flip >= N) S.flip = N - 1
-    if (S.flip < 0) S.flip = 0
-    store.saveFlipPos(S.flip)
-    const id = seq[S.flip]
-    const b = byId.get(id)
-    if (!b) { S.flip = 0; return renderFlip() }
-
-    const read = store.isRead(b.id)
-    const readN = store.readCount(seq)
-    const ctx = b.context
-    const hasDocs = Array.isArray(S.snap.docs) && S.snap.docs.length > 0
-    const tags = (b.tags || []).slice(0, 5).map((t) => tagPill(t)).join('')
-    const theme = b.theme ? `<span class="c-theme">${esc(b.theme)}</span>` : ''
-    const lv = store.likeLevel(b.id)
-    const acts = `<div class="c-acts">
-        <button class="act-btn act-like lk-${lv}" data-act="like" title="${esc(likeTip(lv))}">${likeIcon(lv)}</button>
-        <button class="act-btn" data-act="copy" title="复制正文">${ic('copy')}</button>
-        <button class="act-btn" data-act="jump" title="跳转到文档">${ic('arrow-up-right')}</button>
-        <button class="act-btn" data-act="more" title="更多">${ic('more')}</button>
-      </div>`
-
-    let ctxHtml = ''
-    if (ctx) {
-      const sp = (ctx.sectionPath || []).length ? `<div class="rev-sp">${ic('compass')} ${esc((ctx.sectionPath || []).join(' › '))}</div>` : ''
-      const before = ctx.before ? `<div class="rev-seg"><span class="rev-lbl">上文</span>${esc(ctx.before)}</div>` : ''
-      const after = ctx.after ? `<div class="rev-seg"><span class="rev-lbl">下文</span>${esc(ctx.after)}</div>` : ''
-      ctxHtml = (before || after || sp) ? `<div class="rev-ctx">${sp}${before}${after}</div>` : ''
-    }
-    const line = ctx && Number.isInteger(ctx.lineStart) ? ctx.lineStart + 1 : 0
-
-    // v30 · P3-07：翻阅卡原来直接读 b.title，而镜像里 90% 的块 title 是空的
-    // → 卡片永远没标题。这里改用跟知识卡片同一套推导（splitTitleBody：首行 ≤40 字
-    // 且不以标点收尾 = 标题），正文只剩剩下的部分，字数口径也跟列表一致。
-    const tbFlip = splitTitleBody(b)
-    const flipTitle = tbFlip.title
-    const flipBody = tbFlip.body || b.content || ''
-    const flipWc = wordCountOf(b)
-    const flipTitleHtml = flipTitle
-      ? `<div class="rev-title">${esc(flipTitle)}</div>` : ''
-    const flipWcHtml = flipWc ? `<span class="rev-wc">${flipWc} 字</span>` : ''
-
-    const front = `<div class="rev-face rev-front">
-        <div class="rev-top">${theme}${acts}</div>
-        ${flipTitleHtml}
-        <div class="rev-content">${docview.mdInline(esc(flipBody))}</div>
-        <div class="rev-meta">${tags}${flipWcHtml}
-          <span class="rev-src" data-src="${esc(b.filePath)}">${ic('doc')} ${esc(b.fileName || b.filePath)}</span>
-          <span class="rev-time">${esc(views.relativeTime(views.blockCreatedAt(b)))}</span>
-        </div>
-      </div>`
-
-    const back = `<div class="rev-face rev-back">
-        <div class="rev-back-h">上下文 · 来源</div>
-        ${ctxHtml || '<div class="rev-seg muted">这个块没有记录上下文</div>'}
-        <div class="rev-seg"><span class="rev-lbl">来源文件</span>${esc(b.fileName || b.filePath)}</div>
-        ${line ? `<div class="rev-seg"><span class="rev-lbl">位置</span>第 ${line} 行</div>` : ''}
-        ${hasDocs ? `<button class="rev-link" data-act="doc">看全文并定位 ›</button>` : `<button class="rev-link" data-act="jump">在 Obsidian 打开 ›</button>`}
-      </div>`
-
-    main().innerHTML = `<div class="reviewer">
-      <div class="rev-bar">
-        <div class="rev-prog"><span class="rev-cur">${S.flip + 1}</span><span class="rev-tot">/ ${N}</span></div>
-        <div class="rev-tools">
-          <button class="rev-tool ${S.flipUnreadOnly ? 'on' : ''}" data-act="unread">只看未读</button>
-          <button class="rev-tool ${S.flipShuffle ? 'on' : ''}" data-act="shuffle">打乱</button>
-        </div>
-        <div class="rev-read">已读 ${readN}/${N}</div>
-      </div>
-      <div class="rev-stage">
-        <div class="rev-card ${S.flipFlipped ? 'flipped' : ''}" id="rev-card">
-          ${front}${back}
-        </div>
-      </div>
-      <div class="rev-hint">点卡片 / 空格 翻转 · 左右滑 / ← → 翻页 · R 标记已读</div>
-      <div class="rev-actions">
-        <button class="rev-btn rev-prev" data-act="prev">${ic('chev-left')} 上一张</button>
-        <button class="rev-btn rev-flip" data-act="flip">翻面</button>
-        <button class="rev-btn rev-mark ${read ? 'on' : ''}" data-act="read">${read ? `${ic('check')} 已读` : '标记已读'}</button>
-        <button class="rev-btn rev-next" data-act="next">下一张 ${ic('chev-right')}</button>
-      </div>
-    </div>`
-
-    const card = $('rev-card')
-    card.onclick = (e) => {
-      if (e.target.closest('[data-act],[data-src],.c-acts')) return
-      S.flipFlipped = !S.flipFlipped
-      card.classList.toggle('flipped', S.flipFlipped)
-    }
-    // 移动端：左右滑翻页（左滑下一张 / 右滑上一张），小幅点击仍用于翻转
-    let tsx = 0, tsy = 0, tracking = false
-    card.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) { tsx = e.touches[0].clientX; tsy = e.touches[0].clientY; tracking = true }
-    }, { passive: true })
-    card.addEventListener('touchend', (e) => {
-      if (!tracking) return
-      tracking = false
-      const t = e.changedTouches[0]
-      const dx = t.clientX - tsx, dy = t.clientY - tsy
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) goNext(); else goPrev()
-      }
-    }, { passive: true })
-    card.querySelectorAll('[data-src]').forEach((s) => {
-      s.onclick = (e) => { e.stopPropagation(); go('#/doc/' + encodeURIComponent(s.getAttribute('data-src'))) }
-    })
-
-    main().querySelectorAll('.reviewer [data-act]').forEach((btn) => {
-      btn.onclick = (e) => {
-        e.stopPropagation()
-        const a = btn.getAttribute('data-act')
-        if (a === 'prev') goPrev()
-        else if (a === 'next') goNext()
-        else if (a === 'flip') { S.flipFlipped = !S.flipFlipped; card.classList.toggle('flipped', S.flipFlipped) }
-        else if (a === 'read') markAndAdvance(b.id)
-        else if (a === 'unread') { S.flipUnreadOnly = !S.flipUnreadOnly; S.flip = 0; S.flipFlipped = false; render() }
-        else if (a === 'shuffle') { S.flipShuffle = !S.flipShuffle; S.flip = 0; S.flipFlipped = false; render() }
-        else if (a === 'copy') copyText(b.content || '', b.id)
-        else if (a === 'jump') { if (hasDocs) openDoc(b); else jump.open(jump.openUrl(S.snap.vaultName, b.filePath), toast) }
-        else if (a === 'more') openCardMenu(b)
-        else if (a === 'doc') openDoc(b)
-      }
-    })
+    return appFlip
   }
+  function renderFlip() {
+    const api = flipApi()
+    if (!api) { main().innerHTML = '<div class="empty-box">翻阅组件未加载</div>'; return }
+    api.renderFlip()
+  }
+
 
   function goPrev() {
     if (S.flip > 0) { S.flip--; S.flipFlipped = false; store.saveFlipPos(S.flip); render() }
